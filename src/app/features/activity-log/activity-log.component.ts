@@ -1,6 +1,7 @@
 ﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ActivityLogService } from '../../core/services/activity-log.service';
 import {
     TenantActivityFilter,
@@ -17,6 +18,7 @@ import {
 })
 export class ActivityLogComponent implements OnInit {
     private readonly service = inject(ActivityLogService);
+    private readonly route = inject(ActivatedRoute);
 
     readonly isLoading = signal(false);
     readonly exportMode = signal<'csv' | 'excel' | 'pdf' | null>(null);
@@ -36,7 +38,7 @@ export class ActivityLogComponent implements OnInit {
     sortColumn: 'occurredAtUtc' | 'statusCode' | 'durationMs' | '' = 'occurredAtUtc';
     sortDir: 'asc' | 'desc' = 'desc';
 
-    readonly moduleOptions = ['Satın alma', 'Satış', 'Stok', 'Cari', 'Bildirim', 'Aktivite', 'Oturum', 'Sistem'];
+    readonly moduleOptions = ['Satın alma', 'Satış', 'Stok', 'Cari', 'Aktarım', 'Bildirim', 'Aktivite', 'Oturum', 'Sistem'];
     readonly methodOptions = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'APPROVE', 'REJECT'];
 
     readonly logs = computed(() => {
@@ -74,6 +76,7 @@ export class ActivityLogComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        if (this.route.snapshot.queryParamMap.get('module') === 'import') this.selectedModule = 'Aktarım';
         this.refresh();
     }
 

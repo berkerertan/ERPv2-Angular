@@ -1,6 +1,7 @@
 import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CariAccountService } from '../../core/services/cari-account.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BuyerDebtItemsBatchImportResult, BuyerDebtItemsBatchImportFileResult } from '../../core/models/cari-account.model';
@@ -21,7 +22,7 @@ interface SingleBuyerImportState {
 @Component({
     selector: 'app-excel-import',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterLink],
     templateUrl: './excel-import.component.html',
     styleUrls: ['./excel-import.component.css', '../../shared/styles/crud-page.css']
 })
