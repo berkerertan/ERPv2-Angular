@@ -78,7 +78,7 @@ export class ReconciliationService {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch { /* ignore */ }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_RECONCILIATIONS));

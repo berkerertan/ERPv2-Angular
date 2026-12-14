@@ -111,7 +111,7 @@ export class EcommerceService {
             const raw = localStorage.getItem(ORDERS_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch { /* ignore */ }
         localStorage.setItem(ORDERS_KEY, JSON.stringify(SEED_ORDERS));
@@ -123,7 +123,7 @@ export class EcommerceService {
             const raw = localStorage.getItem(RETURNS_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch { /* ignore */ }
         localStorage.setItem(RETURNS_KEY, JSON.stringify(SEED_RETURNS));

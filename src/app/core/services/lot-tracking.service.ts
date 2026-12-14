@@ -85,7 +85,7 @@ export class LotTrackingService {
             const raw = localStorage.getItem(LOTS_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch { /* ignore */ }
         localStorage.setItem(LOTS_KEY, JSON.stringify(SEED_LOTS));
@@ -97,7 +97,7 @@ export class LotTrackingService {
             const raw = localStorage.getItem(VARIANTS_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch { /* ignore */ }
         localStorage.setItem(VARIANTS_KEY, JSON.stringify(SEED_VARIANTS));

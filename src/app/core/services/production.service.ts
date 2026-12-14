@@ -99,7 +99,7 @@ export class ProductionService {
             const raw = localStorage.getItem(BOM_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch { /* ignore */ }
         localStorage.setItem(BOM_KEY, JSON.stringify(SEED_BOMS));
@@ -111,7 +111,7 @@ export class ProductionService {
             const raw = localStorage.getItem(WO_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
             }
         } catch { /* ignore */ }
         localStorage.setItem(WO_KEY, JSON.stringify(SEED_WORK_ORDERS));
