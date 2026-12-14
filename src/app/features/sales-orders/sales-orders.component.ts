@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { SalesOrderService, ShipmentBalance, ShipmentDocument } from '../../core/services/sales-order.service';
 import { InvoiceService } from '../../core/services/invoice.service';
 import { InvoiceType } from '../../core/models/invoice.model';
@@ -65,6 +66,37 @@ export class SalesOrdersComponent implements OnInit {
     selectedOrderDetail = signal<SalesOrder | null>(null);
     shipmentBalances = signal<ShipmentBalance[]>([]);
     shipmentDocuments = signal<ShipmentDocument[]>([]);
+    returnQuantities: Record<string, number | null> = {};
+    updatingShipment = signal(false);
+    private returnRequests = new Map<string, string>();
+
+    receiveReturn(orderId: string, lineId: string): void {
+        const quantity = this.returnQuantities[lineId];
+        if (!quantity || quantity <= 0 || this.updatingShipment()) return;
+        const key = JSON.stringify([lineId, quantity]);
+        const requestId = this.returnRequests.get(key) ?? crypto.randomUUID();
+        this.returnRequests.set(key, requestId);
+        this.updatingShipment.set(true);
+        this.salesOrderService.receiveReturn(lineId, quantity, requestId)
+            .pipe(finalize(() => this.updatingShipment.set(false))).subscribe({
+                next: () => {
+                    this.returnRequests.delete(key);
+                    delete this.returnQuantities[lineId];
+                    if (this.selectedOrderDetail()?.id === orderId) this.refreshDocuments(orderId);
+                    this.toastService.success('İade alındı', 'Stok ve cari bakiye güncellendi.');
+                },
+                error: err => this.toastService.error('İade kaydedilemedi', typeof err.error === 'string' ? err.error : 'İrsaliye ve miktarı kontrol edin.')
+            });
+    }
+
+    deliverShipment(orderId: string, shipmentId: string): void {
+        if (this.updatingShipment()) return;
+        this.updatingShipment.set(true);
+        this.salesOrderService.deliverShipment(shipmentId).pipe(finalize(() => this.updatingShipment.set(false))).subscribe({
+            next: () => { if (this.selectedOrderDetail()?.id === orderId) this.refreshDocuments(orderId); },
+            error: () => this.toastService.error('Teslim kaydedilemedi', 'İrsaliye durumunu kontrol edin.')
+        });
+    }
     private invoices = inject(InvoiceService);
     invoiceType = InvoiceType.EFatura;
     invoicing = signal(false);

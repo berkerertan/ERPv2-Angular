@@ -21,6 +21,8 @@ export interface ShipmentDocument {
     waybillNo: string;
     shipDateUtc: string;
     invoiceId: string | null;
+    delivered: boolean;
+    lines: { id: string; productId: string; quantity: number; returned: number }[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +37,14 @@ export class SalesOrderService {
 
     shipmentDocuments(id: string): Observable<ShipmentDocument[]> {
         return this.http.get<ShipmentDocument[]>(this.apiUrl + '/' + id + '/shipments/documents');
+    }
+
+    deliverShipment(id: string): Observable<void> {
+        return this.http.post<void>(environment.apiUrl + '/api/waybills/' + id + '/deliver', {});
+    }
+
+    receiveReturn(lineId: string, quantity: number, requestId: string): Observable<string> {
+        return this.http.post<string>(environment.apiUrl + '/api/returns/from-shipment-line/' + lineId, { quantity, requestId });
     }
 
     dispatch(id: string, requestId: string, lines: { orderLineId: string; quantity: number }[]): Observable<string> {

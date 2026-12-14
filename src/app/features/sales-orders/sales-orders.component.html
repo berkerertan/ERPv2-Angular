@@ -147,6 +147,20 @@
                             @if (doc.invoiceId) { <span>Faturaya bağlı</span> }
                             @else { <button class="btn btn-secondary" [disabled]="invoicing()" (click)="invoiceShipment(selectedOrderDetail()!.id, doc.id)">Fatura taslağı oluştur</button> }
                         </div>
+                        @if (!doc.delivered) {
+                            <button class="btn btn-secondary" [disabled]="updatingShipment()" (click)="deliverShipment(selectedOrderDetail()!.id, doc.id)">Teslim edildi olarak işaretle</button>
+                        } @else {
+                            @for (line of doc.lines; track line.id) {
+                                <div class="detail-item-row">
+                                    <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
+                                    <span>{{ line.returned }} / {{ line.quantity }} iade</span>
+                                    @if (line.returned < line.quantity) {
+                                        <input type="number" aria-label="İade miktarı" min="0" [max]="line.quantity - line.returned" step="0.0001" [(ngModel)]="returnQuantities[line.id]">
+                                        <button class="btn btn-secondary" [disabled]="updatingShipment() || !returnQuantities[line.id]" (click)="receiveReturn(selectedOrderDetail()!.id, line.id)">İade al</button>
+                                    }
+                                </div>
+                            }
+                        }
                     }
                 }
             }
