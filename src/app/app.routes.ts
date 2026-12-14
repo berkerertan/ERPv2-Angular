@@ -261,6 +261,18 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/hr-assets/hr-assets.component').then(m => m.HrAssetsComponent)
             },
             {
+                path: 'crm-pipeline',
+                loadComponent: () => import('./features/crm-pipeline/crm-pipeline.component').then(m => m.CrmPipelineComponent)
+            },
+            {
+                path: 'service-warranty',
+                loadComponent: () => import('./features/service-warranty/service-warranty.component').then(m => m.ServiceWarrantyComponent)
+            },
+            {
+                path: 'budget-targets',
+                loadComponent: () => import('./features/budget-targets/budget-targets.component').then(m => m.BudgetTargetComponent)
+            },
+            {
                 path: 'profile',
                 loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
             }

@@ -83,7 +83,9 @@ export class SidebarComponent {
         {
             title: 'Ticaret',
             items: [
+                { icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/crm-pipeline' },
                 { icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/ecommerce-returns' },
+                { icon: 'build_circle', label: 'Teknik Servis & Garanti', route: '/service-warranty' },
                 { icon: 'shopping_bag', label: 'Alıcılar', route: '/cari-accounts/buyers' },
                 { icon: 'local_shipping', label: 'Tedarikçiler', route: '/cari-accounts/suppliers' },
                 { icon: 'request_quote', label: 'Teklifler', route: '/quotes' },
@@ -112,6 +114,7 @@ export class SidebarComponent {
             title: 'Finans & Muhasebe',
             items: [
                 { icon: 'payments', label: 'Finans', route: '/finance-movements' },
+                { icon: 'track_changes', label: 'Bütçe & Hedef Planlama', route: '/budget-targets' },
                 { icon: 'request_page', label: 'Masraf & Giderler', route: '/expenses' },
                 { icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/reconciliations' },
                 { icon: 'currency_exchange', label: 'Döviz & Mali Müşavir', route: '/fx-advisor' },
