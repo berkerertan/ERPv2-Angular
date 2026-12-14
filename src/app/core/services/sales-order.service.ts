@@ -16,6 +16,13 @@ export interface ShipmentBalance {
     remaining: number;
 }
 
+export interface ShipmentDocument {
+    id: string;
+    waybillNo: string;
+    shipDateUtc: string;
+    invoiceId: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SalesOrderService {
     private readonly apiUrl = `${environment.apiUrl}/api/sales-orders`;
@@ -24,6 +31,10 @@ export class SalesOrderService {
 
     shipmentBalances(id: string): Observable<ShipmentBalance[]> {
         return this.http.get<ShipmentBalance[]>(this.apiUrl + '/' + id + '/shipments');
+    }
+
+    shipmentDocuments(id: string): Observable<ShipmentDocument[]> {
+        return this.http.get<ShipmentDocument[]>(this.apiUrl + '/' + id + '/shipments/documents');
     }
 
     dispatch(id: string, requestId: string, lines: { orderLineId: string; quantity: number }[]): Observable<string> {

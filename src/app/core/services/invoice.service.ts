@@ -94,8 +94,10 @@ export class InvoiceService {
     // ─── Sipariş'ten Fatura ─────────────────────────────────
 
     /** Satış siparisinden fatura oluştur */
-    createFromSalesOrder(salesOrderId: string, request: CreateInvoiceFromOrderRequest): Observable<Invoice> {
-        return this.http.post<Invoice>(`${this.apiUrl}/from-sales-order/${salesOrderId}`, request);
+    createFromSalesOrder(salesOrderId: string, request: CreateInvoiceFromOrderRequest, waybillId?: string): Observable<Invoice> {
+        return this.http.post<Invoice>(`${this.apiUrl}/from-sales-order/${salesOrderId}`, request, {
+            params: waybillId ? { waybillId } : {}
+        });
     }
 
     /** Satın alma siparisinden fatura oluştur */

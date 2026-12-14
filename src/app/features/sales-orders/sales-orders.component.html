@@ -137,6 +137,18 @@
                     }</tbody>
                 </table>
                 <button class="btn btn-primary" [disabled]="dispatching()" (click)="dispatch(selectedOrderDetail()!.id)">Sevkiyatı kaydet</button>
+                @if (shipmentDocuments().length) {
+                    <h3>Sevk irsaliyeleri</h3>
+                    <label>Fatura tipi
+                        <select [(ngModel)]="invoiceType"><option [ngValue]="1">e-Fatura</option><option [ngValue]="2">e-Arşiv</option></select>
+                    </label>
+                    @for (doc of shipmentDocuments(); track doc.id) {
+                        <div class="detail-item-row"><span>{{ doc.waybillNo }}</span><span>{{ doc.shipDateUtc | date:'shortDate' }}</span>
+                            @if (doc.invoiceId) { <span>Faturaya bağlı</span> }
+                            @else { <button class="btn btn-secondary" [disabled]="invoicing()" (click)="invoiceShipment(selectedOrderDetail()!.id, doc.id)">Fatura taslağı oluştur</button> }
+                        </div>
+                    }
+                }
             }
             <div class="detail-items__title">Siparis Kalemleri</div>
             @for (item of selectedOrderDetail()!.items || []; track $index) {

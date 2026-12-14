@@ -1,7 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { SalesOrderService, ShipmentBalance } from '../../core/services/sales-order.service';
+import { SalesOrderService, ShipmentBalance, ShipmentDocument } from '../../core/services/sales-order.service';
+import { InvoiceService } from '../../core/services/invoice.service';
+import { InvoiceType } from '../../core/models/invoice.model';
 import { CreateSalesOrderRequest, OrderStatus, SalesOrder } from '../../core/models/sales-order.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
 import { CariAccount } from '../../core/models/cari-account.model';
@@ -62,11 +64,43 @@ export class SalesOrdersComponent implements OnInit {
     warehouses = signal<{ id: string; name: string }[]>([]);
     selectedOrderDetail = signal<SalesOrder | null>(null);
     shipmentBalances = signal<ShipmentBalance[]>([]);
+    shipmentDocuments = signal<ShipmentDocument[]>([]);
+    private invoices = inject(InvoiceService);
+    invoiceType = InvoiceType.EFatura;
+    invoicing = signal(false);
+
+    refreshDocuments(orderId: string): void {
+        this.shipmentDocuments.set([]);
+        this.salesOrderService.shipmentDocuments(orderId).subscribe({
+            next: rows => {
+                if (this.selectedOrderDetail()?.id === orderId) this.shipmentDocuments.set(rows);
+            },
+            error: () => this.toastService.error('Sevkiyat', 'İrsaliye listesi yüklenemedi.')
+        });
+    }
+
+    invoiceShipment(orderId: string, waybillId: string): void {
+        if (this.invoicing()) return;
+        this.invoicing.set(true);
+        this.invoices.createFromSalesOrder(orderId, { invoiceType: this.invoiceType }, waybillId).subscribe({
+            next: () => {
+                this.invoicing.set(false);
+                this.toastService.success('Fatura taslağı oluşturuldu', 'Taslağı faturalar ekranından inceleyebilirsiniz.');
+                if (this.selectedOrderDetail()?.id === orderId) this.refreshDocuments(orderId);
+            },
+            error: () => {
+                this.invoicing.set(false);
+                this.toastService.error('Fatura oluşturulamadı', 'İrsaliyenin fatura durumunu kontrol edin.');
+                if (this.selectedOrderDetail()?.id === orderId) this.refreshDocuments(orderId);
+            }
+        });
+    }
     dispatching = signal(false);
     quantities: Record<string, number | null> = {};
     private lastDispatch?: { signature: string; key: string };
 
     refreshShipments(orderId: string): void {
+        this.refreshDocuments(orderId);
         this.shipmentBalances.set([]);
         this.quantities = {};
         this.salesOrderService.shipmentBalances(orderId).subscribe({
