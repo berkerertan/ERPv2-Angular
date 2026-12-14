@@ -1,29 +1,42 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApplyInventoryCountRequest, ApplyInventoryCountResponse, QueuedInventoryCountRequest } from '../models/stock-movement.model';
 import { StockMovementService } from './stock-movement.service';
+import { AuthService } from './auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryCountOfflineQueueService {
-    private readonly storageKey = 'stoknet.inventoryCountQueue.v1';
-
-    readonly queuedItems = signal<QueuedInventoryCountRequest[]>(this.readQueue());
+    private readonly queueRevision = signal(0);
+    private readonly storageKey = computed(() => {
+        const user = this.auth.currentUser();
+        return user?.tenantId && user.userName
+            ? 'stoknet.inventoryCountQueue.v2.' + JSON.stringify([user.tenantId, user.userName])
+            : null;
+    });
+    readonly queuedItems = computed(() => {
+        this.queueRevision();
+        const key = this.storageKey();
+        return key ? this.readQueue(key) : [];
+    });
     readonly isOnline = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
     readonly isSyncing = signal(false);
     readonly lastSyncSummary = signal('');
     readonly lastSyncAtUtc = signal<string | null>(null);
 
-    constructor(private stockMovementService: StockMovementService) {
+    constructor(private stockMovementService: StockMovementService, private auth: AuthService) {
         if (typeof window !== 'undefined') {
             window.addEventListener('online', () => {
                 this.isOnline.set(true);
                 void this.syncPending();
             });
             window.addEventListener('offline', () => this.isOnline.set(false));
+            window.addEventListener('storage', event => {
+                if (event.key === this.storageKey() || event.key === null) this.queueRevision.update(value => value + 1);
+            });
         }
     }
 
-    enqueue(request: ApplyInventoryCountRequest, warehouseName?: string): QueuedInventoryCountRequest {
+    private enqueue(key: string, request: ApplyInventoryCountRequest, warehouseName?: string): QueuedInventoryCountRequest {
         const queued: QueuedInventoryCountRequest = {
             ...request,
             clientRequestId: request.clientRequestId || this.generateId(),
@@ -33,18 +46,17 @@ export class InventoryCountOfflineQueueService {
             syncAttempts: 0
         };
 
-        const items = [...this.queuedItems(), queued];
-        this.writeQueue(items);
-        this.queuedItems.set(items);
+        this.writeQueue(key, [...this.readQueue(key), queued]);
         return queued;
     }
 
     async syncPending(): Promise<{ synced: number; failed: number }> {
-        if (this.isSyncing() || !this.isOnline()) {
+        const key = this.storageKey();
+        if (!key || this.isSyncing() || !this.isOnline()) {
             return { synced: 0, failed: this.queuedItems().length };
         }
 
-        const current = [...this.queuedItems()];
+        const current = this.readQueue(key);
         if (!current.length) {
             this.lastSyncSummary.set('');
             return { synced: 0, failed: 0 };
@@ -55,22 +67,35 @@ export class InventoryCountOfflineQueueService {
         const failed: QueuedInventoryCountRequest[] = [];
         const attemptedAt = new Date().toISOString();
 
-        for (const item of current) {
-            try {
-                await firstValueFrom(this.stockMovementService.applyInventoryCount(item));
-                synced++;
-            } catch (error: any) {
-                failed.push({
-                    ...item,
-                    syncAttempts: (item.syncAttempts ?? 0) + 1,
-                    lastSyncAttemptAtUtc: attemptedAt,
-                    lastSyncError: this.resolveErrorMessage(error)
-                });
+        try {
+            for (const item of current) {
+                if (this.storageKey() !== key) break;
+                if (!this.readQueue(key).some(pending => pending.queueId === item.queueId)) continue;
+                let replacement: QueuedInventoryCountRequest[] = [];
+                try {
+                    await firstValueFrom(this.stockMovementService.applyInventoryCount(item));
+                    synced++;
+                } catch (error: any) {
+                    const pending = {
+                        ...item,
+                        syncAttempts: (item.syncAttempts ?? 0) + 1,
+                        lastSyncAttemptAtUtc: attemptedAt,
+                        lastSyncError: this.resolveErrorMessage(error)
+                    };
+                    failed.push(pending);
+                    replacement = [pending];
+                }
+                this.writeQueue(key, this.readQueue(key).flatMap(pending =>
+                    pending.queueId === item.queueId ? replacement : [pending]
+                ));
             }
+        } catch {
+            failed.push(...this.readQueue(key).filter(item => !failed.some(entry => entry.queueId === item.queueId)));
+        } finally {
+            this.isSyncing.set(false);
         }
 
-        this.writeQueue(failed);
-        this.queuedItems.set(failed);
+        if (this.storageKey() !== key) return { synced: 0, failed: 0 };
         this.lastSyncAtUtc.set(attemptedAt);
         this.lastSyncSummary.set(
             synced > 0
@@ -79,7 +104,6 @@ export class InventoryCountOfflineQueueService {
                     ? 'Offline kuyruk senkronlanamadi.'
                     : ''
         );
-        this.isSyncing.set(false);
         return { synced, failed: failed.length };
     }
 
@@ -88,56 +112,55 @@ export class InventoryCountOfflineQueueService {
         response?: ApplyInventoryCountResponse;
         queued?: QueuedInventoryCountRequest;
     }> {
+        const key = this.storageKey();
         const normalizedRequest: ApplyInventoryCountRequest = {
             ...request,
             clientRequestId: request.clientRequestId || this.generateId()
         };
 
         if (!this.isOnline()) {
-            return { mode: 'queued', queued: this.enqueue(normalizedRequest, warehouseName) };
+            if (!key) throw new Error('Çevrimdışı kayıt için firma oturumu gerekir.');
+            return { mode: 'queued', queued: this.enqueue(key, normalizedRequest, warehouseName) };
         }
 
         try {
             const response = await firstValueFrom(this.stockMovementService.applyInventoryCount(normalizedRequest));
             return { mode: 'online', response };
         } catch (error: any) {
-            if (error?.status === 0) {
-                return { mode: 'queued', queued: this.enqueue(normalizedRequest, warehouseName) };
+            if (error?.status === 0 && key) {
+                return { mode: 'queued', queued: this.enqueue(key, normalizedRequest, warehouseName) };
             }
             throw error;
         }
     }
 
-    private readQueue(): QueuedInventoryCountRequest[] {
+    private readQueue(key: string): QueuedInventoryCountRequest[] {
         if (typeof localStorage === 'undefined') {
             return [];
         }
 
         try {
-            const raw = localStorage.getItem(this.storageKey);
-            return raw ? JSON.parse(raw) as QueuedInventoryCountRequest[] : [];
+            const raw = localStorage.getItem(key);
+            const items = raw ? JSON.parse(raw) : [];
+            return Array.isArray(items) ? items : [];
         } catch {
             return [];
         }
     }
 
-    private writeQueue(items: QueuedInventoryCountRequest[]): void {
-        if (typeof localStorage === 'undefined') {
-            return;
-        }
-
-        localStorage.setItem(this.storageKey, JSON.stringify(items));
+    private writeQueue(key: string, items: QueuedInventoryCountRequest[]): void {
+        localStorage.setItem(key, JSON.stringify(items));
+        this.queueRevision.update(value => value + 1);
     }
 
     removeQueuedItem(queueId: string): void {
-        const items = this.queuedItems().filter(item => item.queueId !== queueId);
-        this.writeQueue(items);
-        this.queuedItems.set(items);
+        const key = this.storageKey();
+        if (key) this.writeQueue(key, this.readQueue(key).filter(item => item.queueId !== queueId));
     }
 
     clearQueue(): void {
-        this.writeQueue([]);
-        this.queuedItems.set([]);
+        const key = this.storageKey();
+        if (key) this.writeQueue(key, []);
     }
 
     private resolveErrorMessage(error: any): string {
