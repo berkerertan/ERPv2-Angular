@@ -12,6 +12,10 @@
 
     <!-- Module Tabs -->
     <div class="module-tabs">
+        <button class="module-tab" [class.active]="activeModule() === 'cards'" (click)="activeModule.set('cards')">
+            <span class="material-icons-outlined">contacts</span>
+            <span class="module-tab-label">Cari kart aktarımı</span>
+        </button>
         <button class="module-tab" [class.active]="activeModule() === 'buyers-batch'" (click)="activeModule.set('buyers-batch')">
             <span class="material-icons-outlined">groups</span>
             <span class="module-tab-label">Toplu Alıcı Import</span>
@@ -25,6 +29,22 @@
     </div>
 
     <!-- ══════════════ BATCH BUYERS IMPORT ══════════════ -->
+    @if (activeModule() === 'cards') {
+        <section class="step-card">
+            <h3>Cari kart aktarımı</h3>
+            <p>İlk sayfaya Cari Kodu ve Cari Unvanı sütunlarını ekleyin. Tip sütununda Müşteri veya Tedarikçi kullanabilirsiniz. Tip boşsa müşteri kartı açılır. Mevcut kodlar atlanır.</p>
+            <label>Excel dosyası (.xlsx, en fazla 10 MB)
+                <input type="file" accept=".xlsx" #cards [disabled]="importingCards()" (change)="cardResult.set(null)" />
+            </label>
+            <button class="btn btn-primary" (click)="importCards(cards)" [disabled]="importingCards() || !cards.files?.length">
+                {{ importingCards() ? 'Aktarılıyor…' : 'Kartları aktar' }}
+            </button>
+            @if (cardResult(); as result) {
+                <p role="status">{{ result.createdCount }} kart oluşturuldu, {{ result.skippedCount }} mevcut kart atlandı, {{ result.errors.length }} satırda hata bulundu.</p>
+                @for (error of result.errors; track $index) { <p>{{ error }}</p> }
+            }
+        </section>
+    }
     @if (activeModule() === 'buyers-batch') {
     <div class="import-layout">
         <div class="import-main">

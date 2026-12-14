@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
     CariAccount,
+    CariCardImportResult,
     CreateCariAccountRequest,
     UpdateCariAccountRequest,
     CariAccountSuggestionDto,
@@ -22,6 +23,12 @@ export class CariAccountService {
     private readonly apiUrl = `${environment.apiUrl}/api/cari-accounts`;
 
     constructor(private http: HttpClient) { }
+
+    importCards(file: File): Observable<CariCardImportResult> {
+        const data = new FormData();
+        data.append('File', file);
+        return this.http.post<CariCardImportResult>(this.apiUrl + '/import-cards', data);
+    }
 
     /** Tüm cari hesaplar — arama, sayfalama, sıralama */
     getAll(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string }): Observable<CariAccount[]> {

@@ -86,6 +86,12 @@ export interface CariAccountDetailsResponse {
     items: CariDebtItem[];
 }
 
+export interface CariCardImportResult {
+    createdCount: number;
+    skippedCount: number;
+    errors: string[];
+}
+
 export interface CariDebtItemImportResult {
     totalRows: number;
     createdCount: number;

@@ -5,7 +5,9 @@ import { CariAccountService } from '../../core/services/cari-account.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BuyerDebtItemsBatchImportResult, BuyerDebtItemsBatchImportFileResult } from '../../core/models/cari-account.model';
 
-type ImportModule = 'buyers-batch' | 'single-buyer' | 'products';
+import { CariCardImportResult } from '../../core/models/cari-account.model';
+
+type ImportModule = 'buyers-batch' | 'single-buyer' | 'products' | 'cards';
 
 interface SingleBuyerImportState {
     cariAccountId: string;
@@ -26,6 +28,26 @@ export class ExcelImportComponent implements OnInit {
     private toastService = inject(ToastService);
 
     activeModule = signal<ImportModule>('buyers-batch');
+    cardResult = signal<CariCardImportResult | null>(null);
+    importingCards = signal(false);
+
+    importCards(input: HTMLInputElement): void {
+        const file = input.files?.[0];
+        if (!file || this.importingCards()) return;
+        this.cardResult.set(null);
+        this.importingCards.set(true);
+        this.cariService.importCards(file).subscribe({
+            next: result => {
+                this.cardResult.set(result);
+                this.importingCards.set(false);
+                this.loadCariAccounts();
+            },
+            error: err => {
+                this.importingCards.set(false);
+                this.toastService.error('Aktarım başarısız', err.error?.detail || 'Dosya biçimini ve boyutunu kontrol edin.');
+            }
+        });
+    }
 
     // ── Alıcı Batch Import ───────────────────────────────────
     batchFiles = signal<File[]>([]);
