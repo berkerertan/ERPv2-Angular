@@ -6,6 +6,10 @@ import { WaybillService } from './waybill.service';
 import { ExpenseService } from './expense.service';
 import { ProductionService } from './production.service';
 import { FixedAssetService } from './fixed-asset.service';
+import { EcommerceService } from './ecommerce.service';
+import { CrmService } from './crm.service';
+import { ContractService } from './contract.service';
+import { ReconciliationService } from './reconciliation.service';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -129,5 +133,61 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
 
         sim.resetDefaults();
         expect(sim.endingCash()).toBe(baselineEnding);
+    });
+
+    it('EcommerceService generates e-Gider Pusulası voucher and restores stock on return refund', async () => {
+        const service = TestBed.inject(EcommerceService);
+        const listPromise = firstValueFrom(service.getReturns());
+        httpMock.expectOne(r => r.url.endsWith('/ecommerce/returns')).error(new ProgressEvent('error'));
+        const returns = await listPromise;
+        const pending = returns.find(r => r.status === 'Pending')!;
+
+        const procPromise = firstValueFrom(service.processReturn(pending.id, 'Refunded'));
+        httpMock.expectOne(r => r.url.includes('/ecommerce/returns/')).error(new ProgressEvent('error'));
+        const updated = await procPromise;
+
+        expect(updated?.stockRestored).toBe(true);
+        expect(updated?.expenseVoucherNo).toMatch(/^EGP\d+/);
+    });
+
+    it('CrmService updates deal probability automatically when moving pipeline stage', async () => {
+        const service = TestBed.inject(CrmService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/crm/deals')).error(new ProgressEvent('error'));
+        const deals = await listPromise;
+
+        const movePromise = firstValueFrom(service.moveStage(deals[0].id, 'Won'));
+        httpMock.expectOne(r => r.url.includes('/stage')).error(new ProgressEvent('error'));
+        const won = await movePromise;
+        expect(won?.stage).toBe('Won');
+        expect(won?.probability).toBe(100);
+    });
+
+    it('ContractService extends contract end date by 1 year on renewal', async () => {
+        const service = TestBed.inject(ContractService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/contracts')).error(new ProgressEvent('error'));
+        const contracts = await listPromise;
+        const origYear = new Date(contracts[0].endDate).getFullYear();
+
+        const renewPromise = firstValueFrom(service.renewOneYear(contracts[0].id));
+        httpMock.expectOne(r => r.url.includes('/renew')).error(new ProgressEvent('error'));
+        const renewed = await renewPromise;
+        expect(new Date(renewed!.endDate).getFullYear()).toBe(origYear + 1);
+        expect(renewed?.status).toBe('Renewed');
+    });
+
+    it('ReconciliationService records sent timestamp when marking reconciliation as Sent', async () => {
+        const service = TestBed.inject(ReconciliationService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/reconciliations')).error(new ProgressEvent('error'));
+        const list = await listPromise;
+        const draft = list.find(r => r.status === 'Draft')!;
+
+        const updPromise = firstValueFrom(service.updateStatus(draft.id, 'Sent'));
+        httpMock.expectOne(r => r.url.includes('/reconciliations/')).error(new ProgressEvent('error'));
+        const sent = await updPromise;
+        expect(sent?.status).toBe('Sent');
+        expect(sent?.sentAt).toBeTruthy();
     });
 });

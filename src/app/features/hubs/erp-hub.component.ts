@@ -24,6 +24,8 @@ import { ServiceWarrantyComponent } from '../service-warranty/service-warranty.c
 import { SupplierScorecardComponent } from '../supplier-scorecard/supplier-scorecard.component';
 import { CashSimulatorComponent } from '../cash-simulator/cash-simulator.component';
 import { BackupKvkkComponent } from '../backup-kvkk/backup-kvkk.component';
+import { PrintCenterComponent } from '../print-center/print-center.component';
+import { AgingRadarComponent } from '../aging-radar/aging-radar.component';
 
 interface HubTab {
     id: string;
@@ -46,7 +48,8 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', component: WaybillsComponent },
             { id: 'warehouse-map', label: '2D Raf Haritası', icon: 'grid_on', component: WarehouseMapComponent },
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', component: LotTrackingComponent },
-            { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', component: ProductionComponent }
+            { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', component: ProductionComponent },
+            { id: 'print-center', label: 'Belge Yazdırma (A4)', icon: 'print', component: PrintCenterComponent }
         ]
     },
     commerce: {
@@ -68,7 +71,8 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', component: ReconciliationsComponent },
             { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', component: FxAdvisorComponent },
             { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', component: BudgetTargetComponent },
-            { id: 'cash-simulator', label: '90 Gün Nakit Simülatörü', icon: 'trending_up', component: CashSimulatorComponent }
+            { id: 'cash-simulator', label: '90 Gün Nakit Simülatörü', icon: 'trending_up', component: CashSimulatorComponent },
+            { id: 'aging-radar', label: 'Alacak Yaşlandırma', icon: 'hourglass_bottom', component: AgingRadarComponent }
         ]
     },
     enterprise: {
