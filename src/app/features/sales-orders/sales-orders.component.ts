@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { SalesOrderService } from '../../core/services/sales-order.service';
+import { SalesOrderService, ShipmentBalance } from '../../core/services/sales-order.service';
 import { CreateSalesOrderRequest, OrderStatus, SalesOrder } from '../../core/models/sales-order.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
 import { CariAccount } from '../../core/models/cari-account.model';
@@ -61,6 +61,43 @@ export class SalesOrdersComponent implements OnInit {
     products = signal<{ id: string; name: string; barcode: string; defaultSalePrice: number }[]>([]);
     warehouses = signal<{ id: string; name: string }[]>([]);
     selectedOrderDetail = signal<SalesOrder | null>(null);
+    shipmentBalances = signal<ShipmentBalance[]>([]);
+    dispatching = signal(false);
+    quantities: Record<string, number | null> = {};
+    private lastDispatch?: { signature: string; key: string };
+
+    refreshShipments(orderId: string): void {
+        this.shipmentBalances.set([]);
+        this.quantities = {};
+        this.salesOrderService.shipmentBalances(orderId).subscribe({
+            next: rows => {
+                if (this.selectedOrderDetail()?.id === orderId) this.shipmentBalances.set(rows);
+            },
+            error: () => this.toastService.error('Sevkiyat', 'Kalan miktarlar yüklenemedi.')
+        });
+    }
+
+    dispatch(orderId: string): void {
+        const lines = this.shipmentBalances().map(row => ({
+            orderLineId: row.orderLineId, quantity: this.quantities[row.orderLineId] ?? 0
+        })).filter(line => line.quantity !== 0);
+        if (!lines.length || this.dispatching()) return;
+        const signature = JSON.stringify([orderId, lines]);
+        if (this.lastDispatch?.signature !== signature) this.lastDispatch = {signature, key: crypto.randomUUID()};
+        this.dispatching.set(true);
+        this.salesOrderService.dispatch(orderId, this.lastDispatch.key, lines).subscribe({
+            next: () => {
+                this.dispatching.set(false);
+                this.lastDispatch = undefined;
+                this.toastService.success('Sevkiyat kaydedildi', 'Çıkış irsaliyesi oluşturuldu.');
+                if (this.selectedOrderDetail()?.id === orderId) this.refreshShipments(orderId);
+            },
+            error: err => {
+                this.dispatching.set(false);
+                this.toastService.error('Sevkiyat kaydedilemedi', typeof err.error === 'string' ? err.error : 'Kalan miktarı kontrol edin.');
+            }
+        });
+    }
     private cariMap = new Map<string, string>();
 
     formData = {
@@ -172,6 +209,7 @@ export class SalesOrdersComponent implements OnInit {
         this.salesOrderService.getById(id).subscribe({
             next: order => {
                 this.selectedOrderDetail.set(order);
+                if (this.mapStatus(order.status) === 'Approved') this.refreshShipments(order.id);
                 this.isLoadingDetail.set(false);
             },
             error: err => {

@@ -8,11 +8,27 @@ import {
     UpdateSalesOrderRequest
 } from '../models/sales-order.model';
 
+export interface ShipmentBalance {
+    orderLineId: string;
+    productId: string;
+    ordered: number;
+    shipped: number;
+    remaining: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SalesOrderService {
     private readonly apiUrl = `${environment.apiUrl}/api/sales-orders`;
 
     constructor(private http: HttpClient) { }
+
+    shipmentBalances(id: string): Observable<ShipmentBalance[]> {
+        return this.http.get<ShipmentBalance[]>(this.apiUrl + '/' + id + '/shipments');
+    }
+
+    dispatch(id: string, requestId: string, lines: { orderLineId: string; quantity: number }[]): Observable<string> {
+        return this.http.post<string>(this.apiUrl + '/' + id + '/shipments', {requestId, lines});
+    }
 
     /** Satış siparişi listesi */
     getAll(): Observable<SalesOrder[]> {

@@ -126,8 +126,20 @@
             }
         </div>
         <div class="detail-items">
+            @if (mapStatus(selectedOrderDetail()!.status) === 'Approved' && shipmentBalances().length) {
+                <h3>Sipariş sevkiyatı</h3>
+                <table><thead><tr><th>Ürün</th><th>Sevk edilen</th><th>Kalan</th><th>Bu sevkiyat</th></tr></thead>
+                    <tbody>@for (line of shipmentBalances(); track line.orderLineId) {
+                        <tr><td>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</td>
+                            <td>{{ line.shipped }}</td><td>{{ line.remaining }}</td>
+                            <td><input type="number" aria-label="Sevk miktarı" min="0" step="0.0001" [max]="line.remaining"
+                                [disabled]="dispatching() || line.remaining === 0" [(ngModel)]="quantities[line.orderLineId]"></td></tr>
+                    }</tbody>
+                </table>
+                <button class="btn btn-primary" [disabled]="dispatching()" (click)="dispatch(selectedOrderDetail()!.id)">Sevkiyatı kaydet</button>
+            }
             <div class="detail-items__title">Siparis Kalemleri</div>
-            @for (item of selectedOrderDetail()!.items || []; track item.productId) {
+            @for (item of selectedOrderDetail()!.items || []; track $index) {
             <div class="detail-item-row">
                 <span>{{ products().find(p => p.id === item.productId)?.name || item.productId }}</span>
                 <span>{{ item.quantity }}</span>
