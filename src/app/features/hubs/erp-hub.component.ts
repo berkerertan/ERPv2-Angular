@@ -22,6 +22,8 @@ import { FixedAssetsComponent } from '../fixed-assets/fixed-assets.component';
 import { FleetManagementComponent } from '../fleet-management/fleet-management.component';
 import { ServiceWarrantyComponent } from '../service-warranty/service-warranty.component';
 import { SupplierScorecardComponent } from '../supplier-scorecard/supplier-scorecard.component';
+import { CashSimulatorComponent } from '../cash-simulator/cash-simulator.component';
+import { BackupKvkkComponent } from '../backup-kvkk/backup-kvkk.component';
 
 interface HubTab {
     id: string;
@@ -65,19 +67,21 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', component: ExpensesComponent },
             { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', component: ReconciliationsComponent },
             { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', component: FxAdvisorComponent },
-            { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', component: BudgetTargetComponent }
+            { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', component: BudgetTargetComponent },
+            { id: 'cash-simulator', label: '90 Gün Nakit Simülatörü', icon: 'trending_up', component: CashSimulatorComponent }
         ]
     },
     enterprise: {
         title: 'Kurumsal Yönetim & Kaynaklar',
-        subtitle: 'Onay/RBAC, akıllı otomasyon, personel/zimmet, proje maliyeti, sabit kıymet ve filo',
+        subtitle: 'Onay/RBAC, otomasyon, personel/zimmet, proje maliyeti, sabit kıymet, filo ve yedekleme/KVKK',
         tabs: [
             { id: 'approvals', label: 'Onay & Yetki (RBAC)', icon: 'rule', component: ApprovalsRbacComponent },
             { id: 'automation', label: 'Otomasyon Kuralları', icon: 'auto_awesome', component: AutomationRulesComponent },
             { id: 'hr-assets', label: 'Personel & Zimmet', icon: 'badge', component: HrAssetsComponent },
             { id: 'projects', label: 'Proje & İş Maliyeti', icon: 'assignment', component: ProjectsCostingComponent },
             { id: 'fixed-assets', label: 'Sabit Kıymetler', icon: 'domain', component: FixedAssetsComponent },
-            { id: 'fleet', label: 'Araç Filosu', icon: 'directions_car', component: FleetManagementComponent }
+            { id: 'fleet', label: 'Araç Filosu', icon: 'directions_car', component: FleetManagementComponent },
+            { id: 'backup-kvkk', label: 'Yedekleme & KVKK', icon: 'verified_user', component: BackupKvkkComponent }
         ]
     },
     'after-sales': {
