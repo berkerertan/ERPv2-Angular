@@ -74,6 +74,7 @@ export class SidebarComponent {
                 { icon: 'inventory_2',   label: 'Ürünler',          route: '/products' },
                 { icon: 'swap_horiz',    label: 'Stok Hareketleri', route: '/stock-movements' },
                 { icon: 'fact_check',    label: 'Stok Sayımı',      route: '/inventory-count' },
+                { icon: 'qr_code_2',     label: 'Seri / Lot / SKT & Varyant', route: '/lot-tracking' },
                 { icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/waybills' },
                 { icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/production' },
                 { icon: 'label',         label: 'Etiket Bas',       route: '/label-print' },
@@ -82,6 +83,7 @@ export class SidebarComponent {
         {
             title: 'Ticaret',
             items: [
+                { icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/ecommerce-returns' },
                 { icon: 'shopping_bag', label: 'Alıcılar', route: '/cari-accounts/buyers' },
                 { icon: 'local_shipping', label: 'Tedarikçiler', route: '/cari-accounts/suppliers' },
                 { icon: 'request_quote', label: 'Teklifler', route: '/quotes' },
@@ -100,6 +102,7 @@ export class SidebarComponent {
         {
             title: 'Organizasyon',
             items: [
+                { icon: 'badge', label: 'Personel, Avans & Zimmet', route: '/hr-assets' },
                 { icon: 'business', label: 'Şirketler', route: '/companies' },
                 { icon: 'store', label: 'Şubeler', route: '/branches' },
                 { icon: 'warehouse', label: 'Depolar', route: '/warehouses' },
@@ -111,6 +114,7 @@ export class SidebarComponent {
                 { icon: 'payments', label: 'Finans', route: '/finance-movements' },
                 { icon: 'request_page', label: 'Masraf & Giderler', route: '/expenses' },
                 { icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/reconciliations' },
+                { icon: 'currency_exchange', label: 'Döviz & Mali Müşavir', route: '/fx-advisor' },
                 { icon: 'phone_in_talk', label: 'Tahsilat Planlama', route: '/collection-plans' },
                 { icon: 'receipt_long', label: 'Çek/Senet Takibi', route: '/checks-bills' },
                 { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' },

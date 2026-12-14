@@ -245,6 +245,22 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/reconciliations/reconciliations.component').then(m => m.ReconciliationsComponent)
             },
             {
+                path: 'ecommerce-returns',
+                loadComponent: () => import('./features/ecommerce-returns/ecommerce-returns.component').then(m => m.EcommerceReturnsComponent)
+            },
+            {
+                path: 'lot-tracking',
+                loadComponent: () => import('./features/lot-tracking/lot-tracking.component').then(m => m.LotTrackingComponent)
+            },
+            {
+                path: 'fx-advisor',
+                loadComponent: () => import('./features/fx-advisor/fx-advisor.component').then(m => m.FxAdvisorComponent)
+            },
+            {
+                path: 'hr-assets',
+                loadComponent: () => import('./features/hr-assets/hr-assets.component').then(m => m.HrAssetsComponent)
+            },
+            {
                 path: 'profile',
                 loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
             }
