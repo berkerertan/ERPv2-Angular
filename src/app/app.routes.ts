@@ -313,6 +313,10 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/automation-rules/automation-rules.component').then(m => m.AutomationRulesComponent)
             },
             {
+                path: 'hub/:hubId',
+                loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent)
+            },
+            {
                 path: 'profile',
                 loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
             }

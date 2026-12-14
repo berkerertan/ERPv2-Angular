@@ -57,89 +57,88 @@ export class HeaderComponent {
             id: 'stock',
             icon: 'inventory_2',
             label: 'Stok & Üretim',
-            prefixes: ['/products', '/stock-movements', '/inventory-count', '/label-print', '/waybills', '/production', '/lot-tracking', '/warehouse-map'],
+            prefixes: ['/products', '/stock-movements', '/inventory-count', '/label-print', '/hub/operations', '/waybills', '/production', '/lot-tracking', '/warehouse-map'],
             items: [
                 { icon: 'inventory_2', label: 'Ürünler', route: '/products', color: 'var(--cat-orange)' },
                 { icon: 'swap_horiz', label: 'Stok Hareketleri', route: '/stock-movements', color: 'var(--cat-cyan)' },
                 { icon: 'fact_check', label: 'Stok Sayımı', route: '/inventory-count', color: 'var(--cat-green)' },
-                { icon: 'grid_on', label: '2D Depo Raf Haritası', route: '/warehouse-map', color: 'var(--cat-lime)' },
-                { icon: 'qr_code_2', label: 'Seri / Lot / SKT & Varyant', route: '/lot-tracking', color: 'var(--cat-red)' },
-                { icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/waybills', color: 'var(--cat-blue)' },
-                { icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/production', color: 'var(--cat-purple)' },
-                { icon: 'label', label: 'Etiket Bas', route: '/label-print', color: 'var(--cat-orange)' }
+                { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (4 Sekme)', route: '/hub/operations', color: 'var(--cat-blue)' },
+                { icon: 'label', label: 'Etiket Bas', route: '/label-print', color: 'var(--cat-purple)' }
             ]
         },
         {
             id: 'trade',
             icon: 'shopping_cart',
             label: 'Ticaret',
-            prefixes: ['/pos', '/cari-accounts', '/quotes', '/sales-orders', '/purchase-orders', '/supplier-quotes', '/ecommerce-returns', '/crm-pipeline', '/service-warranty', '/price-lists', '/contracts', '/supplier-scorecard'],
+            prefixes: ['/pos', '/cari-accounts', '/quotes', '/sales-orders', '/purchase-orders', '/supplier-quotes', '/hub/commerce', '/hub/after-sales', '/ecommerce-returns', '/crm-pipeline', '/service-warranty', '/price-lists', '/contracts', '/supplier-scorecard', '/b2b-portal'],
             items: [
                 { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos', color: 'var(--cat-green)' },
-                { icon: 'store_mall_directory', label: 'B2B Bayi Portalı', route: '/b2b-portal', color: 'var(--cat-lime)' },
-                { icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/crm-pipeline', color: 'var(--cat-purple)' },
-                { icon: 'sell', label: 'Fiyat Listeleri & Kampanya', route: '/price-lists', color: 'var(--cat-blue)' },
-                { icon: 'description', label: 'Sözleşme & Abonelik', route: '/contracts', color: 'var(--cat-cyan)' },
-                { icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/ecommerce-returns', color: 'var(--cat-orange)' },
-                { icon: 'build_circle', label: 'Teknik Servis & Garanti', route: '/service-warranty', color: 'var(--cat-red)' },
-                { icon: 'shopping_cart', label: 'Satış Siparişleri', route: '/sales-orders', color: 'var(--cat-blue)' },
-                { icon: 'shopping_bag', label: 'Alıcılar', route: '/cari-accounts/buyers', color: 'var(--cat-cyan)' },
-                { icon: 'local_shipping', label: 'Tedarikçiler', route: '/cari-accounts/suppliers', color: 'var(--cat-orange)' },
-                { icon: 'workspace_premium', label: 'Tedarikçi Karnesi', route: '/supplier-scorecard', color: 'var(--cat-lime)' },
-                { icon: 'request_quote', label: 'Teklifler', route: '/quotes', color: 'var(--cat-purple)' },
-                { icon: 'assignment_return', label: 'Satın Alma', route: '/purchase-orders', color: 'var(--cat-blue)' },
-                { icon: 'price_check', label: 'Tedarikçi Teklifleri', route: '/supplier-quotes', color: 'var(--cat-cyan)' }
+                { icon: 'rocket_launch', label: 'CRM, E-Ticaret & B2B (5 Sekme)', route: '/hub/commerce', color: 'var(--cat-purple)' },
+                { icon: 'shopping_cart', label: 'Satış Siparişleri & Teklifler', route: '/sales-orders', color: 'var(--cat-blue)' },
+                { icon: 'assignment_return', label: 'Satın Alma & Teklifler', route: '/purchase-orders', color: 'var(--cat-orange)' },
+                { icon: 'shopping_bag', label: 'Alıcılar & Tedarikçiler', route: '/cari-accounts/buyers', color: 'var(--cat-cyan)' },
+                { icon: 'build_circle', label: 'Servis & Tedarik Karnesi (2 Sekme)', route: '/hub/after-sales', color: 'var(--cat-red)' }
             ]
         },
         {
             id: 'finance',
             icon: 'account_balance_wallet',
             label: 'Finans',
-            prefixes: ['/finance-movements', '/collection-plans', '/checks-bills', '/treasury', '/chart-of-accounts', '/invoices', '/expenses', '/reconciliations', '/fx-advisor', '/budget-targets'],
+            prefixes: ['/finance-movements', '/collection-plans', '/checks-bills', '/treasury', '/chart-of-accounts', '/invoices', '/hub/finance-ops', '/expenses', '/reconciliations', '/fx-advisor', '/budget-targets'],
             items: [
+                { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury', color: 'var(--cat-green)' },
+                { icon: 'request_page', label: 'Masraf, Mutabakat & Bütçe (4 Sekme)', route: '/hub/finance-ops', color: 'var(--cat-orange)' },
                 { icon: 'payments', label: 'Finans Hareketleri', route: '/finance-movements', color: 'var(--cat-purple)' },
-                { icon: 'track_changes', label: 'Bütçe & Hedef Planlama', route: '/budget-targets', color: 'var(--cat-lime)' },
-                { icon: 'request_page', label: 'Masraf & Giderler', route: '/expenses', color: 'var(--cat-orange)' },
-                { icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/reconciliations', color: 'var(--cat-blue)' },
-                { icon: 'currency_exchange', label: 'Döviz & Mali Müşavir', route: '/fx-advisor', color: 'var(--cat-green)' },
                 { icon: 'phone_in_talk', label: 'Tahsilat Planlama', route: '/collection-plans', color: 'var(--cat-cyan)' },
                 { icon: 'receipt_long', label: 'Çek / Senet Takibi', route: '/checks-bills', color: 'var(--cat-red)' },
-                { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury', color: 'var(--cat-green)' },
-                { icon: 'verified', label: 'E-Fatura', route: '/invoices/efatura', color: 'var(--cat-blue)' },
-                { icon: 'inventory', label: 'E-Arşiv', route: '/invoices/earsiv', color: 'var(--cat-cyan)' },
-                { icon: 'account_tree', label: 'Hesap Planı', route: '/chart-of-accounts', color: 'var(--cat-purple)' }
+                { icon: 'verified', label: 'E-Fatura & E-Arşiv', route: '/invoices/efatura', color: 'var(--cat-blue)' }
             ]
         },
         {
             id: 'management',
             icon: 'bar_chart',
-            label: 'Rapor & Yönetim',
-            prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management', '/automation-rules'],
+            label: 'Yönetim',
+            prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hub/enterprise', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management', '/automation-rules'],
             items: [
+                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & İK (6 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports', color: 'var(--cat-blue)' },
-                { icon: 'auto_awesome', label: 'Akıllı Otomasyon Kuralları', route: '/automation-rules', color: 'var(--cat-lime)' },
-                { icon: 'rule', label: 'Onay Akışları & Yetki (RBAC)', route: '/approvals-rbac', color: 'var(--cat-orange)' },
-                { icon: 'assignment', label: 'Proje & İş Maliyeti', route: '/projects-costing', color: 'var(--cat-lime)' },
-                { icon: 'domain', label: 'Sabit Kıymet & Amortisman', route: '/fixed-assets', color: 'var(--cat-cyan)' },
-                { icon: 'directions_car', label: 'Araç Filosu & Bakım', route: '/fleet-management', color: 'var(--cat-red)' },
-                { icon: 'badge', label: 'Personel, Avans & Zimmet', route: '/hr-assets', color: 'var(--cat-purple)' },
+                { icon: 'business', label: 'Şirket, Şube & Depolar', route: '/companies', color: 'var(--cat-orange)' },
                 { icon: 'document_scanner', label: 'Evrak Tarayıcı', route: '/document-scanner', color: 'var(--cat-cyan)' },
                 { icon: 'upload_file', label: 'Excel Import', route: '/excel-import', color: 'var(--cat-green)' },
-                { icon: 'manage_search', label: 'Aktivite Geçmişi', route: '/activity-log', color: 'var(--cat-purple)' },
-                { icon: 'business', label: 'Şirketler', route: '/companies', color: 'var(--cat-orange)' },
-                { icon: 'store', label: 'Şubeler', route: '/branches', color: 'var(--cat-blue)' },
-                { icon: 'warehouse', label: 'Depolar', route: '/warehouses', color: 'var(--cat-orange)' }
+                { icon: 'manage_search', label: 'Aktivite Geçmişi', route: '/activity-log', color: 'var(--cat-purple)' }
             ]
         }
     ];
 
     readonly allCommands = computed(() => {
         const list: { group: string; icon: string; label: string; route: string; color: string }[] = [
-            { group: 'Ana Menü', icon: 'grid_view', label: 'Dashboard', route: '/dashboard', color: 'var(--cat-lime)' }
+            { group: 'Ana Menü', icon: 'grid_view', label: 'Dashboard', route: '/dashboard', color: 'var(--cat-blue)' },
+            { group: 'Lojistik & Üretim', icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/hub/operations?tab=waybills', color: 'var(--cat-blue)' },
+            { group: 'Lojistik & Üretim', icon: 'grid_on', label: '2D Depo Raf Haritası', route: '/hub/operations?tab=warehouse-map', color: 'var(--cat-green)' },
+            { group: 'Lojistik & Üretim', icon: 'qr_code_2', label: 'Seri / Lot / SKT & Varyant', route: '/hub/operations?tab=lot-tracking', color: 'var(--cat-red)' },
+            { group: 'Lojistik & Üretim', icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/hub/operations?tab=production', color: 'var(--cat-purple)' },
+            { group: 'Ticaret & Büyüme', icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/hub/commerce?tab=crm', color: 'var(--cat-purple)' },
+            { group: 'Ticaret & Büyüme', icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/hub/commerce?tab=ecommerce', color: 'var(--cat-orange)' },
+            { group: 'Ticaret & Büyüme', icon: 'store_mall_directory', label: 'B2B Bayi Portalı', route: '/hub/commerce?tab=b2b', color: 'var(--cat-green)' },
+            { group: 'Ticaret & Büyüme', icon: 'sell', label: 'Fiyat Listeleri & Kampanya', route: '/hub/commerce?tab=price-lists', color: 'var(--cat-blue)' },
+            { group: 'Ticaret & Büyüme', icon: 'description', label: 'Sözleşme & Abonelik', route: '/hub/commerce?tab=contracts', color: 'var(--cat-cyan)' },
+            { group: 'Finans & Uyum', icon: 'request_page', label: 'Masraf & Giderler', route: '/hub/finance-ops?tab=expenses', color: 'var(--cat-orange)' },
+            { group: 'Finans & Uyum', icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/hub/finance-ops?tab=reconciliations', color: 'var(--cat-blue)' },
+            { group: 'Finans & Uyum', icon: 'currency_exchange', label: 'Döviz & Mali Müşavir', route: '/hub/finance-ops?tab=fx-advisor', color: 'var(--cat-green)' },
+            { group: 'Finans & Uyum', icon: 'track_changes', label: 'Bütçe & Hedef Planlama', route: '/hub/finance-ops?tab=budget', color: 'var(--cat-purple)' },
+            { group: 'Kurumsal Yönetim', icon: 'rule', label: 'Onay Akışları & RBAC', route: '/hub/enterprise?tab=approvals', color: 'var(--cat-orange)' },
+            { group: 'Kurumsal Yönetim', icon: 'auto_awesome', label: 'Akıllı Otomasyon Kuralları', route: '/hub/enterprise?tab=automation', color: 'var(--cat-cyan)' },
+            { group: 'Kurumsal Yönetim', icon: 'badge', label: 'Personel, Avans & Zimmet', route: '/hub/enterprise?tab=hr-assets', color: 'var(--cat-purple)' },
+            { group: 'Kurumsal Yönetim', icon: 'assignment', label: 'Proje & İş Maliyeti', route: '/hub/enterprise?tab=projects', color: 'var(--cat-blue)' },
+            { group: 'Kurumsal Yönetim', icon: 'domain', label: 'Sabit Kıymet & Amortisman', route: '/hub/enterprise?tab=fixed-assets', color: 'var(--cat-cyan)' },
+            { group: 'Kurumsal Yönetim', icon: 'directions_car', label: 'Araç Filosu & Bakım', route: '/hub/enterprise?tab=fleet', color: 'var(--cat-red)' },
+            { group: 'Servis & Tedarik', icon: 'build_circle', label: 'Teknik Servis & Garanti', route: '/hub/after-sales?tab=service', color: 'var(--cat-red)' },
+            { group: 'Servis & Tedarik', icon: 'workspace_premium', label: 'Tedarikçi Performans Karnesi', route: '/hub/after-sales?tab=scorecard', color: 'var(--cat-green)' }
         ];
         for (const g of this.navGroups) {
             if (!g.items) continue;
             for (const item of g.items) {
+                if (item.route.startsWith('/hub/')) continue;
                 list.push({
                     group: g.label,
                     icon: item.icon,

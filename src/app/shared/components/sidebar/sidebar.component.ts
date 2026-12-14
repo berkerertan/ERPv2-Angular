@@ -65,87 +65,49 @@ export class SidebarComponent {
             title: 'Ana Menü',
             items: [
                 { icon: 'dashboard', label: 'Dashboard', route: '/dashboard' },
-                { icon: 'point_of_sale', label: 'POS', route: '/pos' },
+                { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos' },
             ]
         },
         {
-            title: 'Stok & Üretim',
+            title: 'Stok & Operasyon',
             items: [
                 { icon: 'inventory_2',   label: 'Ürünler',          route: '/products' },
                 { icon: 'swap_horiz',    label: 'Stok Hareketleri', route: '/stock-movements' },
                 { icon: 'fact_check',    label: 'Stok Sayımı',      route: '/inventory-count' },
-                { icon: 'grid_on',       label: '2D Depo Raf Haritası', route: '/warehouse-map' },
-                { icon: 'qr_code_2',     label: 'Seri / Lot / SKT & Varyant', route: '/lot-tracking' },
-                { icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/waybills' },
-                { icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/production' },
+                { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (4)', route: '/hub/operations' },
                 { icon: 'label',         label: 'Etiket Bas',       route: '/label-print' },
             ]
         },
         {
-            title: 'Ticaret',
+            title: 'Ticaret & Büyüme',
             items: [
-                { icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/crm-pipeline' },
-                { icon: 'store_mall_directory', label: 'B2B Bayi Portalı', route: '/b2b-portal' },
-                { icon: 'sell', label: 'Fiyat Listeleri & Kampanya', route: '/price-lists' },
-                { icon: 'description', label: 'Sözleşme & Abonelik', route: '/contracts' },
-                { icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/ecommerce-returns' },
-                { icon: 'build_circle', label: 'Teknik Servis & Garanti', route: '/service-warranty' },
+                { icon: 'rocket_launch', label: 'CRM, E-Ticaret & B2B (5)', route: '/hub/commerce' },
+                { icon: 'shopping_cart', label: 'Satış Siparişleri', route: '/sales-orders' },
+                { icon: 'assignment_return', label: 'Satın Alma & Teklifler', route: '/purchase-orders' },
                 { icon: 'shopping_bag', label: 'Alıcılar', route: '/cari-accounts/buyers' },
                 { icon: 'local_shipping', label: 'Tedarikçiler', route: '/cari-accounts/suppliers' },
-                { icon: 'workspace_premium', label: 'Tedarikçi Karnesi', route: '/supplier-scorecard' },
-                { icon: 'request_quote', label: 'Teklifler', route: '/quotes' },
-                { icon: 'shopping_cart', label: 'Satış Siparişleri', route: '/sales-orders' },
-                { icon: 'assignment_return', label: 'Satın Alma', route: '/purchase-orders' },
-                { icon: 'price_check', label: 'Tedarikci Teklifleri', route: '/supplier-quotes' },
+                { icon: 'build_circle', label: 'Servis & Tedarik Karnesi (2)', route: '/hub/after-sales' },
             ]
         },
         {
-            title: 'Faturalar',
+            title: 'Finans & e-Dönüşüm',
             items: [
+                { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' },
+                { icon: 'payments', label: 'Finans & Tahsilat', route: '/finance-movements' },
+                { icon: 'request_page', label: 'Masraf, Mutabakat & Bütçe (4)', route: '/hub/finance-ops' },
+                { icon: 'receipt_long', label: 'Çek / Senet Takibi', route: '/checks-bills' },
                 { icon: 'verified', label: 'E-Fatura', route: '/invoices/efatura' },
                 { icon: 'inventory', label: 'E-Arşiv', route: '/invoices/earsiv' },
-            ]
-        },
-        {
-            title: 'Organizasyon',
-            items: [
-                { icon: 'rule', label: 'Onay Akışları & RBAC', route: '/approvals-rbac' },
-                { icon: 'auto_awesome', label: 'Akıllı Otomasyon Kuralları', route: '/automation-rules' },
-                { icon: 'assignment', label: 'Proje & İş Maliyeti', route: '/projects-costing' },
-                { icon: 'domain', label: 'Sabit Kıymet & Amortisman', route: '/fixed-assets' },
-                { icon: 'directions_car', label: 'Araç Filosu & Bakım', route: '/fleet-management' },
-                { icon: 'badge', label: 'Personel, Avans & Zimmet', route: '/hr-assets' },
-                { icon: 'business', label: 'Şirketler', route: '/companies' },
-                { icon: 'store', label: 'Şubeler', route: '/branches' },
-                { icon: 'warehouse', label: 'Depolar', route: '/warehouses' },
-            ]
-        },
-        {
-            title: 'Finans & Muhasebe',
-            items: [
-                { icon: 'payments', label: 'Finans', route: '/finance-movements' },
-                { icon: 'track_changes', label: 'Bütçe & Hedef Planlama', route: '/budget-targets' },
-                { icon: 'request_page', label: 'Masraf & Giderler', route: '/expenses' },
-                { icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/reconciliations' },
-                { icon: 'currency_exchange', label: 'Döviz & Mali Müşavir', route: '/fx-advisor' },
-                { icon: 'phone_in_talk', label: 'Tahsilat Planlama', route: '/collection-plans' },
-                { icon: 'receipt_long', label: 'Çek/Senet Takibi', route: '/checks-bills' },
-                { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' },
                 { icon: 'account_tree', label: 'Hesap Planı', route: '/chart-of-accounts' },
             ]
         },
         {
-            title: 'Raporlar',
+            title: 'Yönetim & Raporlar',
             items: [
+                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & İK (6)', route: '/hub/enterprise' },
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports' },
-                { icon: 'document_scanner', label: 'Evrak Tarayıcı', route: '/document-scanner' },
-                { icon: 'upload_file', label: 'Excel Import', route: '/excel-import' },
-                { icon: 'manage_search', label: 'Aktivite Geçmişi', route: '/activity-log' },
-            ]
-        },
-        {
-            title: 'Hesap',
-            items: [
+                { icon: 'business', label: 'Şirket / Şube / Depo', route: '/companies' },
+                { icon: 'document_scanner', label: 'Evrak Tarayıcı & Excel', route: '/document-scanner' },
                 { icon: 'manage_accounts', label: 'Profil & Ayarlar', route: '/profile' },
             ]
         }
