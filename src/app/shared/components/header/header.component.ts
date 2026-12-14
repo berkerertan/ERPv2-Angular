@@ -57,11 +57,12 @@ export class HeaderComponent {
             id: 'stock',
             icon: 'inventory_2',
             label: 'Stok & Üretim',
-            prefixes: ['/products', '/stock-movements', '/inventory-count', '/label-print', '/waybills', '/production', '/lot-tracking'],
+            prefixes: ['/products', '/stock-movements', '/inventory-count', '/label-print', '/waybills', '/production', '/lot-tracking', '/warehouse-map'],
             items: [
                 { icon: 'inventory_2', label: 'Ürünler', route: '/products', color: 'var(--cat-orange)' },
                 { icon: 'swap_horiz', label: 'Stok Hareketleri', route: '/stock-movements', color: 'var(--cat-cyan)' },
                 { icon: 'fact_check', label: 'Stok Sayımı', route: '/inventory-count', color: 'var(--cat-green)' },
+                { icon: 'grid_on', label: '2D Depo Raf Haritası', route: '/warehouse-map', color: 'var(--cat-lime)' },
                 { icon: 'qr_code_2', label: 'Seri / Lot / SKT & Varyant', route: '/lot-tracking', color: 'var(--cat-red)' },
                 { icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/waybills', color: 'var(--cat-blue)' },
                 { icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/production', color: 'var(--cat-purple)' },
@@ -75,6 +76,7 @@ export class HeaderComponent {
             prefixes: ['/pos', '/cari-accounts', '/quotes', '/sales-orders', '/purchase-orders', '/supplier-quotes', '/ecommerce-returns', '/crm-pipeline', '/service-warranty', '/price-lists', '/contracts', '/supplier-scorecard'],
             items: [
                 { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos', color: 'var(--cat-green)' },
+                { icon: 'store_mall_directory', label: 'B2B Bayi Portalı', route: '/b2b-portal', color: 'var(--cat-lime)' },
                 { icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/crm-pipeline', color: 'var(--cat-purple)' },
                 { icon: 'sell', label: 'Fiyat Listeleri & Kampanya', route: '/price-lists', color: 'var(--cat-blue)' },
                 { icon: 'description', label: 'Sözleşme & Abonelik', route: '/contracts', color: 'var(--cat-cyan)' },
@@ -112,9 +114,10 @@ export class HeaderComponent {
             id: 'management',
             icon: 'bar_chart',
             label: 'Rapor & Yönetim',
-            prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management'],
+            prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management', '/automation-rules'],
             items: [
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports', color: 'var(--cat-blue)' },
+                { icon: 'auto_awesome', label: 'Akıllı Otomasyon Kuralları', route: '/automation-rules', color: 'var(--cat-lime)' },
                 { icon: 'rule', label: 'Onay Akışları & Yetki (RBAC)', route: '/approvals-rbac', color: 'var(--cat-orange)' },
                 { icon: 'assignment', label: 'Proje & İş Maliyeti', route: '/projects-costing', color: 'var(--cat-lime)' },
                 { icon: 'domain', label: 'Sabit Kıymet & Amortisman', route: '/fixed-assets', color: 'var(--cat-cyan)' },

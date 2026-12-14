@@ -301,6 +301,18 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/supplier-scorecard/supplier-scorecard.component').then(m => m.SupplierScorecardComponent)
             },
             {
+                path: 'warehouse-map',
+                loadComponent: () => import('./features/warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent)
+            },
+            {
+                path: 'b2b-portal',
+                loadComponent: () => import('./features/b2b-portal/b2b-portal.component').then(m => m.B2bPortalComponent)
+            },
+            {
+                path: 'automation-rules',
+                loadComponent: () => import('./features/automation-rules/automation-rules.component').then(m => m.AutomationRulesComponent)
+            },
+            {
                 path: 'profile',
                 loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
             }

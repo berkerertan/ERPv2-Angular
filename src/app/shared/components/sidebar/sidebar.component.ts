@@ -74,6 +74,7 @@ export class SidebarComponent {
                 { icon: 'inventory_2',   label: 'Ürünler',          route: '/products' },
                 { icon: 'swap_horiz',    label: 'Stok Hareketleri', route: '/stock-movements' },
                 { icon: 'fact_check',    label: 'Stok Sayımı',      route: '/inventory-count' },
+                { icon: 'grid_on',       label: '2D Depo Raf Haritası', route: '/warehouse-map' },
                 { icon: 'qr_code_2',     label: 'Seri / Lot / SKT & Varyant', route: '/lot-tracking' },
                 { icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/waybills' },
                 { icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/production' },
@@ -84,6 +85,7 @@ export class SidebarComponent {
             title: 'Ticaret',
             items: [
                 { icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/crm-pipeline' },
+                { icon: 'store_mall_directory', label: 'B2B Bayi Portalı', route: '/b2b-portal' },
                 { icon: 'sell', label: 'Fiyat Listeleri & Kampanya', route: '/price-lists' },
                 { icon: 'description', label: 'Sözleşme & Abonelik', route: '/contracts' },
                 { icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/ecommerce-returns' },
@@ -108,6 +110,7 @@ export class SidebarComponent {
             title: 'Organizasyon',
             items: [
                 { icon: 'rule', label: 'Onay Akışları & RBAC', route: '/approvals-rbac' },
+                { icon: 'auto_awesome', label: 'Akıllı Otomasyon Kuralları', route: '/automation-rules' },
                 { icon: 'assignment', label: 'Proje & İş Maliyeti', route: '/projects-costing' },
                 { icon: 'domain', label: 'Sabit Kıymet & Amortisman', route: '/fixed-assets' },
                 { icon: 'directions_car', label: 'Araç Filosu & Bakım', route: '/fleet-management' },
