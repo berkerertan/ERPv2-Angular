@@ -1,0 +1,133 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { firstValueFrom } from 'rxjs';
+import { WaybillService } from './waybill.service';
+import { ExpenseService } from './expense.service';
+import { ProductionService } from './production.service';
+import { FixedAssetService } from './fixed-asset.service';
+import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
+
+describe('StokNet KOBİ ERP Core Logic Suite', () => {
+    let httpMock: HttpTestingController;
+
+    beforeEach(() => {
+        localStorage.clear();
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting()
+            ]
+        });
+        httpMock = TestBed.inject(HttpTestingController);
+    });
+
+    afterEach(() => {
+        httpMock.verify();
+    });
+
+    it('WaybillService creates waybill with totalAmount and converts to invoice on offline fallback', async () => {
+        const service = TestBed.inject(WaybillService);
+        const createPromise = firstValueFrom(service.create({
+            direction: 'Sales',
+            status: 'Delivered',
+            cariName: 'Test Cari A.Ş.',
+            warehouseName: 'Merkez Depo',
+            dispatchDate: '2026-12-15',
+            carrierName: 'Kendi Aracı',
+            vehiclePlate: '34 TST 001',
+            driverName: 'Test Şoför',
+            isEWaybill: true,
+            items: [
+                { productName: 'Matkap', sku: 'SKU-1', quantity: 2, unit: 'Adet', unitPrice: 1500 },
+                { productName: 'Boya', sku: 'SKU-2', quantity: 5, unit: 'Kova', unitPrice: 400 }
+            ]
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/waybills') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+
+        expect(created.totalAmount).toBe(5000);
+        expect(created.waybillNo).toContain('IRS');
+
+        const invPromise = firstValueFrom(service.convertToInvoice(created.id));
+        httpMock.expectOne(r => r.url.includes('/convert-invoice')).error(new ProgressEvent('error'));
+        const inv = await invPromise;
+        expect(inv.invoiceNo).toMatch(/^GIB\d+/);
+    });
+
+    it('ExpenseService accurately calculates VAT-inclusive gross amount', async () => {
+        const service = TestBed.inject(ExpenseService);
+        const promise = firstValueFrom(service.create({
+            title: 'Depo Elektrik',
+            category: 'Elektrik & Su',
+            costCenter: 'Depo & Lojistik',
+            vendorName: 'CK Elektrik',
+            expenseDate: '2026-12-15',
+            amountNet: 10000,
+            vatRate: 20,
+            status: 'Pending',
+            recurrence: 'Monthly',
+            paymentMethod: 'Banka'
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/expenses') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await promise;
+
+        expect(created.amountGross).toBe(12000);
+        expect(created.expenseNo).toContain('MSR-');
+    });
+
+    it('ProductionService computes BOM unit production cost including waste percentage', async () => {
+        const service = TestBed.inject(ProductionService);
+        const promise = firstValueFrom(service.createBom({
+            code: 'RCT-TEST',
+            productName: 'Test Panel',
+            outputUnit: 'Adet',
+            estimatedMinutes: 20,
+            isActive: true,
+            ingredients: [
+                { sku: 'HM-1', materialName: 'Sac', quantityPerUnit: 2, unit: 'Adet', unitCost: 100, wastePercent: 10 },
+                { sku: 'HM-2', materialName: 'Vida', quantityPerUnit: 10, unit: 'Adet', unitCost: 5, wastePercent: 0 }
+            ]
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/production/boms')).error(new ProgressEvent('error'));
+        const bom = await promise;
+
+        // (2 * 100 * 1.10) + (10 * 5 * 1.00) = 220 + 50 = 270
+        expect(bom.unitProductionCost).toBe(270);
+    });
+
+    it('FixedAssetService calculates annual straight-line depreciation accurately', async () => {
+        const service = TestBed.inject(FixedAssetService);
+        const createPromise = firstValueFrom(service.create({
+            name: 'Test Forklift',
+            category: 'Makine & Teçhizat',
+            purchaseDate: '2026-01-01',
+            purchaseCost: 500000,
+            usefulLifeYears: 5,
+            method: 'StraightLine',
+            location: 'Merkez'
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/fixed-assets')).error(new ProgressEvent('error'));
+        const asset = await createPromise;
+        expect(asset.accumulatedDepreciation).toBe(0);
+
+        const depPromise = firstValueFrom(service.runAnnualDepreciation(asset.id));
+        httpMock.expectOne(r => r.url.includes('/depreciate')).error(new ProgressEvent('error'));
+        const updated = await depPromise;
+        expect(updated?.accumulatedDepreciation).toBe(100000);
+    });
+
+    it('CashSimulatorComponent recalculates 90-day ending cash and health score reactively', () => {
+        const sim = new CashSimulatorComponent();
+        const baselineEnding = sim.endingCash();
+
+        sim.salesGrowthPct.set(40);
+        sim.grossMarginPct.set(40);
+        sim.collectionDays.set(10);
+        expect(sim.endingCash()).toBeGreaterThan(baselineEnding);
+        expect(sim.healthScore()).toBeGreaterThanOrEqual(84);
+
+        sim.resetDefaults();
+        expect(sim.endingCash()).toBe(baselineEnding);
+    });
+});

@@ -4,8 +4,24 @@ import { RouterModule } from '@angular/router';
 import { ReportService, DueListItemDto } from '../../core/services/report.service';
 import { SalesOrderService } from '../../core/services/sales-order.service';
 import { CariAccountService } from '../../core/services/cari-account.service';
+import { WaybillService } from '../../core/services/waybill.service';
+import { LotTrackingService } from '../../core/services/lot-tracking.service';
+import { ApprovalsRbacService } from '../../core/services/approvals-rbac.service';
+import { CrmService } from '../../core/services/crm.service';
+import { ExpenseService } from '../../core/services/expense.service';
+import { ContractService } from '../../core/services/contract.service';
 import { SalesOrder, OrderStatus } from '../../core/models/sales-order.model';
 import { catchError, forkJoin, of } from 'rxjs';
+
+interface PulseItem {
+    id: string;
+    label: string;
+    value: string;
+    icon: string;
+    color: string;
+    route: string;
+    tab: string;
+}
 
 interface ModuleCard {
     id: string;
@@ -43,6 +59,14 @@ export class DashboardComponent implements OnInit {
     private reportService = inject(ReportService);
     private salesOrderService = inject(SalesOrderService);
     private cariService = inject(CariAccountService);
+    private waybillService = inject(WaybillService);
+    private lotService = inject(LotTrackingService);
+    private approvalService = inject(ApprovalsRbacService);
+    private crmService = inject(CrmService);
+    private expenseService = inject(ExpenseService);
+    private contractService = inject(ContractService);
+
+    pulseItems = signal<PulseItem[]>([]);
 
     readonly currentMonthLabel = new Intl.DateTimeFormat('tr-TR', { month: 'long' }).format(new Date());
 
@@ -159,6 +183,34 @@ export class DashboardComponent implements OnInit {
     ngOnInit(): void {
         this.loadDashboardFromSummary();
         this.loadOrdersAndCalendar();
+        this.loadOperationalPulse();
+    }
+
+    private loadOperationalPulse(): void {
+        forkJoin({
+            waybills: this.waybillService.getAll().pipe(catchError(() => of([]))),
+            lots: this.lotService.getLots().pipe(catchError(() => of([]))),
+            approvals: this.approvalService.getApprovals().pipe(catchError(() => of([]))),
+            deals: this.crmService.getAll().pipe(catchError(() => of([]))),
+            expenses: this.expenseService.getAll().pipe(catchError(() => of([]))),
+            contracts: this.contractService.getAll().pipe(catchError(() => of([])))
+        }).subscribe(({ waybills, lots, approvals, deals, expenses, contracts }) => {
+            const uninv = waybills.filter(w => w.direction !== 'Transfer' && w.status !== 'Invoiced' && w.status !== 'Cancelled').length;
+            const sktAlert = lots.filter(l => l.status === 'Expired' || l.status === 'ExpiringSoon').length;
+            const pendingApr = approvals.filter(a => a.status === 'Pending').length;
+            const crmForecast = Math.round(deals.reduce((s, d) => s + (d.value * d.probability / 100), 0));
+            const pendingExp = expenses.filter(e => e.status === 'Pending' || e.status === 'Approved').reduce((s, e) => s + e.amountGross, 0);
+            const expContracts = contracts.filter(c => c.status === 'ExpiringSoon' || c.status === 'Expired').length;
+
+            this.pulseItems.set([
+                { id: 'wb', label: 'Faturasız İrsaliye', value: `${uninv} belge`, icon: 'local_shipping', color: 'var(--cat-blue)', route: '/hub/operations', tab: 'waybills' },
+                { id: 'lot', label: 'SKT Uyarı Partisi', value: `${sktAlert} lot`, icon: 'qr_code_2', color: 'var(--cat-red)', route: '/hub/operations', tab: 'lot-tracking' },
+                { id: 'apr', label: 'Bekleyen Onay', value: `${pendingApr} talep`, icon: 'rule', color: 'var(--cat-orange)', route: '/hub/enterprise', tab: 'approvals' },
+                { id: 'crm', label: 'CRM Ciro Tahmini', value: this.formatCurrency(crmForecast), icon: 'view_kanban', color: 'var(--cat-purple)', route: '/hub/commerce', tab: 'crm' },
+                { id: 'exp', label: 'Bekleyen Masraf', value: this.formatCurrency(pendingExp), icon: 'request_page', color: 'var(--cat-cyan)', route: '/hub/finance-ops', tab: 'expenses' },
+                { id: 'cnt', label: 'Sözleşme Yenileme', value: `${expContracts} kayıt`, icon: 'description', color: 'var(--cat-green)', route: '/hub/commerce', tab: 'contracts' }
+            ]);
+        });
     }
 
     selectMonth(month: string): void {

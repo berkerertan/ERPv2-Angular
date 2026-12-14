@@ -129,6 +129,24 @@
         </section>
     </div>
 
+    <!-- KOBİ Live Operational Pulse Strip (Cross-Hub Deep Links) -->
+    @if (pulseItems().length > 0) {
+    <section class="pulse-strip" aria-label="KOBİ Operasyon Nabzı">
+        @for (item of pulseItems(); track item.id) {
+        <a [routerLink]="[item.route]" [queryParams]="{ tab: item.tab }" class="pulse-pill">
+            <span class="pulse-ico" [style.background]="item.color">
+                <span class="material-icons-outlined">{{ item.icon }}</span>
+            </span>
+            <span class="pulse-copy">
+                <small>{{ item.label }}</small>
+                <strong>{{ item.value }}</strong>
+            </span>
+            <span class="material-icons-outlined pulse-arr">chevron_right</span>
+        </a>
+        }
+    </section>
+    }
+
     <!-- ROW 2: Financial Summary (4 cols) + Capsule Performance Bar Chart (8 cols) -->
     <div class="bento-row bento-row--mid">
         <!-- Financial Summary -->

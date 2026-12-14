@@ -5,7 +5,7 @@
  */
 
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import {
     DEMO_PRODUCTS, DEMO_CARIS, DEMO_BUYERS, DEMO_SUPPLIERS,
     DEMO_SALES_ORDERS, DEMO_PURCHASE_ORDERS,
@@ -69,6 +69,18 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 
     const path   = getPath(url);
     const method = req.method.toUpperCase();
+
+    // Yeni KOBİ ERP modülleri (yerel seed + localStorage fallback'li servisler)
+    const localSeedPrefixes = [
+        '/waybills', '/expenses', '/production', '/reconciliations',
+        '/ecommerce', '/lot-tracking', '/fx-advisor', '/hr-assets',
+        '/crm/deals', '/service-tickets', '/budget-targets',
+        '/price-lists', '/contracts', '/projects-costing',
+        '/approvals', '/fixed-assets', '/fleet', '/suppliers/scorecard'
+    ];
+    if (localSeedPrefixes.some(p => path === p || path.startsWith(p + '/') || path.startsWith('/api' + p))) {
+        return throwError(() => ({ status: 0, message: 'demo-local-fallback' }));
+    }
 
     if (path.startsWith('/api/supplier-quote-requests')) {
         if (method === 'POST' && path.endsWith('/convert-selected-offer')) {
