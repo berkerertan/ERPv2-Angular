@@ -84,6 +84,8 @@ export class SidebarComponent {
             title: 'Ticaret',
             items: [
                 { icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/crm-pipeline' },
+                { icon: 'sell', label: 'Fiyat Listeleri & Kampanya', route: '/price-lists' },
+                { icon: 'description', label: 'Sözleşme & Abonelik', route: '/contracts' },
                 { icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/ecommerce-returns' },
                 { icon: 'build_circle', label: 'Teknik Servis & Garanti', route: '/service-warranty' },
                 { icon: 'shopping_bag', label: 'Alıcılar', route: '/cari-accounts/buyers' },
@@ -104,6 +106,7 @@ export class SidebarComponent {
         {
             title: 'Organizasyon',
             items: [
+                { icon: 'assignment', label: 'Proje & İş Maliyeti', route: '/projects-costing' },
                 { icon: 'badge', label: 'Personel, Avans & Zimmet', route: '/hr-assets' },
                 { icon: 'business', label: 'Şirketler', route: '/companies' },
                 { icon: 'store', label: 'Şubeler', route: '/branches' },

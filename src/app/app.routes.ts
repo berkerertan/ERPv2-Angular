@@ -273,6 +273,18 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/budget-targets/budget-targets.component').then(m => m.BudgetTargetComponent)
             },
             {
+                path: 'price-lists',
+                loadComponent: () => import('./features/price-lists/price-lists.component').then(m => m.PriceListsComponent)
+            },
+            {
+                path: 'contracts',
+                loadComponent: () => import('./features/contracts/contracts.component').then(m => m.ContractsComponent)
+            },
+            {
+                path: 'projects-costing',
+                loadComponent: () => import('./features/projects-costing/projects-costing.component').then(m => m.ProjectsCostingComponent)
+            },
+            {
                 path: 'profile',
                 loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
             }
