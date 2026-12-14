@@ -143,6 +143,7 @@
                         <th>Tutar</th>
                         <th>Açıklama</th>
                         <th>Referans</th>
+                        <th>Mutabakat</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -161,10 +162,33 @@
                         </td>
                         <td class="text-muted">{{ tx.description || '—' }}</td>
                         <td class="text-muted" style="font-size: 12px;">{{ tx.referenceNo || '—' }}</td>
+                        <td>
+                            @if (tx.isStatementMatch) {
+                                <button class="btn btn-secondary" [disabled]="reconciling()" (click)="reconcile(tx, true)">Eşleştirmeyi kaldır</button>
+                            } @else if (tx.financeMovementId) {
+                                <span>Cari harekete bağlı</span>
+                            } @else if (tx.type === BankTransactionType.Deposit || tx.type === BankTransactionType.Withdrawal) {
+                                @if (matchingTransaction() === tx.id) {
+                                    @if (matchCandidates(); as candidates) {
+                                        @if (candidates.length) {
+                                            <select aria-label="Cari hareket" [(ngModel)]="selectedCandidate">
+                                                <option value="">Cari hareket seçin</option>
+                                                @for (candidate of candidates; track candidate.id) {
+                                                    <option [value]="candidate.id">{{ candidate.cariName }} · {{ candidate.movementDateUtc | date:'dd.MM.yyyy' }} {{ candidate.referenceNo }}</option>
+                                                }
+                                            </select>
+                                            <button class="btn btn-primary" [disabled]="!selectedCandidate || reconciling()" (click)="reconcile(tx)">Eşleştir</button>
+                                        } @else { <span>Uygun cari hareket yok</span> }
+                                    } @else { <span role="status">Adaylar yükleniyor…</span> }
+                                } @else {
+                                    <button class="btn btn-secondary" (click)="findMatches(tx.id)">Eşleşme ara</button>
+                                }
+                            }
+                        </td>
                     </tr>
                     } @empty {
                     <tr>
-                        <td colspan="5" class="empty-state" style="padding: 24px;">
+                        <td colspan="6" class="empty-state" style="padding: 24px;">
                             <p>Bu hesapta henüz hareket bulunmuyor.</p>
                         </td>
                     </tr>

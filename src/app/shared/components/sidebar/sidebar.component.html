@@ -1,110 +1,95 @@
-<!-- Mobile Overlay -->
-<div class="sidebar-overlay" [class.active]="isMobileOpen()" (click)="closeMobile()">
-</div>
+<!-- Floating Desktop Circular Icon Rail -->
+<aside class="icon-rail" aria-label="Hızlı Modül Rayı">
+    @for (item of quickRailItems; track item.route) {
+    <a
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+        class="rail-item"
+        [title]="item.label">
+        <span class="material-icons-outlined">{{ item.icon }}</span>
+    </a>
+    }
 
-<!-- Sidebar -->
-<aside class="sidebar"
-    [class.collapsed]="isCollapsed()"
-    [class.mobile-open]="isMobileOpen()"
-    [class.hover-expanded]="isHoverExpanded()"
-    (mouseenter)="onMouseEnter()"
-    (mouseleave)="onMouseLeave()">
+    <button type="button" class="rail-item rail-item--all" (click)="toggleMobile()" title="Tüm Modüller (26)">
+        <span class="material-icons-outlined">apps</span>
+    </button>
+</aside>
 
-    <!-- Logo Area -->
-    <div class="sidebar-logo">
-        <div class="logo-icon">
-            <span class="material-icons-outlined">hub</span>
+<!-- Full Searchable Slide-Over Drawer (Mobile + Desktop "Tüm Modüller") -->
+<div class="drawer-overlay" [class.active]="isMobileOpen()" (click)="closeMobile()"></div>
+
+<aside class="drawer-sidebar" [class.open]="isMobileOpen()">
+    <div class="drawer-header">
+        <div class="drawer-brand">
+            <span class="drawer-sq drawer-sq--back"></span>
+            <span class="drawer-sq drawer-sq--front"></span>
+            <span class="drawer-title">StokNet</span>
         </div>
-        @if (!isCollapsed() || isHoverExpanded()) {
-        <span class="logo-text" [class.hover-label]="isHoverExpanded()">StokNet</span>
-        }
-        @if (!isCollapsed()) {
-        <button class="collapse-btn" (click)="toggleCollapse()">
-            <span class="material-icons-outlined">chevron_left</span>
+        <button type="button" class="drawer-close" (click)="closeMobile()" title="Kapat">
+            <span class="material-icons-outlined">close</span>
         </button>
-        }
-        @if (isCollapsed() && isHoverExpanded()) {
-        <button class="collapse-btn pin-btn" (click)="toggleCollapse()" title="Sabit aç">
-            <span class="material-icons-outlined">push_pin</span>
+    </div>
+
+    <div class="drawer-search">
+        <span class="material-icons-outlined drawer-search-icon">search</span>
+        <input
+            type="text"
+            class="drawer-search-input"
+            placeholder="Menüde ara…"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            (keydown.escape)="clearSearch()"
+            autocomplete="off" />
+        @if (searchQuery()) {
+        <button type="button" class="drawer-search-clear" (click)="clearSearch()">
+            <span class="material-icons-outlined">close</span>
         </button>
         }
     </div>
 
-    <!-- Navigation -->
-    <nav class="sidebar-nav">
-
-        <!-- SEARCH — nav içinde, kapalıyken ikon, açıkken input -->
-        @if (!isCollapsed() || isHoverExpanded()) {
-          <div class="sidebar-search" [class.hover-label]="isHoverExpanded()">
-            <span class="material-icons-outlined sidebar-search-icon">search</span>
-            <input
-              #searchInput
-              class="sidebar-search-input"
-              type="text"
-              placeholder="Menüde ara…"
-              [ngModel]="searchQuery()"
-              (ngModelChange)="searchQuery.set($event)"
-              (keydown.escape)="clearSearch()"
-              autocomplete="off"
-            />
-            @if (searchQuery()) {
-              <button class="sidebar-search-clear" (click)="clearSearch()" tabindex="-1">
-                <span class="material-icons-outlined">close</span>
-              </button>
-            }
-          </div>
-        } @else {
-          <!-- Kapalı modda arama ikonu — tıklayınca sidebar açılır -->
-          <button class="nav-search-icon-btn" (click)="toggleCollapse()" title="Menüde ara">
-            <span class="material-icons-outlined">search</span>
-          </button>
-        }
-
-        <!-- ARAMA SONUÇLARI -->
+    <nav class="drawer-nav">
         @if (filteredNav() !== null) {
             @if (filteredNav()!.length === 0) {
-                <div class="nav-search-empty">
-                    <span class="material-icons-outlined">search_off</span>
-                    <span>Sonuç bulunamadı</span>
-                </div>
+            <div class="nav-search-empty">
+                <span class="material-icons-outlined">search_off</span>
+                <span>Sonuç bulunamadı</span>
+            </div>
             } @else {
-                <ul class="nav-list nav-search-results">
-                    @for (item of filteredNav()!; track item.route) {
-                    <li class="nav-item">
-                        <a class="nav-link nav-link--result" [routerLink]="item.route" routerLinkActive="active"
-                            [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
-                            (click)="closeMobile(); clearSearch()">
-                            <span class="nav-icon material-icons-outlined">{{ item.icon }}</span>
-                            <span class="nav-result-text">
-                                <span class="nav-label" [innerHTML]="highlight(item.label)"></span>
-                                <span class="nav-result-section">{{ item.sectionTitle }}</span>
-                            </span>
-                        </a>
-                    </li>
-                    }
-                </ul>
+            <ul class="nav-list">
+                @for (item of filteredNav()!; track item.route) {
+                <li>
+                    <a
+                        class="nav-link"
+                        [routerLink]="item.route"
+                        routerLinkActive="active"
+                        [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+                        (click)="closeMobile()">
+                        <span class="material-icons-outlined nav-icon">{{ item.icon }}</span>
+                        <span class="nav-result-text">
+                            <span [innerHTML]="highlight(item.label)"></span>
+                            <small>{{ item.sectionTitle }}</small>
+                        </span>
+                    </a>
+                </li>
+                }
+            </ul>
             }
-        }
-
-        <!-- NORMAL MENÜ (arama yokken) -->
-        @if (filteredNav() === null) {
+        } @else {
             @for (section of navSections; track section.title) {
             <div class="nav-section">
-                @if (!isCollapsed() || isHoverExpanded()) {
-                <div class="nav-section-title" [class.hover-label]="isHoverExpanded()">{{ section.title }}</div>
-                } @else {
-                <div class="nav-section-divider"></div>
-                }
+                <div class="nav-section-title">{{ section.title }}</div>
                 <ul class="nav-list">
                     @for (item of section.items; track item.route) {
-                    <li class="nav-item">
-                        <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
-                            [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }" (click)="closeMobile()"
-                            [title]="isCollapsed() && !isHoverExpanded() ? item.label : ''">
-                            <span class="nav-icon material-icons-outlined">{{ item.icon }}</span>
-                            @if (!isCollapsed() || isHoverExpanded()) {
-                            <span class="nav-label" [class.hover-label]="isHoverExpanded()">{{ item.label }}</span>
-                            }
+                    <li>
+                        <a
+                            class="nav-link"
+                            [routerLink]="item.route"
+                            routerLinkActive="active"
+                            [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+                            (click)="closeMobile()">
+                            <span class="material-icons-outlined nav-icon">{{ item.icon }}</span>
+                            <span>{{ item.label }}</span>
                         </a>
                     </li>
                     }
@@ -112,19 +97,5 @@
             </div>
             }
         }
-
     </nav>
-
-    <!-- Footer: Expand butonu (kapalı + hover değilse) -->
-    <div class="sidebar-footer">
-        @if (isCollapsed() && !isHoverExpanded()) {
-        <button class="collapse-btn expand" (click)="toggleCollapse()" title="Sabit aç">
-            <span class="material-icons-outlined">chevron_right</span>
-        </button>
-        } @else if (!isCollapsed()) {
-        <button class="collapse-btn" (click)="toggleCollapse()" title="Kapat">
-            <span class="material-icons-outlined">chevron_left</span>
-        </button>
-        }
-    </div>
 </aside>

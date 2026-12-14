@@ -1,133 +1,265 @@
 <div class="dashboard">
-    <!-- Page Header -->
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Dashboard</h1>
-            <p class="page-subtitle">Genel bakış ve özet bilgiler</p>
-        </div>
-    </div>
+    <!-- Hero Header Row: Title + Inline KPI Strip -->
+    <div class="dash-hero">
+        <h1 class="dash-title">Dashboard</h1>
 
-    <!-- KPI Cards -->
-    <div class="kpi-grid">
-        @for (card of kpiCards; track card.title; let i = $index) {
-        <div class="kpi-card card" [style.animation-delay]="i * 80 + 'ms'">
-            <div class="kpi-header">
+        <div class="hero-metrics">
+            <div class="hero-metric">
+                <div class="hero-metric-icon">
+                    <span class="material-icons-outlined">work_outline</span>
+                </div>
                 <div>
-                    <p class="kpi-label">{{ card.title }}</p>
-                    <h2 class="kpi-value">{{ card.value }}</h2>
-                </div>
-                <div class="kpi-icon" [attr.data-color]="card.color">
-                    <span class="material-icons-outlined">{{ card.icon }}</span>
+                    <div class="hero-metric-top">
+                        <span class="hero-metric-val">{{ heroTotalSales() }}</span>
+                        <span class="lime-pill">Canlı</span>
+                    </div>
+                    <span class="hero-metric-sub">Toplam satış hacmi</span>
                 </div>
             </div>
-            <div class="kpi-footer">
-                <span class="kpi-change" [class.positive]="card.changeType === 'positive'"
-                    [class.negative]="card.changeType === 'negative'">
-                    <span class="material-icons-outlined">
-                        {{ card.changeType === 'positive' ? 'arrow_upward' : 'arrow_downward' }}
-                    </span>
-                    {{ card.change }}
-                </span>
-                <span class="kpi-period">Son 30 gün</span>
-            </div>
-        </div>
-        }
-    </div>
 
-    <!-- Quick Actions -->
-    <div class="section">
-        <h3 class="section-title">Hızlı İşlemler</h3>
-        <div class="quick-actions">
-            @for (action of quickActions; track action.label) {
-            <a [routerLink]="action.route" class="quick-action-btn" [attr.data-color]="action.color">
-                <span class="material-icons-outlined">{{ action.icon }}</span>
-                <span>{{ action.label }}</span>
-            </a>
-            }
-        </div>
-    </div>
-
-    <!-- Treasury & Check-Notes Summary -->
-    <div class="kpi-grid" style="margin-top: 16px;">
-        <div class="kpi-card card">
-            <div class="kpi-header">
-                <div>
-                    <p class="kpi-label">Banka Bakiyesi</p>
-                    <h2 class="kpi-value">{{ treasurySummary.bankBalance }}</h2>
+            <div class="hero-metric">
+                <div class="hero-metric-icon">
+                    <span class="material-icons-outlined">task_alt</span>
                 </div>
-                <div class="kpi-icon" data-color="primary"><span class="material-icons-outlined">account_balance</span></div>
-            </div>
-        </div>
-        <div class="kpi-card card">
-            <div class="kpi-header">
                 <div>
-                    <p class="kpi-label">Kasa Bakiyesi</p>
-                    <h2 class="kpi-value">{{ treasurySummary.cashBalance }}</h2>
+                    <div class="hero-metric-top">
+                        <span class="hero-metric-val">+ {{ heroOrderCount() }}</span>
+                        <span class="lime-pill">{{ heroProductCount() }} SKU</span>
+                    </div>
+                    <span class="hero-metric-sub">Sipariş &amp; stok hareketi</span>
                 </div>
-                <div class="kpi-icon" data-color="success"><span class="material-icons-outlined">point_of_sale</span></div>
-            </div>
-        </div>
-        <div class="kpi-card card">
-            <div class="kpi-header">
-                <div>
-                    <p class="kpi-label">Çek/Senet Alacak</p>
-                    <h2 class="kpi-value">{{ checkNoteSummary.receivableTotal }}</h2>
-                </div>
-                <div class="kpi-icon" data-color="info"><span class="material-icons-outlined">call_received</span></div>
-            </div>
-        </div>
-        <div class="kpi-card card">
-            <div class="kpi-header">
-                <div>
-                    <p class="kpi-label">Vadesi Geçmiş</p>
-                    <h2 class="kpi-value" [style.color]="checkNoteSummary.overdueCount > 0 ? 'var(--danger)' : ''">{{ checkNoteSummary.overdueCount }}</h2>
-                </div>
-                <div class="kpi-icon" data-color="warning"><span class="material-icons-outlined">warning</span></div>
             </div>
         </div>
     </div>
 
-    <!-- Recent Orders -->
-    <div class="section">
-        <div class="section-header">
-            <h3 class="section-title">Son Siparişler</h3>
-            <a routerLink="/sales-orders" class="btn btn-ghost btn-sm">
+    <!-- ROW 1: Vibrant Categorical Cards (8 cols) + Color-Ringed Calendar (4 cols) -->
+    <div class="bento-row bento-row--top">
+        <!-- Left Bento: Active ERP Modules -->
+        <section class="bento-panel">
+            <div class="bento-head">
+                <h2 class="bento-title">
+                    Aktif Modüller<span class="curly-meta">{{ '{' }}{{ moduleCards().length }}{{ '}' }}</span>
+                </h2>
+                <div class="bento-head-actions">
+                    <a routerLink="/reports" class="circle-icon-btn" title="Raporlar">
+                        <span class="material-icons-outlined">bar_chart</span>
+                    </a>
+                    <a routerLink="/pos" class="circle-icon-btn" title="Hızlı Satış POS">
+                        <span class="material-icons-outlined">north_east</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="modules-deck">
+                <a routerLink="/sales-orders" class="add-pill-btn" title="Yeni Sipariş / Hızlı İşlem">
+                    <span class="material-icons-outlined">add</span>
+                </a>
+
+                <div class="cat-cards-grid">
+                    @for (card of moduleCards(); track card.id) {
+                    <a [routerLink]="card.route" class="cat-card" [style.background]="card.color">
+                        <div class="cat-card-top">
+                            <div class="cat-card-meta">
+                                <span class="cat-card-tag">{{ card.tag }}</span>
+                                <h3 class="cat-card-title">{{ card.title }}</h3>
+                                <p class="cat-card-sub">{{ card.subtitle }}</p>
+                            </div>
+                            <span class="cat-card-arrow">
+                                <span class="material-icons-outlined">north_east</span>
+                            </span>
+                        </div>
+
+                        <div class="cat-card-bottom">
+                            <span class="cat-card-value">{{ card.value }}</span>
+                            <span class="cat-card-chip">
+                                <span class="material-icons-outlined">{{ card.icon }}</span>
+                                <span>{{ card.badge }}</span>
+                            </span>
+                        </div>
+                    </a>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Bento: Color-Ringed Vade & İşlem Takvimi -->
+        <section class="bento-panel bento-calendar">
+            <div class="bento-head">
+                <h2 class="bento-title">
+                    Takvim<span class="curly-meta">{{ '{' }}{{ currentMonthLabel }}{{ '}' }}</span>
+                </h2>
+                <a routerLink="/checks-bills" class="circle-icon-btn" title="Çek/Senet Takibi">
+                    <span class="material-icons-outlined">north_east</span>
+                </a>
+            </div>
+
+            <div class="cal-grid">
+                @for (cell of calendarDays(); track cell.day) {
+                <button
+                    type="button"
+                    class="cal-cell"
+                    [class.selected]="selectedDay() === cell.day"
+                    [class.has-event]="cell.events.length > 0"
+                    [style.border-color]="cell.ringColor || 'var(--border-color)'"
+                    (click)="selectDay(cell.day)">
+                    <span class="cal-day-num">{{ cell.day }}</span>
+                    @if (cell.events.length > 0) {
+                    <span class="cal-dot" [style.background]="cell.ringColor || 'var(--cat-lime)'"></span>
+                    }
+                </button>
+                }
+            </div>
+
+            <div class="cal-detail-strip">
+                @if (selectedDayInfo()?.events?.length) {
+                    @for (ev of selectedDayInfo()!.events.slice(0, 2); track $index) {
+                    <div class="cal-event-row">
+                        <span class="cal-event-dot" [style.background]="ev.color"></span>
+                        <span class="cal-event-title">{{ ev.title }}</span>
+                        <span class="cal-event-amount">{{ ev.amount }}</span>
+                    </div>
+                    }
+                } @else {
+                    <div class="cal-empty-row">
+                        <span>{{ selectedDay() }} {{ currentMonthLabel }} — Planlı vade kaydı yok</span>
+                        <a routerLink="/collection-plans" class="cal-add-link">+ Planla</a>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <!-- ROW 2: Financial Summary (4 cols) + Capsule Performance Bar Chart (8 cols) -->
+    <div class="bento-row bento-row--mid">
+        <!-- Financial Summary -->
+        <section class="bento-panel summary-panel">
+            <div class="bento-head">
+                <h2 class="bento-title">Finansal Özet</h2>
+                <a routerLink="/treasury" class="circle-icon-btn" title="Banka & Kasa">
+                    <span class="material-icons-outlined">north_east</span>
+                </a>
+            </div>
+
+            <div class="summary-stack">
+                <div class="summary-metric">
+                    <span class="summary-label">Toplam Banka Bakiyesi</span>
+                    <div class="summary-val-row">
+                        <span class="summary-val">{{ treasurySummary().bankBalance }}</span>
+                        <span class="summary-hint">aktif banka hesapları</span>
+                    </div>
+                </div>
+
+                <div class="summary-metric">
+                    <span class="summary-label">Kasa Bakiyesi</span>
+                    <div class="summary-val-row">
+                        <span class="summary-val">{{ treasurySummary().cashBalance }}</span>
+                        <span class="summary-hint">güncel nakit kasa</span>
+                    </div>
+                </div>
+
+                <div class="summary-metric">
+                    <span class="summary-label">Aktif Cari / Vadesi Geçen</span>
+                    <div class="summary-val-row">
+                        <span class="summary-val">{{ heroCariCount() }}</span>
+                        <span class="summary-hint">{{ checkNoteSummary().overdueCount }} gecikmiş çek/senet</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Capsule Performance Bar Chart -->
+        <section class="bento-panel chart-panel">
+            <div class="bento-head">
+                <h2 class="bento-title">
+                    Aylık Performans<span class="curly-meta">{{ '{' }}8 Ay{{ '}' }}</span>
+                </h2>
+                <a routerLink="/reports" class="circle-icon-btn" title="Detaylı Raporlar">
+                    <span class="material-icons-outlined">north_east</span>
+                </a>
+            </div>
+
+            <!-- Month Pills -->
+            <div class="month-pills">
+                @for (bar of profitBars(); track bar.month) {
+                <button
+                    type="button"
+                    class="month-pill"
+                    [class.active]="activeMonth() === bar.month"
+                    (click)="selectMonth(bar.month)">
+                    {{ bar.month }}
+                </button>
+                }
+            </div>
+
+            <!-- Floating Callout Tooltip -->
+            <div class="chart-callout">
+                <span class="callout-dark">Sipariş <strong>{{ activeBar().orders }}</strong></span>
+                <span class="callout-lime">{{ activeBar().amountLabel }}</span>
+            </div>
+
+            <!-- Capsule Bars -->
+            <div class="capsule-bars">
+                @for (bar of profitBars(); track bar.month) {
+                <button
+                    type="button"
+                    class="capsule-col"
+                    [class.active]="activeMonth() === bar.month"
+                    (click)="selectMonth(bar.month)"
+                    [title]="bar.month + ': ' + bar.amountLabel">
+                    <div class="capsule-bar" [style.height.%]="bar.heightPct">
+                        <div class="capsule-cap"></div>
+                    </div>
+                </button>
+                }
+            </div>
+        </section>
+    </div>
+
+    <!-- ROW 3: Recent Sales Orders -->
+    <section class="bento-panel table-panel">
+        <div class="bento-head table-head">
+            <h2 class="bento-title">
+                Son Siparişler<span class="curly-meta">{{ '{' }}{{ recentOrders().length }}{{ '}' }}</span>
+            </h2>
+            <a routerLink="/sales-orders" class="btn btn-secondary btn-sm">
                 <span>Tümünü Gör</span>
                 <span class="material-icons-outlined">arrow_forward</span>
             </a>
         </div>
 
-        <div class="card table-card">
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Sipariş No</th>
-                            <th>Müşteri</th>
-                            <th>Tutar</th>
-                            <th>Durum</th>
-                            <th>Tarih</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @for (order of recentOrders; track order.id) {
-                        <tr>
-                            <td>
-                                <span class="order-id">{{ order.id }}</span>
-                            </td>
-                            <td>{{ order.customer }}</td>
-                            <td class="font-medium">{{ order.amount }}</td>
-                            <td>
-                                <span class="badge" [ngClass]="getStatusBadge(order.status)">
-                                    {{ getStatusLabel(order.status) }}
-                                </span>
-                            </td>
-                            <td class="text-muted">{{ order.date }}</td>
-                        </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Sipariş No</th>
+                        <th>Müşteri</th>
+                        <th>Tutar</th>
+                        <th>Durum</th>
+                        <th>Tarih</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (recentOrders().length === 0) {
+                    <tr>
+                        <td colspan="5" class="empty-table-cell">Henüz sipariş kaydı bulunmuyor.</td>
+                    </tr>
+                    } @else {
+                    @for (order of recentOrders(); track order.id) {
+                    <tr>
+                        <td><span class="order-id">{{ order.id }}</span></td>
+                        <td class="customer-cell">{{ order.customer }}</td>
+                        <td class="font-semibold">{{ order.amount }}</td>
+                        <td>
+                            <span class="badge" [ngClass]="getStatusBadge(order.status)">
+                                {{ getStatusLabel(order.status) }}
+                            </span>
+                        </td>
+                        <td class="text-muted">{{ order.date }}</td>
+                    </tr>
+                    }
+                    }
+                </tbody>
+            </table>
         </div>
-    </div>
+    </section>
 </div>

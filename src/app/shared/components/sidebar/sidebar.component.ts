@@ -51,6 +51,15 @@ export class SidebarComponent {
         }, 120);
     }
 
+    readonly quickRailItems: NavItem[] = [
+        { icon: 'schedule', label: 'Dashboard', route: '/dashboard' },
+        { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos' },
+        { icon: 'inventory_2', label: 'Ürünler & Stok', route: '/products' },
+        { icon: 'fact_check', label: 'Stok Sayımı', route: '/inventory-count' },
+        { icon: 'shopping_cart', label: 'Satış Siparişleri', route: '/sales-orders' },
+        { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' }
+    ];
+
     navSections: NavSection[] = [
         {
             title: 'Ana Menü',
@@ -60,11 +69,13 @@ export class SidebarComponent {
             ]
         },
         {
-            title: 'Stok Yönetimi',
+            title: 'Stok & Üretim',
             items: [
                 { icon: 'inventory_2',   label: 'Ürünler',          route: '/products' },
                 { icon: 'swap_horiz',    label: 'Stok Hareketleri', route: '/stock-movements' },
                 { icon: 'fact_check',    label: 'Stok Sayımı',      route: '/inventory-count' },
+                { icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/waybills' },
+                { icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/production' },
                 { icon: 'label',         label: 'Etiket Bas',       route: '/label-print' },
             ]
         },
@@ -98,6 +109,8 @@ export class SidebarComponent {
             title: 'Finans & Muhasebe',
             items: [
                 { icon: 'payments', label: 'Finans', route: '/finance-movements' },
+                { icon: 'request_page', label: 'Masraf & Giderler', route: '/expenses' },
+                { icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/reconciliations' },
                 { icon: 'phone_in_talk', label: 'Tahsilat Planlama', route: '/collection-plans' },
                 { icon: 'receipt_long', label: 'Çek/Senet Takibi', route: '/checks-bills' },
                 { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' },

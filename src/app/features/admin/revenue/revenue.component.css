@@ -87,8 +87,8 @@
 
 .period-btn.active {
   background: var(--primary-600);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(76, 110, 245, 0.35);
+  color: var(--text-inverse);
+  box-shadow: 0 2px 8px rgba(185, 255, 102, 0.35);
 }
 
 .period-btn:not(.active):hover {
@@ -125,7 +125,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(92, 124, 250, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, rgba(185, 255, 102, 0.4), transparent);
   opacity: 0;
   transition: opacity var(--transition-base);
 }
@@ -154,7 +154,7 @@
   font-size: 20px;
 }
 
-.kpi-icon-primary  { background: rgba(76, 110, 245, 0.15); color: var(--primary-400); }
+.kpi-icon-primary  { background: rgba(185, 255, 102, 0.15); color: var(--primary-400); }
 .kpi-icon-success  { background: rgba(81, 207, 102, 0.15); color: var(--success); }
 .kpi-icon-info     { background: rgba(116, 192, 252, 0.15); color: var(--info); }
 .kpi-icon-warning  { background: rgba(252, 196, 25, 0.15); color: var(--warning); }
@@ -615,7 +615,7 @@
   font-size: 22px;
 }
 
-.sub-icon-total    { background: rgba(76, 110, 245, 0.15); color: var(--primary-400); }
+.sub-icon-total    { background: rgba(185, 255, 102, 0.15); color: var(--primary-400); }
 .sub-icon-active   { background: rgba(81, 207, 102, 0.15); color: var(--success); }
 .sub-icon-trial    { background: rgba(252, 196, 25, 0.15); color: var(--warning); }
 .sub-icon-cancelled { background: rgba(255, 107, 107, 0.15); color: var(--danger); }

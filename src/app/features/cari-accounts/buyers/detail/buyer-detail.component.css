@@ -61,14 +61,14 @@
     height: 64px;
     border-radius: var(--radius-full);
     background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
-    color: white;
+    color: var(--text-inverse);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
     font-size: 1.5rem;
     flex-shrink: 0;
-    box-shadow: 0 4px 16px rgba(76, 110, 245, 0.3);
+    box-shadow: 0 4px 16px rgba(185, 255, 102, 0.3);
 }
 
 .profile-info {
@@ -184,15 +184,15 @@ kbd {
 
 /* Row states */
 .row-selected {
-    background: rgba(76, 110, 245, 0.06) !important;
+    background: rgba(185, 255, 102, 0.06) !important;
 }
 
 .row-selected td {
-    border-color: rgba(76, 110, 245, 0.15);
+    border-color: rgba(185, 255, 102, 0.15);
 }
 
 .row-editing {
-    background: rgba(76, 110, 245, 0.04) !important;
+    background: rgba(185, 255, 102, 0.04) !important;
 }
 
 /* ─── Inline Editable Cells ──────────────────────────── */
@@ -203,7 +203,7 @@ kbd {
 }
 
 .editable-cell:hover {
-    background: rgba(76, 110, 245, 0.04);
+    background: rgba(185, 255, 102, 0.04);
 }
 
 .cell-display {
@@ -238,7 +238,7 @@ kbd {
     border-radius: var(--radius-sm);
     outline: none;
     font-family: inherit;
-    box-shadow: 0 0 0 3px rgba(76, 110, 245, 0.15);
+    box-shadow: 0 0 0 3px rgba(185, 255, 102, 0.15);
 }
 
 .cell-input.text-right {
@@ -268,9 +268,9 @@ kbd {
     align-items: center;
     justify-content: center;
     padding: var(--space-3) var(--space-4);
-    background: linear-gradient(90deg, transparent, rgba(76, 110, 245, 0.08), transparent);
-    border-top: 2px dashed rgba(76, 110, 245, 0.2);
-    border-bottom: 1px dashed rgba(76, 110, 245, 0.1);
+    background: linear-gradient(90deg, transparent, rgba(185, 255, 102, 0.08), transparent);
+    border-top: 2px dashed rgba(185, 255, 102, 0.2);
+    border-bottom: 1px dashed rgba(185, 255, 102, 0.1);
 }
 
 .separator-label {
@@ -289,16 +289,16 @@ kbd {
 }
 
 .quick-add-row {
-    background: rgba(76, 110, 245, 0.02);
+    background: rgba(185, 255, 102, 0.02);
     transition: background var(--transition-fast);
 }
 
 .quick-add-row:hover {
-    background: rgba(76, 110, 245, 0.05);
+    background: rgba(185, 255, 102, 0.05);
 }
 
 .quick-row-filled {
-    background: rgba(76, 110, 245, 0.06) !important;
+    background: rgba(185, 255, 102, 0.06) !important;
 }
 
 .row-number {
@@ -324,7 +324,7 @@ kbd {
     background: var(--bg-primary);
     border-color: var(--primary-400);
     outline: none;
-    box-shadow: 0 0 0 2px rgba(76, 110, 245, 0.12);
+    box-shadow: 0 0 0 2px rgba(185, 255, 102, 0.12);
 }
 
 .quick-input::placeholder {
@@ -366,7 +366,7 @@ kbd {
     background: var(--bg-card);
     border: 1px solid var(--primary-400);
     border-radius: var(--radius-xl);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(76, 110, 245, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(185, 255, 102, 0.2);
     z-index: 100;
     animation: slideUp 0.25s ease-out;
 }
@@ -418,8 +418,8 @@ kbd {
     align-items: flex-start;
     gap: var(--space-3);
     padding: var(--space-4);
-    background: rgba(76, 110, 245, 0.06);
-    border: 1px solid rgba(76, 110, 245, 0.15);
+    background: rgba(185, 255, 102, 0.06);
+    border: 1px solid rgba(185, 255, 102, 0.15);
     border-radius: var(--radius-md);
     margin-bottom: var(--space-3);
 }
@@ -600,7 +600,7 @@ kbd {
 }
 
 .tab.active .tab-count {
-    background: rgba(76, 110, 245, 0.2);
+    background: rgba(185, 255, 102, 0.2);
     color: var(--primary-400);
 }
 

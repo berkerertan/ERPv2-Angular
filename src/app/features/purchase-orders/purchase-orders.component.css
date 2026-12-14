@@ -1,4 +1,4 @@
-﻿.page-actions {
+.page-actions {
     display: flex;
     gap: var(--space-3);
     flex-wrap: wrap;
@@ -71,8 +71,8 @@
 }
 
 .source-pill--history {
-    background: rgba(249, 115, 22, 0.14);
-    color: #fb923c;
+    background: rgba(185, 255, 102, 0.14);
+    color: var(--primary-400);
 }
 
 .recommendation-summary {
@@ -148,7 +148,7 @@
 
 .history-card--active {
     border-color: var(--primary-500);
-    background: rgba(249, 115, 22, 0.08);
+    background: rgba(185, 255, 102, 0.08);
 }
 
 .history-card__top,
@@ -189,8 +189,8 @@
 }
 
 .history-flag-badge {
-    background: rgba(249, 115, 22, 0.14);
-    color: #fb923c;
+    background: rgba(185, 255, 102, 0.14);
+    color: var(--primary-400);
 }
 
 .history-preview-card {

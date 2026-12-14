@@ -1,22 +1,71 @@
 <header class="header">
     <div class="header-left">
-        <button class="btn-icon mobile-menu-btn" (click)="onMenuToggle()">
+        <button class="rail-btn mobile-menu-btn" (click)="onMenuToggle()" title="Menü">
             <span class="material-icons-outlined">menu</span>
         </button>
 
-        <div class="search-bar">
-            <span class="material-icons-outlined search-icon">search</span>
-            <input type="text" placeholder="Ara... (Ctrl+K)" class="search-input" />
-        </div>
+        <!-- Layered Squircle Brand Mark -->
+        <a routerLink="/dashboard" class="brand-mark" title="StokNet Dashboard" (click)="closeMenus()">
+            <span class="brand-sq brand-sq--back"></span>
+            <span class="brand-sq brand-sq--front"></span>
+        </a>
+
+        <!-- Floating Pill Navigation -->
+        <nav class="pill-nav-bar" aria-label="Ana Modüller">
+            @for (group of navGroups; track group.id) {
+            <div class="nav-pill-wrap">
+                <button
+                    type="button"
+                    class="nav-pill"
+                    [class.active]="isGroupActive(group)"
+                    [class.open]="openGroupId() === group.id"
+                    (click)="onGroupClick(group)">
+                    <span class="material-icons-outlined nav-pill-icon">{{ group.icon }}</span>
+                    <span>{{ group.label }}</span>
+                    @if (group.items?.length) {
+                    <span class="material-icons-outlined nav-pill-caret">expand_more</span>
+                    }
+                </button>
+
+                @if (group.items && openGroupId() === group.id) {
+                <div class="dropdown nav-group-dropdown" (click)="$event.stopPropagation()">
+                    <div class="nav-group-grid">
+                        @for (item of group.items; track item.route) {
+                        <a
+                            [routerLink]="item.route"
+                            routerLinkActive="active"
+                            class="nav-group-item"
+                            (click)="closeMenus()">
+                            <span class="nav-group-dot" [style.background]="item.color || 'var(--cat-blue)'">
+                                <span class="material-icons-outlined">{{ item.icon }}</span>
+                            </span>
+                            <span class="nav-group-label">{{ item.label }}</span>
+                        </a>
+                        }
+                    </div>
+                </div>
+                }
+            </div>
+            }
+        </nav>
     </div>
 
     <div class="header-right">
-        <button class="btn-icon" (click)="themeService.toggle()" [title]="themeService.isDark() ? 'Gunduz Modu' : 'Gece Modu'">
+        <!-- Quick Command / Search Pill -->
+        <button type="button" class="quick-cmd-pill" (click)="toggleCommandPalette()" title="Hızlı Ara (Ctrl+K)">
+            <span class="material-icons-outlined quick-cmd-icon">search</span>
+            <span class="quick-cmd-text">Hızlı Geçiş</span>
+            <kbd class="quick-cmd-kbd">Ctrl K</kbd>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button type="button" class="rail-btn" (click)="themeService.toggle()" [title]="themeService.isDark() ? 'Gündüz Modu' : 'Gece Modu'">
             <span class="material-icons-outlined">{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</span>
         </button>
 
+        <!-- Notifications -->
         <div class="header-action" (click)="toggleNotifications()">
-            <button class="btn-icon" title="Bildirimler">
+            <button type="button" class="rail-btn" title="Bildirimler">
                 <span class="material-icons-outlined">notifications</span>
                 @if (notificationService.unreadCount > 0) {
                 <span class="notification-dot"></span>
@@ -28,14 +77,14 @@
                 <div class="dropdown-header dropdown-header--notifications">
                     <div class="notif-header-copy">
                         <h4>Bildirimler</h4>
-                        <small>{{ notificationService.unreadCount }} okunmamis, {{ notificationService.readCount }} okundu</small>
+                        <small>{{ notificationService.unreadCount }} okunmamış, {{ notificationService.readCount }} okundu</small>
                     </div>
                     <div class="notif-header-actions">
                         <button class="btn-ghost btn-sm" (click)="toggleUnreadOnly()">
-                            {{ notificationService.showUnreadOnly() ? 'Tumunu Goster' : 'Sadece Okunmamis' }}
+                            {{ notificationService.showUnreadOnly() ? 'Tümünü Göster' : 'Okunmamış' }}
                         </button>
                         @if (notificationService.unreadCount > 0) {
-                        <button class="btn-ghost btn-sm" (click)="markAllAsRead()">Tumunu Okundu Yap</button>
+                        <button class="btn-ghost btn-sm" (click)="markAllAsRead()">Tümünü Oku</button>
                         }
                     </div>
                 </div>
@@ -43,13 +92,13 @@
                     @if (notificationService.visibleNotifications.length === 0) {
                     <div class="empty-state">
                         <span class="material-icons-outlined">notifications_none</span>
-                        <p>Gosterilecek bildirim yok</p>
+                        <p>Gösterilecek bildirim yok</p>
                     </div>
                     } @else {
                     <div class="notif-toolbar">
-                        <span class="notif-toolbar__hint">Bildirime tiklayinca ilgili kayda gidilir.</span>
+                        <span class="notif-toolbar__hint">Bildirime tıklayınca ilgili kayda gidilir.</span>
                         @if (notificationService.readCount > 0) {
-                        <button class="btn-ghost btn-sm" (click)="clearReadNotifications()">Okunanlari Temizle</button>
+                        <button class="btn-ghost btn-sm" (click)="clearReadNotifications()">Okunanları Temizle</button>
                         }
                     </div>
                     <div class="notifications-list">
@@ -80,30 +129,31 @@
             }
         </div>
 
+        <!-- Profile -->
         <div class="header-action" (click)="toggleProfileMenu()">
-            <button class="profile-btn">
+            <button type="button" class="profile-btn" [title]="authService.userFullName()">
                 <div class="avatar">
                     <span class="avatar-text">
                         {{ authService.currentUser()?.userName?.charAt(0)?.toUpperCase() }}{{ authService.currentUser()?.userName?.split(' ')?.[1]?.charAt(0)?.toUpperCase() || '' }}
                     </span>
                 </div>
-                <div class="profile-info">
-                    <span class="profile-name">{{ authService.userFullName() }}</span>
-                    <span class="profile-role">{{ authService.currentUser()?.role }}</span>
-                </div>
-                <span class="material-icons-outlined chevron">expand_more</span>
             </button>
 
             @if (showProfileMenu()) {
             <div class="dropdown profile-dropdown" (click)="$event.stopPropagation()">
+                <div class="profile-dropdown-head">
+                    <span class="profile-name">{{ authService.userFullName() }}</span>
+                    <span class="profile-role">{{ authService.currentUser()?.role }}</span>
+                </div>
+                <div class="dropdown-divider"></div>
                 <div class="dropdown-item" routerLink="/profile" (click)="closeMenus()">
                     <span class="material-icons-outlined">manage_accounts</span>
-                    <span>Hesap Ayarlari</span>
+                    <span>Hesap Ayarları</span>
                 </div>
                 <div class="dropdown-divider"></div>
                 <div class="dropdown-item danger" (click)="logout()">
                     <span class="material-icons-outlined">logout</span>
-                    <span>Cikis Yap</span>
+                    <span>Çıkış Yap</span>
                 </div>
             </div>
             }
@@ -111,6 +161,40 @@
     </div>
 </header>
 
-@if (showProfileMenu() || showNotifications()) {
+<!-- Command Palette Modal (Ctrl+K) -->
+@if (showCommandPalette()) {
+<div class="cmd-overlay" (click)="closeMenus()">
+    <div class="cmd-dialog" (click)="$event.stopPropagation()">
+        <div class="cmd-input-row">
+            <span class="material-icons-outlined cmd-search-ico">search</span>
+            <input
+                type="text"
+                class="cmd-input"
+                placeholder="Modül veya ekran ara (örn: POS, Sayım, Fatura, Tahsilat)..."
+                [ngModel]="commandQuery()"
+                (ngModelChange)="commandQuery.set($event)"
+                autofocus />
+            <button type="button" class="cmd-esc" (click)="closeMenus()">ESC</button>
+        </div>
+        <div class="cmd-results">
+            @if (filteredCommands().length === 0) {
+            <div class="cmd-empty">Eşleşen ekran bulunamadı.</div>
+            } @else {
+            @for (item of filteredCommands(); track item.route) {
+            <button type="button" class="cmd-item" (click)="navigateCommand(item.route)">
+                <span class="cmd-item-dot" [style.background]="item.color">
+                    <span class="material-icons-outlined">{{ item.icon }}</span>
+                </span>
+                <span class="cmd-item-label">{{ item.label }}</span>
+                <span class="cmd-item-group">{{ item.group }}</span>
+            </button>
+            }
+            }
+        </div>
+    </div>
+</div>
+}
+
+@if (showProfileMenu() || showNotifications() || openGroupId() !== null) {
 <div class="backdrop" (click)="closeMenus()"></div>
 }

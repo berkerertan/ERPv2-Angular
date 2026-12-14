@@ -270,7 +270,7 @@
 .form-input:focus {
   outline: none;
   border-color: var(--primary-500);
-  box-shadow: 0 0 0 3px rgba(92, 124, 250, 0.15);
+  box-shadow: 0 0 0 3px rgba(185, 255, 102, 0.15);
 }
 
 .form-input::placeholder {
@@ -384,8 +384,8 @@
   display: inline-flex;
   align-items: center;
   padding: 5px 14px;
-  background: rgba(76, 110, 245, 0.15);
-  border: 1px solid rgba(76, 110, 245, 0.25);
+  background: rgba(185, 255, 102, 0.15);
+  border: 1px solid rgba(185, 255, 102, 0.25);
   border-radius: var(--radius-full);
   font-size: 0.72rem;
   font-weight: 600;
@@ -430,7 +430,7 @@
   border-radius: var(--radius-md);
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 .preview-cta-secondary {
@@ -486,7 +486,7 @@
   border-radius: var(--radius-md);
   font-size: 0.875rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-inverse);
 }
 
 .cta-prev-btn-secondary {
@@ -608,7 +608,7 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-md);
-  background: rgba(76, 110, 245, 0.12);
+  background: rgba(185, 255, 102, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -723,7 +723,7 @@
   justify-content: center;
   font-size: 0.875rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-inverse);
   flex-shrink: 0;
 }
 
@@ -799,7 +799,7 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-md);
-  background: rgba(76, 110, 245, 0.12);
+  background: rgba(185, 255, 102, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;

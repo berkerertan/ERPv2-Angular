@@ -1,7 +1,7 @@
 import { Component, signal, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AccountingService } from '../../core/services/accounting.service';
+import { AccountingService, BankMatchCandidate } from '../../core/services/accounting.service';
 import {
     BankAccountDto, UpsertBankAccountRequest,
     CashAccountDto, UpsertCashAccountRequest,
@@ -32,6 +32,42 @@ export class TreasuryComponent implements OnInit {
     bankAccounts = signal<BankAccountDto[]>([]);
     bankTransactions = signal<BankTransactionDto[]>([]);
     selectedBankAccount = signal<BankAccountDto | null>(null);
+    matchingTransaction = signal<string | null>(null);
+    matchCandidates = signal<BankMatchCandidate[] | null>(null);
+    selectedCandidate = '';
+    reconciling = signal(false);
+
+    findMatches(id: string): void {
+        this.matchingTransaction.set(id);
+        this.matchCandidates.set(null);
+        this.selectedCandidate = '';
+        this.accountingService.getBankMatchCandidates(id).subscribe({
+            next: rows => { if (this.matchingTransaction() === id) this.matchCandidates.set(rows); },
+            error: () => {
+                if (this.matchingTransaction() === id) this.matchingTransaction.set(null);
+                this.toastService.error('Mutabakat', 'Uygun cari hareketler yüklenemedi.');
+            }
+        });
+    }
+
+    reconcile(tx: BankTransactionDto, undo = false): void {
+        if (this.reconciling() || (!undo && !this.selectedCandidate)) return;
+        this.reconciling.set(true);
+        const request = undo ? this.accountingService.unmatchBankTransaction(tx.id)
+            : this.accountingService.matchBankTransactionToFinanceMovement(tx.id, this.selectedCandidate);
+        request.subscribe({
+            next: () => {
+                this.reconciling.set(false);
+                const account = this.selectedBankAccount();
+                if (account?.id === tx.bankAccountId) this.selectBankAccount(account);
+                this.toastService.success('Mutabakat', undo ? 'Eşleştirme kaldırıldı.' : 'Banka ve cari hareket eşleştirildi.');
+            },
+            error: err => {
+                this.reconciling.set(false);
+                this.toastService.error('Mutabakat', typeof err.error === 'string' ? err.error : 'İşlem tamamlanamadı.');
+            }
+        });
+    }
 
     // ── Cash Accounts ─────────────────────────────────────────
     cashAccounts = signal<CashAccountDto[]>([]);
@@ -180,6 +216,7 @@ export class TreasuryComponent implements OnInit {
 
     // ── Bank Transactions ─────────────────────────────────────
     selectBankAccount(acc: BankAccountDto): void {
+        this.matchingTransaction.set(null);
         this.selectedBankAccount.set(acc);
         this.accountingService.getBankTransactions(acc.id).subscribe({
             next: data => this.bankTransactions.set(data),

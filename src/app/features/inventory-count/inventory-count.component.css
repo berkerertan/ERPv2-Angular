@@ -401,8 +401,8 @@
 }
 
 .mode-pill--active {
-    border-color: rgba(249,115,22,0.45);
-    background: rgba(249,115,22,0.12);
+    border-color: rgba(185, 255, 102,0.45);
+    background: rgba(185, 255, 102,0.12);
     color: var(--primary-400);
 }
 
@@ -618,7 +618,7 @@
 .barcode-badge {
     font-family: 'Courier New', monospace;
     font-size: 0.78rem;
-    background: rgba(249,115,22,0.08);
+    background: rgba(185, 255, 102,0.08);
     color: var(--primary-400);
     padding: 2px 7px;
     border-radius: 5px;
@@ -651,7 +651,7 @@
 
 .qty-chip--active {
     border-color: var(--primary-500);
-    background: rgba(249,115,22,0.12);
+    background: rgba(185, 255, 102,0.12);
     color: var(--primary-400);
 }
 

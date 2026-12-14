@@ -185,8 +185,23 @@ export class AccountingService {
         return this.http.post<void>(`${this.apiUrl}/bank-transactions/${bankTransactionId}/match-finance-movement/${financeMovementId}`, {});
     }
 
+    getBankMatchCandidates(id: string): Observable<BankMatchCandidate[]> {
+        return this.http.get<BankMatchCandidate[]>(this.apiUrl + '/bank-transactions/' + id + '/match-candidates');
+    }
+
+    unmatchBankTransaction(id: string): Observable<void> {
+        return this.http.delete<void>(this.apiUrl + '/bank-transactions/' + id + '/match-finance-movement');
+    }
+
     // ── Collections & Payments (Tahsilat/Ödeme) ────────────────────────
     createCollectionPayment(req: CreateCollectionPaymentRequest): Observable<CollectionPaymentResultDto> {
         return this.http.post<CollectionPaymentResultDto>(`${this.apiUrl}/collections-payments`, req);
     }
+}
+
+export interface BankMatchCandidate {
+    id: string;
+    cariName: string;
+    movementDateUtc: string;
+    referenceNo?: string;
 }

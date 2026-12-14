@@ -66,7 +66,7 @@
 
 .provider-btn--active {
     background: var(--primary-600) !important;
-    color: #fff !important;
+    color: var(--text-inverse) !important;
     font-weight: 600;
 }
 
@@ -103,12 +103,12 @@
 .upload-zone:hover,
 .upload-zone--dragging {
     border-color: var(--primary-500);
-    background: rgba(249, 115, 22, 0.04);
+    background: rgba(185, 255, 102, 0.04);
 }
 
 .upload-zone--dragging {
     border-color: var(--primary-400);
-    background: rgba(249, 115, 22, 0.08);
+    background: rgba(185, 255, 102, 0.08);
     transform: scale(1.01);
 }
 
@@ -116,7 +116,7 @@
     width: 72px;
     height: 72px;
     border-radius: 20px;
-    background: rgba(249, 115, 22, 0.1);
+    background: rgba(185, 255, 102, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -339,7 +339,7 @@
 /* ── Results Panel ───────────────────────────────────────────── */
 .results-panel {
     border: 1px solid var(--border-light);
-    border-top: 2px solid rgba(249, 115, 22, 0.4);
+    border-top: 2px solid rgba(185, 255, 102, 0.4);
     border-radius: 16px;
     background: var(--bg-secondary);
     overflow: hidden;
@@ -403,7 +403,7 @@
 .re-analyze-btn:hover {
     border-color: var(--primary-500);
     color: var(--primary-400);
-    background: rgba(249, 115, 22, 0.08);
+    background: rgba(185, 255, 102, 0.08);
 }
 
 /* ── Result Sections ─────────────────────────────────────────── */
@@ -441,8 +441,8 @@
     width: 28px;
     height: 28px;
     border-radius: 7px;
-    border: 1px solid rgba(249, 115, 22, 0.3);
-    background: rgba(249, 115, 22, 0.08);
+    border: 1px solid rgba(185, 255, 102, 0.3);
+    background: rgba(185, 255, 102, 0.08);
     color: var(--primary-400);
     cursor: pointer;
     display: flex;
@@ -452,7 +452,7 @@
 }
 
 .add-item-btn:hover {
-    background: rgba(249, 115, 22, 0.15);
+    background: rgba(185, 255, 102, 0.15);
     border-color: var(--primary-500);
 }
 
@@ -532,7 +532,7 @@
 }
 
 .items-table tbody tr:hover td {
-    background: rgba(249, 115, 22, 0.03);
+    background: rgba(185, 255, 102, 0.03);
 }
 
 .col-num { width: 80px; }
@@ -568,7 +568,7 @@
     outline: none;
     border-color: var(--primary-500);
     background: var(--bg-tertiary);
-    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.1);
+    box-shadow: 0 0 0 2px rgba(185, 255, 102, 0.1);
 }
 
 .item-input--desc { min-width: 120px; }
@@ -732,7 +732,7 @@ tr:hover .item-remove-btn {
 }
 
 .operation-btn--active {
-    background: rgba(249, 115, 22, 0.14);
+    background: rgba(185, 255, 102, 0.14);
     border-color: var(--primary-500);
     color: var(--primary-400);
     font-weight: 700;
@@ -778,7 +778,7 @@ tr:hover .item-remove-btn {
 .target-field select:focus {
     outline: none;
     border-color: var(--primary-500);
-    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.1);
+    box-shadow: 0 0 0 2px rgba(185, 255, 102, 0.1);
 }
 
 .target-checkbox {

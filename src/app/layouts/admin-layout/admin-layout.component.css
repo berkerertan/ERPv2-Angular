@@ -62,7 +62,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 3px 10px rgba(76, 110, 245, 0.35);
+    box-shadow: 0 3px 10px rgba(185, 255, 102, 0.35);
 }
 
 .logo-icon .material-icons-outlined {
@@ -159,7 +159,7 @@
 }
 
 .nav-item.active {
-    background: rgba(76, 110, 245, 0.12);
+    background: rgba(185, 255, 102, 0.12);
     color: var(--primary-400);
 }
 

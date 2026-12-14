@@ -46,23 +46,23 @@ export class ConfirmService {
     template: `
     @if (confirmService.isOpen()) {
       <div class="confirm-overlay" (click)="confirmService.handleResult(false)"></div>
-      <div class="confirm-dialog">
+      <div class="confirm-dialog" role="dialog" aria-modal="true">
         <div class="confirm-icon" [attr.data-type]="confirmService.confirmType()">
           <span class="material-icons-outlined">
             @switch (confirmService.confirmType()) {
-              @case ('danger') { warning }
+              @case ('danger') { warning_amber }
               @case ('warning') { help_outline }
-              @case ('primary') { info }
+              @case ('primary') { info_outline }
             }
           </span>
         </div>
         <h3 class="confirm-title">{{ confirmService.title() }}</h3>
         <p class="confirm-message">{{ confirmService.message() }}</p>
         <div class="confirm-actions">
-          <button class="btn btn-secondary" (click)="confirmService.handleResult(false)">
+          <button type="button" class="btn btn-secondary confirm-pill" (click)="confirmService.handleResult(false)">
             {{ confirmService.cancelText() }}
           </button>
-          <button class="btn"
+          <button type="button" class="btn confirm-pill"
             [class.btn-danger]="confirmService.confirmType() === 'danger'"
             [class.btn-primary]="confirmService.confirmType() === 'primary'"
             [class.btn-warning]="confirmService.confirmType() === 'warning'"
@@ -77,8 +77,9 @@ export class ConfirmService {
     .confirm-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
+      background: rgba(6, 9, 14, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       z-index: 10001;
       animation: fadeIn 0.15s ease;
     }
@@ -89,72 +90,78 @@ export class ConfirmService {
       left: 50%;
       transform: translate(-50%, -50%);
       background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-xl);
-      padding: var(--space-7);
-      max-width: 400px;
-      width: calc(100% - var(--space-8));
+      border: 1px solid var(--border-light);
+      border-radius: 26px;
+      padding: 28px;
+      max-width: 410px;
+      width: calc(100% - 32px);
       z-index: 10002;
       text-align: center;
       box-shadow: var(--shadow-xl);
-      animation: fadeInUp 0.2s ease;
+      animation: confirmPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translate(-50%, -48%); }
-      to { opacity: 1; transform: translate(-50%, -50%); }
+    @keyframes confirmPop {
+      from { opacity: 0; transform: translate(-50%, -47%) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     }
 
     .confirm-icon {
-      width: 48px;
-      height: 48px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto var(--space-4);
+      margin: 0 auto 16px;
     }
 
-    .confirm-icon[data-type="danger"] { background: var(--danger-bg); color: var(--danger); }
-    .confirm-icon[data-type="warning"] { background: var(--warning-bg); color: var(--warning); }
-    .confirm-icon[data-type="primary"] { background: rgba(76,110,245,0.12); color: var(--primary-400); }
+    .confirm-icon[data-type="danger"]  { background: var(--cat-red); color: #ffffff; box-shadow: 0 8px 22px rgba(197, 80, 80, 0.35); }
+    .confirm-icon[data-type="warning"] { background: var(--cat-orange); color: #ffffff; box-shadow: 0 8px 22px rgba(220, 111, 49, 0.35); }
+    .confirm-icon[data-type="primary"] { background: var(--cat-lime); color: #0b0f17; box-shadow: 0 8px 22px rgba(185, 255, 102, 0.3); }
 
     .confirm-icon .material-icons-outlined { font-size: 24px; }
 
     .confirm-title {
-      font-size: 1.125rem;
-      font-weight: 600;
-      margin-bottom: var(--space-2);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-primary);
     }
 
     .confirm-message {
       font-size: 0.875rem;
-      color: var(--text-muted);
-      margin-bottom: var(--space-6);
-      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      line-height: 1.55;
     }
 
     .confirm-actions {
       display: flex;
-      gap: var(--space-3);
+      gap: 10px;
       justify-content: center;
     }
 
-    .confirm-actions .btn {
-      min-width: 100px;
+    .confirm-pill {
+      min-width: 112px;
+      border-radius: 9999px;
+      padding: 10px 20px;
     }
 
     .btn-danger {
-      background: var(--danger);
-      color: white;
+      background: var(--cat-red);
+      color: #ffffff;
     }
     .btn-danger:hover {
-      background: #e03131;
+      filter: brightness(1.08);
     }
     .btn-warning {
-      background: var(--warning);
-      color: #1a1a2e;
+      background: var(--cat-orange);
+      color: #ffffff;
+    }
+    .btn-warning:hover {
+      filter: brightness(1.08);
     }
   `]
 })

@@ -93,10 +93,10 @@
     justify-content: center;
     font-size: 26px;
     font-weight: 800;
-    color: #fff;
+    color: var(--text-inverse);
     letter-spacing: 1px;
     flex-shrink: 0;
-    box-shadow: 0 6px 20px rgba(76, 110, 245, 0.35);
+    box-shadow: 0 6px 20px rgba(185, 255, 102, 0.35);
 }
 
 .hero-info {
@@ -176,12 +176,12 @@
 }
 
 .badge-role {
-    background: rgba(76, 110, 245, 0.15);
+    background: rgba(185, 255, 102, 0.15);
     color: var(--primary-400);
 }
 
 .badge-plan {
-    background: rgba(76, 110, 245, 0.1);
+    background: rgba(185, 255, 102, 0.1);
     color: var(--primary-400);
 }
 
@@ -315,7 +315,7 @@
 
 .field-input:focus {
     border-color: var(--primary-400);
-    box-shadow: 0 0 0 3px rgba(76, 110, 245, 0.12);
+    box-shadow: 0 0 0 3px rgba(185, 255, 102, 0.12);
 }
 
 .field-input::placeholder {
@@ -403,8 +403,8 @@
 
 .settings-tab.active {
     background: var(--primary-500);
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(76, 110, 245, 0.3);
+    color: var(--text-inverse);
+    box-shadow: 0 2px 8px rgba(185, 255, 102, 0.3);
 }
 
 .settings-tab.active .material-icons-outlined {
@@ -566,7 +566,7 @@
     height: 32px;
     border-radius: 50%;
     background: var(--primary-500);
-    color: #fff;
+    color: var(--text-inverse);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -784,7 +784,7 @@
 }
 
 .session-current {
-    background: rgba(76, 110, 245, 0.04);
+    background: rgba(185, 255, 102, 0.04);
     margin: 0 -16px;
     padding: 16px;
     border-radius: 10px;

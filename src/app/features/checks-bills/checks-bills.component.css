@@ -34,7 +34,7 @@
     font-weight: 700;
 }
 .badge-check {
-    background: rgba(76, 110, 245, 0.10);
+    background: rgba(185, 255, 102, 0.10);
     color: var(--primary-400);
 }
 .badge-bill {
@@ -68,7 +68,7 @@
     color: var(--primary-400);
 }
 .action-btn.status:hover {
-    background: rgba(76, 110, 245, 0.10);
+    background: rgba(185, 255, 102, 0.10);
 }
 
 /* Status info in modal */
@@ -96,7 +96,7 @@
 
 /* Badge variants matching status */
 .badge-info {
-    background: rgba(76, 110, 245, 0.10);
+    background: rgba(185, 255, 102, 0.10);
     color: var(--primary-400);
 }
 .badge-warning {

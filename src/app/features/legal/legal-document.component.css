@@ -1,9 +1,9 @@
-﻿.legal-page {
+.legal-page {
     min-height: 100vh;
     position: relative;
     padding: 48px 20px 72px;
     background:
-        radial-gradient(circle at top left, rgba(76, 110, 245, 0.18), transparent 35%),
+        radial-gradient(circle at top left, rgba(185, 255, 102, 0.18), transparent 35%),
         radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 32%),
         linear-gradient(180deg, #0a0d1a 0%, #0f172a 100%);
 }
@@ -58,7 +58,7 @@
     width: fit-content;
     padding: 6px 12px;
     border-radius: 999px;
-    background: rgba(76, 110, 245, 0.14);
+    background: rgba(185, 255, 102, 0.14);
     color: var(--primary-300);
     font-size: 0.78rem;
     font-weight: 600;
@@ -136,7 +136,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(76, 110, 245, 0.14);
+    background: rgba(185, 255, 102, 0.14);
     color: var(--primary-300);
     font-weight: 700;
 }

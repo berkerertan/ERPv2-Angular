@@ -9,7 +9,7 @@
 .table-wrap { overflow: auto; }
 .priority-pill { display: inline-flex; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
 .priority-pill.p4 { background: rgba(220,38,38,.14); color: #b91c1c; }
-.priority-pill.p3 { background: rgba(234,88,12,.14); color: #c2410c; }
+.priority-pill.p3 { background: rgba(185, 255, 102,.14); color: var(--primary-700); }
 .priority-pill.p2 { background: rgba(2,132,199,.14); color: #0369a1; }
 .priority-pill.p1 { background: rgba(100,116,139,.14); color: #475569; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; }

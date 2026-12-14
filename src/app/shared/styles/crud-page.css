@@ -6,7 +6,7 @@ tbody tr.clickable-row {
 }
 
 tbody tr.clickable-row:hover {
-  background: rgba(249, 115, 22, 0.05) !important;
+  background: rgba(185, 255, 102, 0.05) !important;
 }
 
 /* ─── Sortable Column Headers ───────────────────────── */
@@ -119,7 +119,7 @@ th.sortable.sorted .sort-icon {
 
 .toolbar-search input:focus {
   border-color: var(--primary-500);
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
+  box-shadow: 0 0 0 3px rgba(185, 255, 102, 0.1);
 }
 
 .toolbar-search input::placeholder {
@@ -147,7 +147,7 @@ th.sortable.sorted .sort-icon {
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-top: 2px solid rgba(249, 115, 22, 0.25);
+  border-top: 2px solid rgba(185, 255, 102, 0.25);
   border-radius: var(--radius-lg);
   overflow: hidden;
   margin-top: var(--space-5);
@@ -183,7 +183,7 @@ th.sortable.sorted .sort-icon {
 
 .action-btn.edit:hover {
   color: var(--primary-400);
-  background: rgba(249, 115, 22, 0.1);
+  background: rgba(185, 255, 102, 0.1);
 }
 
 .action-btn.delete:hover {
@@ -532,7 +532,7 @@ th.sortable.sorted .sort-icon {
   background: linear-gradient(135deg, var(--primary-600), var(--primary-400));
   border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0;
+  font-weight: 700; font-size: 14px; color: var(--text-inverse); flex-shrink: 0;
 }
 .inv-company-name { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
 .inv-company-sub  { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }

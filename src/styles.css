@@ -1,6 +1,6 @@
 /* ============================================
    StokNet — Global Styles
-   Design System: Dark Mode Premium SaaS
+   Design System: Midnight Slate & Electric Lime (#B9FF66)
    ============================================ */
 
 /* === CSS Reset === */
@@ -17,7 +17,7 @@ html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0e0c0a;
+  background-color: #0b0f17;
   overscroll-behavior-y: none;
 }
 
@@ -25,8 +25,11 @@ body {
   font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background-color: var(--bg-primary);
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(234,88,12,0.07) 0%, transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='none'/%3E%3Ccircle cx='0.5' cy='0.5' r='0.5' fill='rgba(255,140,60,0.06)'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 55% 45% at 88% 6%, rgba(185, 255, 102, 0.08) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 40% at 10% 85%, rgba(61, 85, 182, 0.085) 0%, transparent 65%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
+  background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.6;
   min-height: 100vh;
@@ -41,7 +44,7 @@ body::before {
   right: 0;
   left: 0;
   height: calc(var(--header-height) + 6px);
-  background: #0e0c0a;
+  background: transparent;
   z-index: -1;
   pointer-events: none;
 }
@@ -87,58 +90,70 @@ table {
 
 /* === CSS Variables (Design Tokens) === */
 :root {
-  /* Primary Colors — Amber/Orange Palette */
-  --primary-50:  #fff7ed;
-  --primary-100: #ffedd5;
-  --primary-200: #fed7aa;
-  --primary-300: #fdba74;
-  --primary-400: #fb923c;
-  --primary-500: #f97316;
-  --primary-600: #ea580c;
-  --primary-700: #c2410c;
-  --primary-800: #9a3412;
-  --primary-900: #7c2d12;
+  /* Primary Colors — Electric Lime Palette (#B9FF66) */
+  --primary:     #b9ff66;
+  --primary-rgb: 185, 255, 102;
+  --primary-50:  #f7ffe6;
+  --primary-100: #ebffc4;
+  --primary-200: #d9ff96;
+  --primary-300: #c7ff80;
+  --primary-400: #b9ff66;
+  --primary-500: #b9ff66;
+  --primary-600: #9ce649;
+  --primary-700: #7ec832;
+  --primary-800: #5a9c1b;
+  --primary-900: #3d6d12;
 
-  /* Background Colors (Dark Mode) — Ember Dark Palette */
-  --bg-primary:   #0e0c0a;
-  --bg-secondary: #15110d;
-  --bg-card:      #1d1710;
-  --bg-elevated:  #271e15;
-  --bg-hover:     #33261a;
-  --bg-sidebar:   #0b0907;
-  --bg-input:     #1b1510;
+  /* Categorical Accent Palette (from Reference Color Wheel) */
+  --cat-lime:   #b9ff66;
+  --cat-slate:  #191e2c;
+  --cat-blue:   #3d55b6;
+  --cat-orange: #dc6f31;
+  --cat-purple: #bc5fcf;
+  --cat-green:  #4e956a;
+  --cat-red:    #c55050;
+  --cat-cyan:   #459bbe;
+
+  /* Background Colors (Dark Mode) — Midnight Slate Palette */
+  --bg-primary:   #0b0f17;
+  --bg-secondary: #121722;
+  --bg-card:      #141926;
+  --bg-elevated:  #191e2c;
+  --bg-hover:     #22293b;
+  --bg-sidebar:   #0e131e;
+  --bg-input:     #161c29;
 
   /* Text Colors */
-  --text-primary: #f1f3f5;
-  --text-secondary: #adb5bd;
-  --text-muted: #868e96;
-  --text-inverse: #0f1117;
+  --text-primary: #f4f7fb;
+  --text-secondary: #b4bfd3;
+  --text-muted: #7a8599;
+  --text-inverse: #0b0f17;
 
   /* Status Colors */
-  --success: #51cf66;
-  --success-bg: rgba(81, 207, 102, 0.12);
-  --warning: #fcc419;
-  --warning-bg: rgba(252, 196, 25, 0.12);
-  --danger: #ff6b6b;
-  --danger-bg: rgba(255, 107, 107, 0.12);
-  --info: #74c0fc;
-  --info-bg: rgba(116, 192, 252, 0.12);
+  --success: #4e956a;
+  --success-bg: rgba(78, 149, 106, 0.16);
+  --warning: #dc6f31;
+  --warning-bg: rgba(220, 111, 49, 0.16);
+  --danger: #e06262;
+  --danger-bg: rgba(197, 80, 80, 0.16);
+  --info: #459bbe;
+  --info-bg: rgba(69, 155, 190, 0.16);
 
   /* Borders */
-  --border-color: rgba(255, 140, 60, 0.08);
-  --border-light: rgba(255, 140, 60, 0.14);
+  --border-color: rgba(255, 255, 255, 0.065);
+  --border-light: rgba(255, 255, 255, 0.12);
   --border-focus: var(--primary-500);
 
   /* Glassmorphism */
-  --glass-bg: rgba(20, 14, 8, 0.82);
-  --glass-border: rgba(255, 140, 60, 0.09);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(20, 25, 38, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.075);
+  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
 
-  /* Shadows — primary renge boyalı */
-  --shadow-sm: 0 1px 4px rgba(0,0,0,0.4), 0 0 0 1px rgba(234,88,12,0.04);
-  --shadow-md: 0 4px 16px rgba(0,0,0,0.4), 0 0 0 1px rgba(234,88,12,0.06);
-  --shadow-lg: 0 8px 28px rgba(0,0,0,0.5), 0 0 24px rgba(234,88,12,0.06);
-  --shadow-xl: 0 16px 56px rgba(0,0,0,0.65), 0 0 40px rgba(234,88,12,0.08);
+  /* Shadows */
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 20px 56px rgba(0, 0, 0, 0.6);
 
   /* Spacing */
   --space-1: 4px;
@@ -152,24 +167,24 @@ table {
   --space-9: 48px;
   --space-10: 64px;
 
-  /* Border Radius — köşeli, profesyonel */
-  --radius-sm: 3px;
-  --radius-md: 5px;
-  --radius-lg: 7px;
-  --radius-xl: 9px;
-  --radius-2xl: 14px;
+  /* Border Radius — modern pill & bento geometry */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
   --radius-full: 9999px;
 
   /* Layout */
-  --sidebar-width: 260px;
-  --sidebar-collapsed: 72px;
-  --header-height: 64px;
+  --sidebar-width: 76px;
+  --sidebar-collapsed: 76px;
+  --header-height: 76px;
   --content-max-width: 1440px;
 
   /* Transitions */
   --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-  --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-slow: 360ms cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Z-Index */
   --z-dropdown: 100;
@@ -181,30 +196,65 @@ table {
 
 /* === Light Mode Overrides === */
 html.light-mode {
-  --bg-primary: #f4f6fb;
+  background-color: #f3f5fa;
+  --bg-primary: #f3f5fa;
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
-  --bg-elevated: #f0f2f7;
-  --bg-hover: #e8eaf0;
-  --bg-sidebar: #f8f9fc;
-  --bg-input: #f0f2f7;
+  --bg-elevated: #eaedf5;
+  --bg-hover: #e1e6f0;
+  --bg-sidebar: #ffffff;
+  --bg-input: #eef1f7;
 
-  --text-primary: #1a1d2e;
-  --text-secondary: #495057;
-  --text-muted: #868e96;
-  --text-inverse: #f1f3f5;
+  --primary: #4c8c10;
+  --primary-rgb: 76, 140, 16;
+  --primary-400: #4c8c10;
+  --primary-500: #5ea617;
+  --primary-600: #4c8c10;
+  --primary-700: #3d720c;
 
-  --border-color: rgba(0, 0, 0, 0.08);
-  --border-light: rgba(0, 0, 0, 0.12);
+  --text-primary: #101522;
+  --text-secondary: #434e66;
+  --text-muted: #6e798f;
+  --text-inverse: #ffffff;
 
-  --glass-bg: rgba(255, 255, 255, 0.8);
-  --glass-border: rgba(0, 0, 0, 0.08);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  --border-color: rgba(16, 21, 34, 0.08);
+  --border-light: rgba(16, 21, 34, 0.14);
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --shadow-xl: 0 12px 48px rgba(0, 0, 0, 0.15);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(16, 21, 34, 0.08);
+  --glass-shadow: 0 10px 30px rgba(16, 21, 34, 0.08);
+
+  --shadow-sm: 0 1px 4px rgba(16, 21, 34, 0.06);
+  --shadow-md: 0 6px 16px rgba(16, 21, 34, 0.08);
+  --shadow-lg: 0 12px 28px rgba(16, 21, 34, 0.1);
+  --shadow-xl: 0 16px 48px rgba(16, 21, 34, 0.14);
+}
+
+html.light-mode body {
+  background-image:
+    radial-gradient(ellipse 50% 40% at 88% 6%, rgba(185, 255, 102, 0.18) 0%, transparent 65%),
+    radial-gradient(rgba(16, 21, 34, 0.05) 1px, transparent 1px);
+}
+
+html.light-mode .badge-success {
+  color: #266b45;
+}
+
+html.light-mode .badge-warning {
+  color: #b45318;
+}
+
+html.light-mode .badge-danger {
+  color: #b03636;
+}
+
+html.light-mode .badge-info {
+  color: #216f8e;
+}
+
+html.light-mode .badge-primary {
+  background: rgba(94, 166, 23, 0.14);
+  color: #3d720c;
 }
 
 html.light-mode ::-webkit-scrollbar-thumb {
@@ -490,14 +540,17 @@ h6 {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary-500), var(--primary-700));
-  color: white;
-  box-shadow: 0 2px 12px rgba(234,88,12,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+  background: var(--cat-lime);
+  color: #0b0f17;
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  box-shadow: 0 4px 18px rgba(185, 255, 102, 0.25);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 4px 20px rgba(234,88,12,0.55), inset 0 1px 0 rgba(255,255,255,0.1);
-  background: linear-gradient(135deg, var(--primary-400), var(--primary-600));
+  box-shadow: 0 6px 24px rgba(185, 255, 102, 0.4);
+  background: #c7ff80;
+  transform: translateY(-1px);
 }
 
 .btn-secondary {
@@ -574,7 +627,7 @@ h6 {
 
 .form-input:focus {
   border-color: var(--primary-500);
-  box-shadow: 0 0 0 3px rgba(92, 124, 250, 0.15);
+  box-shadow: 0 0 0 3px rgba(185, 255, 102, 0.18);
 }
 
 .form-input::placeholder {
@@ -594,8 +647,7 @@ h6 {
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-top: 2px solid var(--border-light);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--space-6);
   transition: all var(--transition-base);
 }
@@ -605,13 +657,11 @@ h6 {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--glass-border);
-  border-top: 2px solid rgba(234,88,12,0.2);
   box-shadow: var(--glass-shadow);
 }
 
 .card:hover {
   border-color: var(--border-light);
-  border-top-color: rgba(234,88,12,0.35);
 }
 
 /* Badges */
@@ -619,36 +669,35 @@ h6 {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .badge-success {
   background: var(--success-bg);
-  color: var(--success);
+  color: #6ee7a8;
 }
 
 .badge-warning {
   background: var(--warning-bg);
-  color: var(--warning);
+  color: #f59b65;
 }
 
 .badge-danger {
   background: var(--danger-bg);
-  color: var(--danger);
+  color: #f48787;
 }
 
 .badge-info {
   background: var(--info-bg);
-  color: var(--info);
+  color: #7ccbe8;
 }
 
 .badge-primary {
-  background: rgba(76, 110, 245, 0.12);
+  background: rgba(185, 255, 102, 0.14);
   color: var(--primary-400);
 }
 
@@ -660,47 +709,30 @@ h6 {
 }
 
 .data-table thead th {
-  padding: 11px 16px;
+  padding: 13px 18px;
   text-align: left;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.7rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--primary-400);
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
-  border-top: 1px solid var(--border-color);
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
-.data-table thead tr {
-  border-left: 3px solid var(--primary-600);
-}
-
-.data-table thead th:first-child {
-  border-left: 3px solid var(--primary-600);
-}
-
 .data-table tbody td {
-  padding: 11px 16px;
+  padding: 13px 18px;
   font-size: 0.875rem;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-color);
-  transition: background var(--transition-fast), border-left var(--transition-fast);
-}
-
-.data-table tbody tr {
-  border-left: 3px solid transparent;
+  transition: background var(--transition-fast);
 }
 
 .data-table tbody tr:hover td {
-  background: var(--bg-hover);
-}
-
-.data-table tbody tr:hover {
-  border-left: 3px solid var(--primary-600);
+  background: rgba(185, 255, 102, 0.035);
 }
 
 .data-table tbody tr:last-child td {

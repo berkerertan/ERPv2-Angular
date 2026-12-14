@@ -58,14 +58,14 @@
 .hero-search-bar:focus-within {
     border-color: var(--primary-500);
     box-shadow:
-        0 0 0 4px rgba(76, 110, 245, 0.12),
+        0 0 0 4px rgba(185, 255, 102, 0.12),
         0 4px 24px rgba(0, 0, 0, 0.15);
 }
 
 .hero-search-bar.search-active {
     border-color: var(--primary-600);
     box-shadow:
-        0 0 0 4px rgba(76, 110, 245, 0.15),
+        0 0 0 4px rgba(185, 255, 102, 0.15),
         0 4px 24px rgba(0, 0, 0, 0.15);
 }
 
@@ -156,7 +156,7 @@
     background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
     border: none;
     border-radius: 12px;
-    color: white;
+    color: var(--text-inverse);
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
@@ -167,7 +167,7 @@
 
 .barcode-scan-btn:hover {
     background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
-    box-shadow: 0 4px 16px rgba(76, 110, 245, 0.35);
+    box-shadow: 0 4px 16px rgba(185, 255, 102, 0.35);
     transform: translateY(-1px);
 }
 
@@ -218,14 +218,14 @@
 }
 
 .filter-chip.chip-active {
-    background: rgba(76, 110, 245, 0.12);
+    background: rgba(185, 255, 102, 0.12);
     border-color: var(--primary-500);
     color: var(--primary-400);
     font-weight: 600;
 }
 
 .chip-count {
-    background: rgba(76, 110, 245, 0.2);
+    background: rgba(185, 255, 102, 0.2);
     color: var(--primary-400);
     padding: 1px 7px;
     border-radius: var(--radius-full);
@@ -239,8 +239,8 @@
     align-items: center;
     gap: var(--space-2);
     padding: 6px 14px;
-    background: rgba(76, 110, 245, 0.08);
-    border: 1px solid rgba(76, 110, 245, 0.18);
+    background: rgba(185, 255, 102, 0.08);
+    border: 1px solid rgba(185, 255, 102, 0.18);
     border-radius: var(--radius-full);
     color: var(--primary-400);
     font-size: 0.8125rem;
@@ -526,15 +526,15 @@
     transition: all var(--transition-fast); margin-bottom: 16px;
 }
 .excel-upload-zone:hover, .excel-upload-zone.drag-over {
-    border-color: var(--primary-500); background: rgba(76, 110, 245, 0.05);
+    border-color: var(--primary-500); background: rgba(185, 255, 102, 0.05);
 }
-.excel-upload-zone.drag-over { transform: scale(1.01); box-shadow: 0 0 0 4px rgba(76, 110, 245, 0.1); }
+.excel-upload-zone.drag-over { transform: scale(1.01); box-shadow: 0 0 0 4px rgba(185, 255, 102, 0.1); }
 
 .upload-icon-wrap {
     width: 56px; height: 56px;
     background: linear-gradient(135deg, var(--primary-600), #7950f2);
     border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 6px 20px rgba(76, 110, 245, 0.3);
+    box-shadow: 0 6px 20px rgba(185, 255, 102, 0.3);
 }
 .upload-icon-wrap .material-icons-outlined { font-size: 28px; color: white; }
 .upload-title { font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); }
@@ -556,7 +556,7 @@
 
 .excel-template-info {
     display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px;
-    background: rgba(76, 110, 245, 0.06); border: 1px solid rgba(76, 110, 245, 0.15);
+    background: rgba(185, 255, 102, 0.06); border: 1px solid rgba(185, 255, 102, 0.15);
     border-radius: var(--radius-md); font-size: 0.8125rem; color: var(--text-muted);
     line-height: 1.6; margin-bottom: 16px;
 }
@@ -564,7 +564,7 @@
 .template-cols {
     display: block; font-family: 'Outfit', monospace; font-size: 0.75rem; font-weight: 600;
     color: var(--text-secondary); margin-top: 4px; padding: 4px 8px;
-    background: rgba(76, 110, 245, 0.08); border-radius: var(--radius-sm);
+    background: rgba(185, 255, 102, 0.08); border-radius: var(--radius-sm);
 }
 
 .excel-result { margin-bottom: 16px; border: 1px solid rgba(32, 201, 151, 0.25); border-radius: var(--radius-lg); overflow: hidden; }

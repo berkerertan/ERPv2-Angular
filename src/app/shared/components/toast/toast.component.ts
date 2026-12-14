@@ -7,16 +7,16 @@ import { ToastService } from '../../../core/services/toast.service';
     standalone: true,
     imports: [CommonModule],
     template: `
-    <div class="toast-container">
+    <div class="toast-container" role="status" aria-live="polite">
       @for (toast of toastService.toasts(); track toast.id) {
         <div class="toast" [attr.data-type]="toast.type" (click)="toastService.dismiss(toast.id)">
           <div class="toast-icon">
             <span class="material-icons-outlined">
               @switch (toast.type) {
-                @case ('success') { check_circle }
-                @case ('error') { error }
-                @case ('warning') { warning }
-                @case ('info') { info }
+                @case ('success') { check }
+                @case ('error') { priority_high }
+                @case ('warning') { warning_amber }
+                @case ('info') { info_outline }
               }
             </span>
           </div>
@@ -26,7 +26,7 @@ import { ToastService } from '../../../core/services/toast.service';
               <div class="toast-message">{{ toast.message }}</div>
             }
           </div>
-          <button class="toast-close">
+          <button type="button" class="toast-close" aria-label="Kapat" (click)="$event.stopPropagation(); toastService.dismiss(toast.id)">
             <span class="material-icons-outlined">close</span>
           </button>
         </div>
@@ -36,62 +36,111 @@ import { ToastService } from '../../../core/services/toast.service';
     styles: [`
     .toast-container {
       position: fixed;
-      top: calc(var(--header-height) + var(--space-4));
-      right: var(--space-4);
+      top: calc(var(--header-height) + 14px);
+      right: 20px;
       z-index: 10000;
       display: flex;
       flex-direction: column;
-      gap: var(--space-3);
-      max-width: 380px;
+      gap: 10px;
+      max-width: 390px;
       width: 100%;
       pointer-events: none;
     }
 
     .toast {
       display: flex;
-      align-items: flex-start;
-      gap: var(--space-3);
-      padding: var(--space-3) var(--space-4);
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
-      animation: slideInRight 0.3s ease forwards;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(20, 25, 38, 0.92);
+      border: 1.5px solid var(--border-light);
+      border-radius: 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      animation: toastPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       cursor: pointer;
       pointer-events: auto;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
     }
 
-    @keyframes slideInRight {
-      from { transform: translateX(100%); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
+    .toast:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52);
     }
 
-    .toast[data-type="success"] { border-left: 3px solid var(--success); }
-    .toast[data-type="error"] { border-left: 3px solid var(--danger); }
-    .toast[data-type="warning"] { border-left: 3px solid var(--warning); }
-    .toast[data-type="info"] { border-left: 3px solid var(--info); }
+    :host-context(html.light-mode) .toast {
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 30px rgba(16, 21, 34, 0.14);
+    }
 
-    .toast-icon { flex-shrink: 0; padding-top: 2px; }
-    .toast[data-type="success"] .toast-icon { color: var(--success); }
-    .toast[data-type="error"] .toast-icon { color: var(--danger); }
-    .toast[data-type="warning"] .toast-icon { color: var(--warning); }
-    .toast[data-type="info"] .toast-icon { color: var(--info); }
+    @keyframes toastPopIn {
+      from { transform: translateX(24px) scale(0.96); opacity: 0; }
+      to { transform: translateX(0) scale(1); opacity: 1; }
+    }
 
-    .toast-icon .material-icons-outlined { font-size: 20px; }
+    /* Color-ringed category borders matching reference system */
+    .toast[data-type="success"] { border-color: rgba(185, 255, 102, 0.45); }
+    .toast[data-type="error"]   { border-color: rgba(197, 80, 80, 0.55); }
+    .toast[data-type="warning"] { border-color: rgba(220, 111, 49, 0.55); }
+    .toast[data-type="info"]    { border-color: rgba(69, 155, 190, 0.55); }
 
-    .toast-content { flex: 1; min-width: 0; }
-    .toast-title { font-size: 0.8125rem; font-weight: 600; color: var(--text-primary); }
-    .toast-message { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
-
-    .toast-close {
+    .toast-icon {
       flex-shrink: 0;
-      width: 24px;
-      height: 24px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: var(--radius-sm);
+    }
+
+    .toast[data-type="success"] .toast-icon {
+      background: var(--cat-lime);
+      color: #0b0f17;
+      box-shadow: 0 4px 14px rgba(185, 255, 102, 0.3);
+    }
+    .toast[data-type="error"] .toast-icon {
+      background: var(--cat-red);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(197, 80, 80, 0.35);
+    }
+    .toast[data-type="warning"] .toast-icon {
+      background: var(--cat-orange);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(220, 111, 49, 0.35);
+    }
+    .toast[data-type="info"] .toast-icon {
+      background: var(--cat-cyan);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(69, 155, 190, 0.35);
+    }
+
+    .toast-icon .material-icons-outlined { font-size: 18px; font-weight: 700; }
+
+    .toast-content { flex: 1; min-width: 0; }
+    .toast-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .toast-message {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .toast-close {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--bg-elevated);
       color: var(--text-muted);
       transition: all var(--transition-fast);
     }
@@ -105,8 +154,8 @@ import { ToastService } from '../../../core/services/toast.service';
 
     @media (max-width: 480px) {
       .toast-container {
-        left: var(--space-4);
-        right: var(--space-4);
+        left: 14px;
+        right: 14px;
         max-width: none;
       }
     }

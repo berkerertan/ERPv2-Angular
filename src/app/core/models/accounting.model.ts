@@ -151,6 +151,7 @@ export interface UpsertBankAccountRequest {
 }
 
 export interface BankTransactionDto {
+    isStatementMatch?: boolean;
     id: string;
     bankAccountId: string;
     cariAccountId?: string;

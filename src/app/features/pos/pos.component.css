@@ -33,7 +33,7 @@
 
 .pos-search-bar:focus-within {
     border-color: var(--primary-500);
-    box-shadow: 0 0 0 4px rgba(76, 110, 245, 0.12), 0 4px 24px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 0 0 4px rgba(185, 255, 102, 0.12), 0 4px 24px rgba(0, 0, 0, 0.15);
 }
 
 .pos-search-bar.search-active {
@@ -130,7 +130,7 @@
     background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
     border: none;
     border-radius: 14px;
-    color: white;
+    color: var(--text-inverse);
     font-size: 0.9375rem;
     font-weight: 600;
     cursor: pointer;
@@ -141,7 +141,7 @@
 
 .pos-barcode-btn:hover {
     background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
-    box-shadow: 0 4px 16px rgba(76, 110, 245, 0.35);
+    box-shadow: 0 4px 16px rgba(185, 255, 102, 0.35);
     transform: translateY(-1px);
 }
 
@@ -510,7 +510,7 @@
     align-items: center;
     justify-content: center;
     margin: 0 auto var(--space-4);
-    background: rgba(76, 110, 245, 0.1);
+    background: rgba(185, 255, 102, 0.1);
     border-radius: var(--radius-full);
 }
 
@@ -643,7 +643,7 @@
 
 .payment-btn.active {
     border-color: var(--primary-500);
-    background: rgba(76, 110, 245, 0.1);
+    background: rgba(185, 255, 102, 0.1);
     color: var(--primary-400);
 }
 
@@ -1102,7 +1102,7 @@
 
 .pos-toast.toast-info {
     background: var(--primary-500);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .pos-toast .material-icons-outlined {
@@ -1241,7 +1241,7 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-full);
-    background: rgba(76, 110, 245, 0.15);
+    background: rgba(185, 255, 102, 0.15);
     color: var(--primary-400);
     font-size: 0.75rem;
     font-weight: 700;
@@ -1308,8 +1308,8 @@
     justify-content: space-between;
     gap: var(--space-3);
     padding: 10px 12px;
-    background: rgba(76, 110, 245, 0.08);
-    border: 1px solid rgba(76, 110, 245, 0.2);
+    background: rgba(185, 255, 102, 0.08);
+    border: 1px solid rgba(185, 255, 102, 0.2);
     border-radius: var(--radius-md);
     animation: fadeIn 0.2s ease;
 }
@@ -1330,7 +1330,7 @@
     justify-content: center;
     border-radius: var(--radius-full);
     background: var(--primary-600);
-    color: white;
+    color: var(--text-inverse);
     font-size: 0.8125rem;
     font-weight: 700;
     flex-shrink: 0;
@@ -1458,12 +1458,12 @@
 .touch-mode-entry-btn {
     display:inline-flex; align-items:center; gap:6px;
     padding:8px 16px; border-radius:8px;
-    border:1px solid rgba(76,110,245,0.35);
-    background:rgba(76,110,245,0.08); color:var(--primary-400);
+    border:1px solid rgba(185, 255, 102,0.35);
+    background:rgba(185, 255, 102,0.08); color:var(--primary-400);
     font-size:0.875rem; font-weight:600; cursor:pointer;
     transition:background 0.15s;
 }
-.touch-mode-entry-btn:hover { background:rgba(76,110,245,0.16); }
+.touch-mode-entry-btn:hover { background:rgba(185, 255, 102,0.16); }
 .touch-mode-entry-btn .material-icons-outlined { font-size:20px; }
 
 /* ── Ana wrapper ─────────────────────────────────────────── */
@@ -1615,7 +1615,7 @@
 }
 .touch-cart-head .material-icons-outlined { font-size:20px; color:var(--primary-400); }
 .touch-cart-badge {
-    background:var(--primary-600); color:#fff;
+    background:var(--primary-600); color: var(--text-inverse);
     font-size:0.72rem; font-weight:700; padding:1px 7px; border-radius:10px;
 }
 .touch-trash-btn {
@@ -1642,7 +1642,7 @@
 .touch-cart-info { display:flex; align-items:center; gap:8px; }
 .touch-cart-idx {
     width:20px; height:20px; border-radius:50%;
-    background:var(--primary-600); color:#fff;
+    background:var(--primary-600); color: var(--text-inverse);
     font-size:0.7rem; font-weight:700; display:flex;
     align-items:center; justify-content:center; flex-shrink:0;
 }
@@ -1739,7 +1739,7 @@
 .touch-buyer-item:hover { background:var(--bg-hover); }
 .touch-buyer-avatar {
     width:34px; height:34px; border-radius:50%;
-    background:var(--primary-600); color:#fff;
+    background:var(--primary-600); color: var(--text-inverse);
     font-weight:700; font-size:0.875rem;
     display:flex; align-items:center; justify-content:center; flex-shrink:0;
 }
@@ -1747,7 +1747,7 @@
 .touch-buyer-phone { font-size:0.75rem; color:var(--text-tertiary); }
 .touch-buyer-selected {
     display:flex; align-items:center; gap:10px; padding:8px 12px;
-    background:rgba(76,110,245,0.08); border:1.5px solid rgba(76,110,245,0.3);
+    background:rgba(185, 255, 102,0.08); border:1.5px solid rgba(185, 255, 102,0.3);
     border-radius:10px;
 }
 .touch-buyer-change {
@@ -1812,7 +1812,7 @@
     position: absolute;
     top: -6px; right: -6px;
     background: var(--primary-500);
-    color: #fff;
+    color: var(--text-inverse);
     font-size: 0.625rem;
     font-weight: 700;
     min-width: 18px; height: 18px;
@@ -1919,7 +1919,7 @@
 .new-cart-btn:hover {
     border-color: var(--primary-500);
     color: var(--primary-400);
-    background: rgba(76, 110, 245, 0.05);
+    background: rgba(185, 255, 102, 0.05);
 }
 .new-cart-btn .material-icons-outlined { font-size: 20px; }
 
@@ -1952,14 +1952,14 @@
 
 .saved-cart-active {
     border-color: var(--primary-500) !important;
-    background: rgba(76, 110, 245, 0.06);
+    background: rgba(185, 255, 102, 0.06);
 }
 
 .active-badge {
     position: absolute;
     top: -1px; right: 12px;
     background: var(--primary-500);
-    color: #fff;
+    color: var(--text-inverse);
     font-size: 0.625rem;
     font-weight: 700;
     padding: 2px 8px;
@@ -2040,7 +2040,7 @@
     flex: 1;
     justify-content: center;
     background: var(--primary-500);
-    color: #fff;
+    color: var(--text-inverse);
 }
 .sc-load:hover { background: var(--primary-600); }
 

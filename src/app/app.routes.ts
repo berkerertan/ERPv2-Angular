@@ -12,19 +12,19 @@ export const routes: Routes = [
         path: 'gizlilik-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'privacy' },
-        title: 'Gizlilik Politikasý | StokNet'
+        title: 'Gizlilik Politikasï¿½ | StokNet'
     },
     {
         path: 'kullanim-kosullari',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'terms' },
-        title: 'Kullaným Koþullarý | StokNet'
+        title: 'Kullanï¿½m Koï¿½ullarï¿½ | StokNet'
     },
     {
         path: 'cerez-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'cookies' },
-        title: 'Çerez Politikasý | StokNet'
+        title: 'ï¿½erez Politikasï¿½ | StokNet'
     },
     {
         path: 'auth/register',
@@ -227,6 +227,22 @@ export const routes: Routes = [
             {
                 path: 'document-scanner',
                 loadComponent: () => import('./features/document-scanner/document-scanner.component').then(m => m.DocumentScannerComponent)
+            },
+            {
+                path: 'waybills',
+                loadComponent: () => import('./features/waybills/waybills.component').then(m => m.WaybillsComponent)
+            },
+            {
+                path: 'expenses',
+                loadComponent: () => import('./features/expenses/expenses.component').then(m => m.ExpensesComponent)
+            },
+            {
+                path: 'production',
+                loadComponent: () => import('./features/production/production.component').then(m => m.ProductionComponent)
+            },
+            {
+                path: 'reconciliations',
+                loadComponent: () => import('./features/reconciliations/reconciliations.component').then(m => m.ReconciliationsComponent)
             },
             {
                 path: 'profile',
