@@ -90,6 +90,7 @@ export class SidebarComponent {
                 { icon: 'build_circle', label: 'Teknik Servis & Garanti', route: '/service-warranty' },
                 { icon: 'shopping_bag', label: 'Alıcılar', route: '/cari-accounts/buyers' },
                 { icon: 'local_shipping', label: 'Tedarikçiler', route: '/cari-accounts/suppliers' },
+                { icon: 'workspace_premium', label: 'Tedarikçi Karnesi', route: '/supplier-scorecard' },
                 { icon: 'request_quote', label: 'Teklifler', route: '/quotes' },
                 { icon: 'shopping_cart', label: 'Satış Siparişleri', route: '/sales-orders' },
                 { icon: 'assignment_return', label: 'Satın Alma', route: '/purchase-orders' },
@@ -106,7 +107,10 @@ export class SidebarComponent {
         {
             title: 'Organizasyon',
             items: [
+                { icon: 'rule', label: 'Onay Akışları & RBAC', route: '/approvals-rbac' },
                 { icon: 'assignment', label: 'Proje & İş Maliyeti', route: '/projects-costing' },
+                { icon: 'domain', label: 'Sabit Kıymet & Amortisman', route: '/fixed-assets' },
+                { icon: 'directions_car', label: 'Araç Filosu & Bakım', route: '/fleet-management' },
                 { icon: 'badge', label: 'Personel, Avans & Zimmet', route: '/hr-assets' },
                 { icon: 'business', label: 'Şirketler', route: '/companies' },
                 { icon: 'store', label: 'Şubeler', route: '/branches' },

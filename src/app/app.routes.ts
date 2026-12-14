@@ -285,6 +285,22 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/projects-costing/projects-costing.component').then(m => m.ProjectsCostingComponent)
             },
             {
+                path: 'approvals-rbac',
+                loadComponent: () => import('./features/approvals-rbac/approvals-rbac.component').then(m => m.ApprovalsRbacComponent)
+            },
+            {
+                path: 'fixed-assets',
+                loadComponent: () => import('./features/fixed-assets/fixed-assets.component').then(m => m.FixedAssetsComponent)
+            },
+            {
+                path: 'fleet-management',
+                loadComponent: () => import('./features/fleet-management/fleet-management.component').then(m => m.FleetManagementComponent)
+            },
+            {
+                path: 'supplier-scorecard',
+                loadComponent: () => import('./features/supplier-scorecard/supplier-scorecard.component').then(m => m.SupplierScorecardComponent)
+            },
+            {
                 path: 'profile',
                 loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
             }
