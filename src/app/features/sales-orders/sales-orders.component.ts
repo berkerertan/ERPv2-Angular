@@ -111,10 +111,14 @@ export class SalesOrdersComponent implements OnInit {
         });
     }
 
-    invoiceShipment(orderId: string, waybillId: string): void {
+    invoiceShipment(orderId: string, documentId: string, isReturn = false): void {
         if (this.invoicing()) return;
         this.invoicing.set(true);
-        this.invoices.createFromSalesOrder(orderId, { invoiceType: this.invoiceType }, waybillId).subscribe({
+        const request = { invoiceType: this.invoiceType };
+        const invoice = isReturn
+            ? this.invoices.createFromReturn(documentId, request)
+            : this.invoices.createFromSalesOrder(orderId, request, documentId);
+        invoice.subscribe({
             next: () => {
                 this.invoicing.set(false);
                 this.toastService.success('Fatura taslağı oluşturuldu', 'Taslağı faturalar ekranından inceleyebilirsiniz.');
@@ -122,7 +126,7 @@ export class SalesOrdersComponent implements OnInit {
             },
             error: () => {
                 this.invoicing.set(false);
-                this.toastService.error('Fatura oluşturulamadı', 'İrsaliyenin fatura durumunu kontrol edin.');
+                this.toastService.error('Fatura oluşturulamadı', 'Kaynak belgenin fatura durumunu kontrol edin.');
                 if (this.selectedOrderDetail()?.id === orderId) this.refreshDocuments(orderId);
             }
         });

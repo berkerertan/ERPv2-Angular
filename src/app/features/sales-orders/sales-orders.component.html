@@ -159,6 +159,15 @@
                                         <button class="btn btn-secondary" [disabled]="updatingShipment() || !returnQuantities[line.id]" (click)="receiveReturn(selectedOrderDetail()!.id, line.id)">İade al</button>
                                     }
                                 </div>
+                                @for (receipt of line.receipts; track receipt.returnId) {
+                                    <div class="detail-item-row">
+                                        <span>{{ receipt.quantity }} adet iade</span>
+                                        @if (receipt.invoiceId) { <span>İade faturası oluşturuldu</span> }
+                                        @else {
+                                            <button class="btn btn-secondary" [disabled]="invoicing()" (click)="invoiceShipment(selectedOrderDetail()!.id, receipt.returnId, true)">İade faturası taslağı oluştur</button>
+                                        }
+                                    </div>
+                                }
                             }
                         }
                     }

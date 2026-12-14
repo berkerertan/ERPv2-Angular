@@ -22,7 +22,13 @@ export interface ShipmentDocument {
     shipDateUtc: string;
     invoiceId: string | null;
     delivered: boolean;
-    lines: { id: string; productId: string; quantity: number; returned: number }[];
+    lines: {
+        id: string;
+        productId: string;
+        quantity: number;
+        returned: number;
+        receipts: { returnId: string; quantity: number; invoiceId: string | null }[];
+    }[];
 }
 
 @Injectable({ providedIn: 'root' })
