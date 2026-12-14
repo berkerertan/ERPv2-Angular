@@ -12,6 +12,10 @@
 
     <!-- Module Tabs -->
     <div class="module-tabs">
+        <button class="module-tab" [class.active]="activeModule() === 'products'" (click)="activeModule.set('products')">
+            <span class="material-icons-outlined">inventory_2</span>
+            <span class="module-tab-label">Ürün kartı aktarımı</span>
+        </button>
         <button class="module-tab" [class.active]="activeModule() === 'cards'" (click)="activeModule.set('cards')">
             <span class="material-icons-outlined">contacts</span>
             <span class="module-tab-label">Cari kart aktarımı</span>
@@ -29,6 +33,29 @@
     </div>
 
     <!-- ══════════════ BATCH BUYERS IMPORT ══════════════ -->
+    @if (activeModule() === 'products') {
+        <section class="step-card">
+            <h3>Ürün kartı aktarımı</h3>
+            <p>Şablonda ürün kodu, ürün adı ve birimi doldurun. Fiyatı sayı olarak girin. Mevcut ürün kodları atlanır.</p>
+            <button class="btn btn-secondary" (click)="downloadProductTemplate()">Excel şablonunu indir</button>
+            <label>Excel dosyası (en fazla 2000 satır, 10 MB)
+                <input #productInput type="file" accept=".xlsx" [disabled]="readingProducts()" (change)="selectProducts(productInput)">
+            </label>
+            <button class="btn btn-secondary" [disabled]="!productFile() || readingProducts()" (click)="importProducts(false)">Önizle</button>
+            @if (readingProducts()) { <p role="status">Dosya işleniyor…</p> }
+            @if (productRows().length) {
+                @if (readyProducts()) {
+                    <button class="btn btn-primary" [disabled]="readingProducts()" (click)="importProducts(true)">{{ readyProducts() }} ürünü aktar</button>
+                }
+                <button class="btn btn-secondary" (click)="downloadProductErrors()">Atlanan ve hatalı satırları indir</button>
+                <table><thead><tr><th>Satır</th><th>Kod</th><th>Ürün</th><th>Sonuç</th></tr></thead><tbody>
+                    @for (item of productRows(); track item.row) {
+                        <tr><td>{{ item.row }}</td><td>{{ item.code }}</td><td>{{ item.name }}</td><td>{{ item.message }}</td></tr>
+                    }
+                </tbody></table>
+            }
+        </section>
+    }
     @if (activeModule() === 'cards') {
         <section class="step-card">
             <h3>Cari kart aktarımı</h3>

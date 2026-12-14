@@ -15,11 +15,29 @@ import {
     BulkProductStockUpdateResponse
 } from '../models/product.model';
 
+export interface ProductImportRow {
+    row: number;
+    code: string;
+    name: string;
+    status: 'ready' | 'invalid' | 'skipped' | 'created';
+    message: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductService {
     private readonly apiUrl = `${environment.apiUrl}/api/products`;
 
     constructor(private http: HttpClient) { }
+
+    importTemplate(): Observable<Blob> {
+        return this.http.get(this.apiUrl + '/import/template', { responseType: 'blob' });
+    }
+
+    importCards(file: File, apply: boolean): Observable<ProductImportRow[]> {
+        const body = new FormData();
+        body.append('file', file);
+        return this.http.post<ProductImportRow[]>(this.apiUrl + '/import', body, { params: { apply } });
+    }
 
     /** Ürün listesi — arama, sayfalama, sıralama */
     getAll(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string }): Observable<Product[]> {

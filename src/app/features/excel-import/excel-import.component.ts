@@ -6,6 +6,8 @@ import { ToastService } from '../../core/services/toast.service';
 import { BuyerDebtItemsBatchImportResult, BuyerDebtItemsBatchImportFileResult } from '../../core/models/cari-account.model';
 
 import { CariCardImportResult } from '../../core/models/cari-account.model';
+import { ProductService, ProductImportRow } from '../../core/services/product.service';
+import { finalize } from 'rxjs';
 
 type ImportModule = 'buyers-batch' | 'single-buyer' | 'products' | 'cards';
 
@@ -28,6 +30,53 @@ export class ExcelImportComponent implements OnInit {
     private toastService = inject(ToastService);
 
     activeModule = signal<ImportModule>('buyers-batch');
+    private products = inject(ProductService);
+    productFile = signal<File | null>(null);
+    productRows = signal<ProductImportRow[]>([]);
+    readingProducts = signal(false);
+    readyProducts = computed(() => this.productRows().filter(row => row.status === 'ready').length);
+
+    selectProducts(input: HTMLInputElement): void {
+        this.productFile.set(input.files?.[0] ?? null);
+        this.productRows.set([]);
+    }
+
+    importProducts(apply: boolean): void {
+        const file = this.productFile();
+        if (!file || this.readingProducts() || (apply && !this.readyProducts())) return;
+        this.readingProducts.set(true);
+        this.products.importCards(file, apply).pipe(finalize(() => this.readingProducts.set(false))).subscribe({
+            next: rows => {
+                this.productRows.set(rows);
+                if (!rows.length) this.toastService.error('Dosya boş', 'Şablona ürün satırları ekleyin.');
+            },
+            error: err => {
+                this.productRows.set([]);
+                this.toastService.error('Aktarım başarısız', typeof err.error === 'string' ? err.error : 'Dosya okunamadı.');
+            }
+        });
+    }
+
+    downloadProductTemplate(): void {
+        this.products.importTemplate().subscribe({
+            next: blob => this.download(blob, 'urun-kartlari.xlsx'),
+            error: () => this.toastService.error('Şablon indirilemedi', 'Yeniden deneyin.')
+        });
+    }
+
+    downloadProductErrors(): void {
+        const errors = this.productRows().filter(row => row.status === 'invalid' || row.status === 'skipped');
+        this.download(new Blob([JSON.stringify(errors, null, 2)], { type: 'application/json' }), 'urun-aktarim-hatalari.json');
+    }
+
+    private download(blob: Blob, name: string): void {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
     cardResult = signal<CariCardImportResult | null>(null);
     importingCards = signal(false);
 
