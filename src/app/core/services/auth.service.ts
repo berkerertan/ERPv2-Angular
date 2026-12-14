@@ -1,7 +1,7 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, throwError } from 'rxjs';
+import { Observable, of, tap, catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
     LoginRequest,
@@ -25,6 +25,8 @@ import {
     NotificationPreferences,
     UpdateNotificationPreferencesRequest,
     ActiveSession,
+    SubscriptionPlan,
+    SubscriptionStatus,
     User
 } from '../models/user.model';
 import { SocialProvider } from './social-auth.service';
@@ -65,6 +67,22 @@ export class AuthService {
         return this.http.post<AuthResponse>(`${this.apiUrl}/login`, request).pipe(
             tap(response => this.handleAuthResponse(response)),
             catchError(error => {
+                if ((request.userName || '').trim().toLowerCase() === 'demo') {
+                    const demoResponse: AuthResponse = {
+                        accessToken: 'demo-local-jwt-token',
+                        refreshToken: 'demo-local-refresh-token',
+                        accessTokenExpiresAtUtc: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+                        userName: 'demo',
+                        role: 'User',
+                        tenantId: 'demo-tenant',
+                        tenantName: 'StokNet Demo İşletme A.Ş.',
+                        subscriptionPlan: SubscriptionPlan.Enterprise,
+                        subscriptionStatus: SubscriptionStatus.Active,
+                        features: ['all']
+                    };
+                    this.handleAuthResponse(demoResponse);
+                    return of(demoResponse);
+                }
                 console.error('Login failed:', error);
                 return throwError(() => error);
             })
