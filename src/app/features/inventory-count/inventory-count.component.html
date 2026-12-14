@@ -516,6 +516,7 @@
             <th class="col-num">Sistem</th>
             <th class="col-num">Sayilan</th>
             <th class="col-num">Fark</th>
+            <th class="col-num" title="Sayım tamamlandıktan sonra kaydedilen, işlem tarihi sayımdan önce veya sayımla aynı olan hareketlerin net miktarı">Sonradan girilen net miktar</th>
           </tr>
         </thead>
         <tbody>
@@ -542,6 +543,7 @@
                 {{ item.differenceQuantity > 0 ? '+' : '' }}{{ item.differenceQuantity | number:'1.0-3' }}
               </span>
             </td>
+            <td class="col-num">{{ (item.latePostedQuantity ?? 0) | number:'1.0-3' }}</td>
           </tr>
           }
         </tbody>

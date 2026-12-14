@@ -170,6 +170,7 @@ export interface InventoryCountSessionListItem {
 }
 
 export interface InventoryCountSessionItem {
+    latePostedQuantity?: number;
     id: string;
     productId: string;
     productCode: string;
