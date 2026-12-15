@@ -19,10 +19,22 @@ import { ToastService } from '../../core/services/toast.service';
           <h1 class="erp-title">Kargo &amp; Sevkiyat Takip Merkezi<span class="curly">{{ '{' }}{{ shipments().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Yurtiçi, Aras, MNG, HepsiJet ve Horoz Lojistik gönderileri · desi maliyeti, kapıda ödeme ve müşteri SMS takibi</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Kargo Gönderisi</span>
-        </button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          @if (preparingCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkDispatchPreparing()">
+            <span class="material-icons-outlined">local_shipping</span>
+            <span>Toplu Kargoya Ver ({{ preparingCount() }})</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Kargo Gönderisi</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -58,7 +70,15 @@ import { ToastService } from '../../core/services/toast.service';
           <button type="button" class="tab-pill" [class.active]="filter() === 'OutForDelivery'" (click)="filter.set('OutForDelivery')">Dağıtımda</button>
           <button type="button" class="tab-pill" [class.active]="filter() === 'Delivered'" (click)="filter.set('Delivered')">Teslim Edildi</button>
         </div>
-        <input class="form-input search-input" type="text" placeholder="Takip no, müşteri veya kargo ara..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select class="form-input" style="width:auto; min-width:160px; border-radius:999px;" [ngModel]="carrierFilter()" (ngModelChange)="carrierFilter.set($event)">
+            <option value="">Tüm Kargo Firmaları</option>
+            @for (c of carriers(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+          <input class="form-input search-input" type="text" placeholder="Takip no, müşteri veya kargo ara..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </div>
       </div>
 
       <!-- Table -->
@@ -197,6 +217,7 @@ export class ShipmentCargoComponent implements OnInit {
 
     shipments = signal<CargoShipment[]>([]);
     filter = signal<'ALL' | ShipmentStatus>('ALL');
+    carrierFilter = signal('');
     query = signal('');
     showModal = signal(false);
 
@@ -212,11 +233,15 @@ export class ShipmentCargoComponent implements OnInit {
         shipDate: new Date().toISOString().split('T')[0]
     };
 
+    readonly carriers = computed(() => Array.from(new Set(this.shipments().map(s => s.carrier))).sort());
+    readonly preparingCount = computed(() => this.shipments().filter(s => s.status === 'Preparing').length);
     readonly filtered = computed(() => {
         const f = this.filter();
+        const car = this.carrierFilter();
         const q = this.query().toLowerCase().trim();
         return this.shipments().filter(s =>
             (f === 'ALL' || s.status === f) &&
+            (!car || s.carrier === car) &&
             (!q || s.trackingNo.toLowerCase().includes(q) || s.customerName.toLowerCase().includes(q) || s.carrier.toLowerCase().includes(q) || s.orderNo.toLowerCase().includes(q))
         );
     });
@@ -228,6 +253,40 @@ export class ShipmentCargoComponent implements OnInit {
 
     ngOnInit(): void {
         this.srv.getAll().subscribe(rows => this.shipments.set(rows));
+    }
+
+    bulkDispatchPreparing(): void {
+        const targets = this.shipments().filter(s => s.status === 'Preparing');
+        if (!targets.length) return;
+        let done = 0;
+        targets.forEach(s => {
+            this.srv.advanceStatus(s.id, 'InTransit').subscribe(updated => {
+                if (updated) {
+                    this.shipments.update(list => list.map(x => x.id === s.id ? updated : x));
+                }
+                done++;
+                if (done === targets.length) {
+                    this.toast.success('Toplu Sevkiyat Başladı', `${targets.length} gönderi kargoya teslim edildi.`);
+                }
+            });
+        });
+    }
+
+    exportCsv(): void {
+        const headers = ['Gönderi No', 'Sipariş No', 'Tarih', 'Müşteri', 'Şehir', 'Kargo', 'Takip No', 'Desi', 'Maliyet (₺)', 'Kapıda Ödeme (₺)', 'Durum'];
+        const rows = this.filtered().map(s => [
+            s.shipmentNo, s.orderNo, s.shipDate, s.customerName, s.city, s.carrier, s.trackingNo,
+            s.desi, s.shippingCost, s.codAmount, this.statusLabel(s.status)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kargo-sevkiyat-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Kargo ve sevkiyat listesi dışa aktarıldı.');
     }
 
     advance(s: CargoShipment, status: ShipmentStatus): void {

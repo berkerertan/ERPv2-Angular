@@ -40,6 +40,7 @@ import { FleetService } from './fleet.service';
 import { AssetQrLabelsComponent } from '../../features/asset-qr-labels/asset-qr-labels.component';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 import { B2bPortalComponent } from '../../features/b2b-portal/b2b-portal.component';
+import { LoanLeasingComponent } from '../../features/loan-leasing/loan-leasing.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
     let httpMock: HttpTestingController;
@@ -803,5 +804,42 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
 
         comp.reorder(comp.orderHistory()[0]);
         expect(comp.totalUnits()).toBe(item.minQty * 2);
+    });
+
+    it('SalesCommissionService.recordCollection increments collectedSales up to billedSales', async () => {
+        const service = TestBed.inject(SalesCommissionService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/sales-commission')).error(new ProgressEvent('error'));
+        const reps = await listPromise;
+        const rep = reps.find(r => r.collectedSales < r.billedSales)!;
+
+        const colPromise = firstValueFrom(service.recordCollection(rep.id, 9999999));
+        httpMock.expectOne(r => r.url.includes('/collect') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const updated = await colPromise;
+        expect(updated?.collectedSales).toBe(rep.billedSales);
+        expect(computeCommission(updated!).pendingCollectionCommission).toBe(0);
+    });
+
+    it('CashSimulatorComponent crisis preset drops endingCash and computes positive breakEvenSales', () => {
+        const sim = TestBed.runInInjectionContext(() => new CashSimulatorComponent());
+        const baseEnding = sim.endingCash();
+        sim.applyPreset('crisis');
+        expect(sim.endingCash()).toBeLessThan(baseEnding);
+        expect(sim.breakEvenSales()).toBeGreaterThan(0);
+        sim.applyPreset('fastCash');
+        expect(sim.collectionDays()).toBe(10);
+    });
+
+    it('LoanLeasingComponent builds complete amortization schedule reaching zero principal', () => {
+        const comp = TestBed.runInInjectionContext(() => new LoanLeasingComponent());
+        const monthly = calculateAnnuityPayment(120000, 2, 12);
+        const schedule = comp.buildAmortizationSchedule({
+            id: 'l-test', code: 'KRD-99', bankName: 'Test Bank', title: 'Test', kind: 'CommercialLoan',
+            principalAmount: 120000, monthlyInterestRatePct: 2, totalInstallments: 12, paidInstallments: 3,
+            monthlyInstallment: monthly, nextDueDate: '2027-01-15'
+        });
+        expect(schedule.length).toBe(12);
+        expect(schedule.filter(r => r.paid).length).toBe(3);
+        expect(schedule[11].remainingPrincipal).toBeLessThan(10);
     });
 });

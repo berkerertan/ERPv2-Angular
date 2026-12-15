@@ -10,6 +10,15 @@ import {
 } from '../../core/services/loan-leasing.service';
 import { ToastService } from '../../core/services/toast.service';
 
+interface AmortizationRow {
+    installmentNo: number;
+    paid: boolean;
+    payment: number;
+    principalPart: number;
+    interestPart: number;
+    remainingPrincipal: number;
+}
+
 @Component({
     selector: 'app-loan-leasing',
     standalone: true,
@@ -19,12 +28,18 @@ import { ToastService } from '../../core/services/toast.service';
       <div class="erp-head">
         <div>
           <h1 class="erp-title">Banka Kredi &amp; Leasing Takibi<span class="curly">{{ '{' }}{{ loans().length }}{{ '}' }}</span></h1>
-          <p class="erp-sub">Ticari kredi taksit planları, finansal kiralama (leasing) ödemeleri, faiz yükü ve aylık taksit takvimi</p>
+          <p class="erp-sub">Ticari kredi taksit planları, finansal kiralama (leasing) ödemeleri, faiz yükü ve amortisman tablosu</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Kredi / Leasing</span>
-        </button>
+        <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Kredi / Leasing</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -51,6 +66,17 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </div>
 
+      <!-- Filter Strip -->
+      <div class="filter-strip">
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="kindFilter() === 'ALL'" (click)="kindFilter.set('ALL')">Tümü ({{ loans().length }})</button>
+          <button type="button" class="tab-pill" [class.active]="kindFilter() === 'CommercialLoan'" (click)="kindFilter.set('CommercialLoan')">Ticari Kredi</button>
+          <button type="button" class="tab-pill" [class.active]="kindFilter() === 'Leasing'" (click)="kindFilter.set('Leasing')">Leasing</button>
+          <button type="button" class="tab-pill" [class.active]="kindFilter() === 'CreditLine'" (click)="kindFilter.set('CreditLine')">Rotatif</button>
+        </div>
+        <input type="text" class="form-input search-input" placeholder="Kod, banka veya kredi adı ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </div>
+
       <!-- Table -->
       <div class="table-card">
         <div class="table-responsive">
@@ -68,7 +94,7 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              @for (item of rows(); track item.loan.id) {
+              @for (item of filteredRows(); track item.loan.id) {
               <tr>
                 <td>
                   <div class="doc-no">{{ item.loan.code }} · {{ item.loan.bankName }}</div>
@@ -88,20 +114,66 @@ import { ToastService } from '../../core/services/toast.service';
                 <td class="strong-txt">₺{{ item.m.remainingTotalPayable.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) }}</td>
                 <td class="muted-txt">{{ item.m.remainingInstallments > 0 ? item.loan.nextDueDate : 'Kapandı' }}</td>
                 <td style="text-align:right">
-                  @if (item.m.remainingInstallments > 0) {
-                    <button type="button" class="btn btn-primary btn-sm" (click)="payInstallment(item.loan)">
-                      Taksit Öde
-                    </button>
-                  } @else {
-                    <span class="badge badge-success">Tamamlandı</span>
-                  }
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="scheduleTarget.set(item.loan)">Plan</button>
+                    @if (item.m.remainingInstallments > 0) {
+                      <button type="button" class="btn btn-primary btn-sm" (click)="payInstallment(item.loan)">
+                        Taksit Öde
+                      </button>
+                    } @else {
+                      <span class="badge badge-success">Tamamlandı</span>
+                    }
+                  </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="8" class="muted-txt" style="text-align:center; padding:24px;">Filtreye uyan kredi/leasing planı bulunamadı.</td></tr>
               }
             </tbody>
           </table>
         </div>
       </div>
+
+      <!-- Amortization Schedule Modal -->
+      @if (scheduleTarget(); as st) {
+      <div class="overlay" (click)="scheduleTarget.set(null)"></div>
+      <div class="modal erp-modal" style="width:740px">
+        <div class="modal-head">
+          <h3>Amortisman &amp; Ödeme Planı — {{ st.code }} ({{ st.bankName }})</h3>
+          <button type="button" class="act-btn" (click)="scheduleTarget.set(null)"><span class="material-icons-outlined">close</span></button>
+        </div>
+        <p class="muted-txt" style="margin-bottom:12px">{{ st.title }} · Anapara ₺{{ st.principalAmount.toLocaleString('tr-TR') }} · Aylık %{{ st.monthlyInterestRatePct }} · {{ st.totalInstallments }} Ay</p>
+        <div class="sched-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Taksit</th>
+                <th>Taksit Tutarı</th>
+                <th>Anapara</th>
+                <th>Faiz</th>
+                <th>Kalan Anapara</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of buildAmortizationSchedule(st); track row.installmentNo) {
+              <tr>
+                <td class="strong-txt">#{{ row.installmentNo }}</td>
+                <td class="strong-txt">₺{{ row.payment.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                <td>₺{{ row.principalPart.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                <td class="muted-txt">₺{{ row.interestPart.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                <td>₺{{ row.remainingPrincipal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                <td><span class="badge" [ngClass]="row.paid ? 'badge-success' : 'badge-warning'">{{ row.paid ? 'Ödendi' : 'Bekliyor' }}</span></td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="scheduleTarget.set(null)">Kapat</button>
+        </div>
+      </div>
+      }
 
       <!-- New Loan Modal -->
       @if (showModal()) {
@@ -146,11 +218,17 @@ import { ToastService } from '../../core/services/toast.service';
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+      .erp-actions { display: flex; gap: 10px; flex-wrap: wrap; }
       .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
       .kpi-box { background: var(--bg-card); border: 1px solid var(--border-color); border-top: 3px solid var(--accent); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .filter-strip { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; }
+      .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+      .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
+      .search-input { width: 250px; max-width: 100%; border-radius: 999px; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .doc-no { font-weight: 700; color: var(--primary-400); font-size: 0.76rem; }
@@ -159,8 +237,10 @@ import { ToastService } from '../../core/services/toast.service';
       .pill-chip { padding: 3px 10px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); font-size: 0.76rem; color: var(--text-primary); }
       .prog-track { height: 6px; border-radius: 999px; background: var(--bg-elevated); margin-top: 5px; width: 120px; overflow: hidden; }
       .prog-fill { height: 100%; border-radius: 999px; background: var(--cat-lime); }
+      .row-actions { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; }
       .act-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; }
       .erp-modal { width: 620px; max-width: 94vw; border-radius: 26px; padding: 24px; }
+      .sched-scroll { max-height: 380px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 16px; }
       .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
       .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
       .preview-strip { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid rgba(var(--primary-rgb), 0.3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.82rem; color: var(--text-secondary); }
@@ -173,7 +253,10 @@ export class LoanLeasingComponent implements OnInit {
     private toast = inject(ToastService);
 
     loans = signal<LoanFacility[]>([]);
+    kindFilter = signal<'ALL' | FacilityKind>('ALL');
+    search = signal('');
     showModal = signal(false);
+    scheduleTarget = signal<LoanFacility | null>(null);
 
     draft = {
         bankName: 'Garanti BBVA',
@@ -188,6 +271,14 @@ export class LoanLeasingComponent implements OnInit {
     };
 
     readonly rows = computed(() => this.loans().map(loan => ({ loan, m: loanSummaryMetrics(loan) })));
+    readonly filteredRows = computed(() => {
+        const kf = this.kindFilter();
+        const q = this.search().trim().toLowerCase();
+        return this.rows().filter(x =>
+            (kf === 'ALL' || x.loan.kind === kf) &&
+            (!q || x.loan.code.toLowerCase().includes(q) || x.loan.bankName.toLowerCase().includes(q) || x.loan.title.toLowerCase().includes(q))
+        );
+    });
     readonly totalRemainingPayable = computed(() => this.rows().reduce((s, x) => s + x.m.remainingTotalPayable, 0));
     readonly monthlyBurden = computed(() => this.rows().filter(x => x.m.remainingInstallments > 0).reduce((s, x) => s + x.loan.monthlyInstallment, 0));
     readonly totalInterest = computed(() => this.rows().reduce((s, x) => s + x.m.totalInterestCost, 0));
@@ -195,6 +286,26 @@ export class LoanLeasingComponent implements OnInit {
 
     ngOnInit(): void {
         this.srv.getAll().subscribe(list => this.loans.set(list));
+    }
+
+    buildAmortizationSchedule(loan: LoanFacility): AmortizationRow[] {
+        const rate = loan.monthlyInterestRatePct / 100;
+        let balance = loan.principalAmount;
+        const rows: AmortizationRow[] = [];
+        for (let i = 1; i <= loan.totalInstallments; i++) {
+            const interestPart = Number((balance * rate).toFixed(2));
+            const principalPart = Number(Math.min(balance, Math.max(0, loan.monthlyInstallment - interestPart)).toFixed(2));
+            balance = Number(Math.max(0, balance - principalPart).toFixed(2));
+            rows.push({
+                installmentNo: i,
+                paid: i <= loan.paidInstallments,
+                payment: loan.monthlyInstallment,
+                principalPart,
+                interestPart,
+                remainingPrincipal: balance
+            });
+        }
+        return rows;
     }
 
     draftMonthlyPayment(): number {
@@ -221,8 +332,27 @@ export class LoanLeasingComponent implements OnInit {
         }).subscribe(created => {
             this.loans.update(list => [created, ...list]);
             this.showModal.set(false);
+            this.draft.title = '';
             this.toast.success('Kredi Kaydedildi', `${created.code} · Aylık ₺${created.monthlyInstallment.toLocaleString('tr-TR')}`);
         });
+    }
+
+    exportCsv(): void {
+        const headers = ['Kod', 'Banka', 'Başlık', 'Tür', 'Anapara (₺)', 'Aylık Faiz (%)', 'Ödenen', 'Toplam Taksit', 'Aylık Taksit (₺)', 'Kalan Ödeme (₺)', 'Sonraki Vade'];
+        const rows = this.filteredRows().map(x => [
+            x.loan.code, x.loan.bankName, x.loan.title, this.kindLabel(x.loan.kind),
+            x.loan.principalAmount, x.loan.monthlyInterestRatePct, x.loan.paidInstallments, x.loan.totalInstallments,
+            x.loan.monthlyInstallment, x.m.remainingTotalPayable, x.loan.nextDueDate
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kredi-leasing-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Kredi ve leasing ödeme tablosu dışa aktarıldı.');
     }
 
     kindLabel(k: FacilityKind): string {

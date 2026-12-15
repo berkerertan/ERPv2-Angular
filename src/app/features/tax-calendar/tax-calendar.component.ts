@@ -21,6 +21,10 @@ import { ToastService } from '../../core/services/toast.service';
           <p class="erp-sub">KDV-1, Muhtasar &amp; SGK, Geçici Vergi ve Damga Vergisi son gün takibi · mali müşavir iş akışı</p>
         </div>
         <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
           <button type="button" class="btn btn-secondary" (click)="copyAdvisorChecklist()">
             <span class="material-icons-outlined">content_copy</span>
             <span>Mali Müşavir Özeti Kopyala</span>
@@ -56,6 +60,22 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </div>
 
+      <!-- Filter Strip -->
+      <div class="filter-strip">
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="authorityFilter() === 'ALL'" (click)="authorityFilter.set('ALL')">Tüm Kurumlar</button>
+          <button type="button" class="tab-pill" [class.active]="authorityFilter() === 'GİB'" (click)="authorityFilter.set('GİB')">GİB</button>
+          <button type="button" class="tab-pill" [class.active]="authorityFilter() === 'SGK'" (click)="authorityFilter.set('SGK')">SGK</button>
+          <button type="button" class="tab-pill" [class.active]="authorityFilter() === 'Belediye'" (click)="authorityFilter.set('Belediye')">Belediye</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="tab-pill" [class.active]="openOnly()" (click)="openOnly.set(!openOnly())">
+            {{ openOnly() ? '✓ Sadece Açık' : 'Sadece Açık' }}
+          </button>
+          <input type="text" class="form-input search-input" placeholder="Kod, beyanname veya sorumlu ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+      </div>
+
       <!-- Table -->
       <div class="table-card">
         <div class="table-responsive">
@@ -72,7 +92,7 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              @for (item of sorted(); track item.entry.id) {
+              @for (item of filtered(); track item.entry.id) {
               <tr>
                 <td>
                   <div class="doc-no">{{ item.entry.code }}</div>
@@ -156,6 +176,12 @@ import { ToastService } from '../../core/services/toast.service';
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.44rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .filter-strip { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; }
+      .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; background: var(--bg-card); border: 1px solid var(--border-color); }
+      .tab-pills .tab-pill { border: none; background: transparent; }
+      .tab-pill.active { background: var(--cat-lime); color: #0b0f17; font-weight: 600; border-color: var(--cat-lime); }
+      .search-input { width: 250px; max-width: 100%; border-radius: 999px; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .doc-no { font-weight: 700; color: var(--primary-400); font-size: 0.78rem; }
@@ -175,6 +201,9 @@ export class TaxCalendarComponent implements OnInit {
     private toast = inject(ToastService);
 
     entries = signal<TaxCalendarEntry[]>([]);
+    authorityFilter = signal<'ALL' | TaxCalendarEntry['authority']>('ALL');
+    openOnly = signal(false);
+    search = signal('');
     showModal = signal(false);
 
     draft = {
@@ -192,6 +221,16 @@ export class TaxCalendarComponent implements OnInit {
             .map(entry => ({ entry, days: daysUntilDue(entry.dueDate) }))
             .sort((a, b) => a.days - b.days)
     );
+    readonly filtered = computed(() => {
+        const auth = this.authorityFilter();
+        const open = this.openOnly();
+        const q = this.search().trim().toLowerCase();
+        return this.sorted().filter(x =>
+            (auth === 'ALL' || x.entry.authority === auth) &&
+            (!open || x.entry.status !== 'Paid') &&
+            (!q || x.entry.code.toLowerCase().includes(q) || x.entry.title.toLowerCase().includes(q) || x.entry.responsible.toLowerCase().includes(q))
+        );
+    });
     readonly urgentCount = computed(() => this.sorted().filter(x => x.entry.status !== 'Paid' && x.days <= 7).length);
     readonly openLiability = computed(() => this.entries().filter(e => e.status !== 'Paid').reduce((s, e) => s + e.estimatedAmount, 0));
     readonly inProgressCount = computed(() => this.entries().filter(e => e.status === 'SentToAdvisor' || e.status === 'Filed').length);
@@ -223,6 +262,23 @@ export class TaxCalendarComponent implements OnInit {
             this.showModal.set(false);
             this.toast.success('Takvime Eklendi', `${created.code} — ${created.title}`);
         });
+    }
+
+    exportCsv(): void {
+        const headers = ['Kod', 'Beyanname', 'Kurum', 'Son Tarih', 'Kalan Gün', 'Tahmini Tutar (₺)', 'Sorumlu', 'Durum'];
+        const rows = this.filtered().map(x => [
+            x.entry.code, x.entry.title, x.entry.authority, x.entry.dueDate, x.days,
+            x.entry.estimatedAmount, x.entry.responsible, this.statusLabel(x.entry.status)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `vergi-sgk-takvimi-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Vergi ve SGK beyanname takvimi dışa aktarıldı.');
     }
 
     copyAdvisorChecklist(): void {

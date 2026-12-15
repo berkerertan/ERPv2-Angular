@@ -21,6 +21,12 @@ import { ToastService } from '../../core/services/toast.service';
           <p class="erp-sub">Günlük satış hızı, tedarik süresi (lead time) ve min/max emniyet stoğuna göre akıllı satın alma önerileri</p>
         </div>
         <div class="erp-actions">
+          @if (criticalCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkOrderAllCritical()">
+            <span class="material-icons-outlined">shopping_cart_checkout</span>
+            <span>Kritikleri Toplu Sipariş Et ({{ criticalCount() }})</span>
+          </button>
+          }
           <button type="button" class="btn btn-secondary" (click)="exportCriticalCsv()">
             <span class="material-icons-outlined">download</span>
             <span>Kritik Sipariş CSV</span>
@@ -65,7 +71,15 @@ import { ToastService } from '../../core/services/toast.service';
           <button type="button" class="tab-pill" [class.active]="filter() === 'Ordered'" (click)="filter.set('Ordered')">Yolda</button>
           <button type="button" class="tab-pill" [class.active]="filter() === 'Healthy'" (click)="filter.set('Healthy')">Yeterli</button>
         </div>
-        <input class="form-input search-input" type="text" placeholder="SKU, ürün veya tedarikçi ara..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select class="form-input" style="width:auto; min-width:180px; border-radius:999px;" [ngModel]="supplierFilter()" (ngModelChange)="supplierFilter.set($event)">
+            <option value="">Tüm Tedarikçiler</option>
+            @for (sup of suppliers(); track sup) {
+              <option [value]="sup">{{ sup }}</option>
+            }
+          </select>
+          <input class="form-input search-input" type="text" placeholder="SKU, ürün veya tedarikçi ara..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </div>
       </div>
 
       <!-- Table -->
@@ -206,6 +220,7 @@ export class ReorderMrpComponent implements OnInit {
 
     rows = signal<ReorderRuleItem[]>([]);
     filter = signal<'ALL' | ReorderUrgency>('ALL');
+    supplierFilter = signal('');
     query = signal('');
     showModal = signal(false);
 
@@ -223,12 +238,15 @@ export class ReorderMrpComponent implements OnInit {
         unit: 'Adet'
     };
 
+    readonly suppliers = computed(() => Array.from(new Set(this.rows().map(r => r.supplierName))).sort());
     readonly evaluated = computed(() => this.rows().map(row => ({ row, calc: evaluateReorder(row) })));
     readonly filtered = computed(() => {
         const f = this.filter();
+        const sup = this.supplierFilter();
         const q = this.query().toLowerCase().trim();
         return this.evaluated().filter(e =>
             (f === 'ALL' || e.calc.urgency === f) &&
+            (!sup || e.row.supplierName === sup) &&
             (!q || e.row.sku.toLowerCase().includes(q) || e.row.productName.toLowerCase().includes(q) || e.row.supplierName.toLowerCase().includes(q))
         );
     });
@@ -241,6 +259,25 @@ export class ReorderMrpComponent implements OnInit {
 
     ngOnInit(): void {
         this.srv.getAll().subscribe(list => this.rows.set(list));
+    }
+
+    bulkOrderAllCritical(): void {
+        const targets = this.evaluated().filter(e => e.calc.urgency === 'Critical' && e.calc.suggestedOrderQty > 0);
+        if (!targets.length) return;
+        let done = 0;
+        let totalBudget = 0;
+        targets.forEach(item => {
+            totalBudget += item.calc.estimatedOrderCost;
+            this.srv.placePurchaseOrder(item.row.id, item.calc.suggestedOrderQty).subscribe(updated => {
+                if (updated) {
+                    this.rows.update(list => list.map(x => x.id === item.row.id ? updated : x));
+                }
+                done++;
+                if (done === targets.length) {
+                    this.toast.success('Toplu MRP Siparişi Açıldı', `${targets.length} kritik SKU için toplam ₺${totalBudget.toLocaleString('tr-TR')} satın alma oluşturuldu.`);
+                }
+            });
+        });
     }
 
     orderNow(row: ReorderRuleItem, qty: number): void {

@@ -152,4 +152,16 @@ export class SalesCommissionService {
             })
         );
     }
+
+    recordCollection(id: string, amount: number): Observable<SalesRepQuota | null> {
+        return this.http.patch<SalesRepQuota>(`${this.apiUrl}/${id}/collect`, { amount }).pipe(
+            catchError(() => {
+                const next = this.readLocal().map(r => r.id === id
+                    ? { ...r, collectedSales: Math.min(r.billedSales, Math.max(0, r.collectedSales + amount)) }
+                    : r);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+                return of(next.find(r => r.id === id) ?? null);
+            })
+        );
+    }
 }

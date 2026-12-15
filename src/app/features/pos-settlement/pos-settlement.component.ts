@@ -21,6 +21,12 @@ import { ToastService } from '../../core/services/toast.service';
           <p class="erp-sub">Kredi kartı blokaj günleri, taksit komisyon kesintileri ve bugün hesaba geçecek net POS tutarları</p>
         </div>
         <div class="erp-actions">
+          @if (dueTodayCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkSettleDueToday()">
+            <span class="material-icons-outlined">done_all</span>
+            <span>Bugün Valörlüleri İşle ({{ dueTodayCount() }})</span>
+          </button>
+          }
           <button type="button" class="btn btn-secondary" (click)="exportCsv()">
             <span class="material-icons-outlined">download</span>
             <span>CSV Dışa Aktar</span>
@@ -64,13 +70,28 @@ import { ToastService } from '../../core/services/toast.service';
           <button type="button" class="tab-pill" [class.active]="statusFilter() === 'Blocked'" (click)="statusFilter.set('Blocked')">Blokajda</button>
           <button type="button" class="tab-pill" [class.active]="statusFilter() === 'Settled'" (click)="statusFilter.set('Settled')">Hesaba Geçti</button>
         </div>
-        <select class="form-input bank-select" [ngModel]="bankFilter()" (ngModelChange)="bankFilter.set($event)">
-          <option value="">Tüm Bankalar</option>
-          @for (bank of banks(); track bank) {
-            <option [value]="bank">{{ bank }}</option>
-          }
-        </select>
+        <div class="filter-right">
+          <input type="text" class="form-input search-input" placeholder="Parti, terminal veya not ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <select class="form-input bank-select" [ngModel]="bankFilter()" (ngModelChange)="bankFilter.set($event)">
+            <option value="">Tüm Bankalar</option>
+            @for (bank of banks(); track bank) {
+              <option [value]="bank">{{ bank }}</option>
+            }
+          </select>
+        </div>
       </div>
+
+      <!-- Bank Commission Breakdown -->
+      @if (bankSummary().length > 0) {
+      <div class="bank-strip">
+        @for (bs of bankSummary(); track bs.bank) {
+        <div class="bank-chip">
+          <span class="strong-txt">{{ bs.bank }}</span>
+          <span class="muted-txt">Net: ₺{{ bs.net.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) }} · Ort. Komisyon: %{{ bs.avgRate }}</span>
+        </div>
+        }
+      </div>
+      }
 
       <!-- Table -->
       <div class="table-card">
@@ -191,6 +212,10 @@ import { ToastService } from '../../core/services/toast.service';
       .kpi-num { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
       .filter-strip { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+      .filter-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .search-input { width: 220px; border-radius: 999px; }
+      .bank-strip { display: flex; gap: 10px; flex-wrap: wrap; }
+      .bank-chip { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-color); }
       .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; }
       .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
       .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
@@ -218,6 +243,7 @@ export class PosSettlementComponent implements OnInit {
     batches = signal<PosSettlementBatch[]>([]);
     statusFilter = signal<'ALL' | PosSettlementStatus>('ALL');
     bankFilter = signal('');
+    search = signal('');
     showModal = signal(false);
 
     draft = {
@@ -232,12 +258,29 @@ export class PosSettlementComponent implements OnInit {
     };
 
     readonly banks = computed(() => Array.from(new Set(this.batches().map(b => b.bankName))).sort());
+    readonly bankSummary = computed(() => {
+        const map = new Map<string, { gross: number; comm: number; net: number }>();
+        for (const b of this.batches()) {
+            const cur = map.get(b.bankName) ?? { gross: 0, comm: 0, net: 0 };
+            cur.gross += b.grossAmount;
+            cur.comm += b.commissionAmount;
+            cur.net += b.netAmount;
+            map.set(b.bankName, cur);
+        }
+        return Array.from(map.entries()).map(([bank, v]) => ({
+            bank,
+            net: v.net,
+            avgRate: v.gross > 0 ? ((v.comm / v.gross) * 100).toFixed(2) : '0.00'
+        }));
+    });
     readonly filtered = computed(() => {
         const st = this.statusFilter();
         const bank = this.bankFilter();
+        const q = this.search().trim().toLowerCase();
         return this.batches().filter(b =>
             (st === 'ALL' || b.status === st) &&
-            (!bank || b.bankName === bank)
+            (!bank || b.bankName === bank) &&
+            (!q || b.batchNo.toLowerCase().includes(q) || b.bankName.toLowerCase().includes(q) || b.terminalNo.toLowerCase().includes(q) || (b.notes || '').toLowerCase().includes(q))
         );
     });
     readonly dueTodayCount = computed(() => this.batches().filter(b => b.status === 'DueToday').length);
@@ -272,6 +315,25 @@ export class PosSettlementComponent implements OnInit {
             this.batches.update(list => [created, ...list]);
             this.showModal.set(false);
             this.toast.success('POS Gün Sonu Eklendi', `${created.batchNo} · Net ₺${created.netAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}`);
+        });
+    }
+
+    bulkSettleDueToday(): void {
+        const targets = this.batches().filter(b => b.status === 'DueToday');
+        if (!targets.length) return;
+        let done = 0;
+        let netSum = 0;
+        targets.forEach(row => {
+            netSum += row.netAmount;
+            this.srv.markSettled(row.id).subscribe(updated => {
+                if (updated) {
+                    this.batches.update(list => list.map(x => x.id === row.id ? updated : x));
+                }
+                done++;
+                if (done === targets.length) {
+                    this.toast.success('Valör Toplu Mutabık', `${targets.length} parti (₺${netSum.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}) hesaba işlendi.`);
+                }
+            });
         });
     }
 
