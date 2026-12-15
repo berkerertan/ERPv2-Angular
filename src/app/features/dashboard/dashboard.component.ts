@@ -10,6 +10,9 @@ import { ApprovalsRbacService } from '../../core/services/approvals-rbac.service
 import { CrmService } from '../../core/services/crm.service';
 import { ExpenseService } from '../../core/services/expense.service';
 import { ContractService } from '../../core/services/contract.service';
+import { ReorderMrpService, evaluateReorder } from '../../core/services/reorder-mrp.service';
+import { PosSettlementService } from '../../core/services/pos-settlement.service';
+import { TaxCalendarService, daysUntilDue } from '../../core/services/tax-calendar.service';
 import { SalesOrder, OrderStatus } from '../../core/models/sales-order.model';
 import { catchError, forkJoin, of } from 'rxjs';
 
@@ -65,6 +68,9 @@ export class DashboardComponent implements OnInit {
     private crmService = inject(CrmService);
     private expenseService = inject(ExpenseService);
     private contractService = inject(ContractService);
+    private reorderMrpService = inject(ReorderMrpService);
+    private posSettlementService = inject(PosSettlementService);
+    private taxCalendarService = inject(TaxCalendarService);
 
     pulseItems = signal<PulseItem[]>([]);
 
@@ -193,16 +199,25 @@ export class DashboardComponent implements OnInit {
             approvals: this.approvalService.getApprovals().pipe(catchError(() => of([]))),
             deals: this.crmService.getAll().pipe(catchError(() => of([]))),
             expenses: this.expenseService.getAll().pipe(catchError(() => of([]))),
-            contracts: this.contractService.getAll().pipe(catchError(() => of([])))
-        }).subscribe(({ waybills, lots, approvals, deals, expenses, contracts }) => {
+            contracts: this.contractService.getAll().pipe(catchError(() => of([]))),
+            mrp: this.reorderMrpService.getAll().pipe(catchError(() => of([]))),
+            posBatches: this.posSettlementService.getAll().pipe(catchError(() => of([]))),
+            taxEntries: this.taxCalendarService.getAll().pipe(catchError(() => of([])))
+        }).subscribe(({ waybills, lots, approvals, deals, expenses, contracts, mrp, posBatches, taxEntries }) => {
             const uninv = waybills.filter(w => w.direction !== 'Transfer' && w.status !== 'Invoiced' && w.status !== 'Cancelled').length;
             const sktAlert = lots.filter(l => l.status === 'Expired' || l.status === 'ExpiringSoon').length;
             const pendingApr = approvals.filter(a => a.status === 'Pending').length;
             const crmForecast = Math.round(deals.reduce((s, d) => s + (d.value * d.probability / 100), 0));
             const pendingExp = expenses.filter(e => e.status === 'Pending' || e.status === 'Approved').reduce((s, e) => s + e.amountGross, 0);
             const expContracts = contracts.filter(c => c.status === 'ExpiringSoon' || c.status === 'Expired').length;
+            const criticalMrp = mrp.filter(r => evaluateReorder(r).urgency === 'Critical').length;
+            const posDueToday = posBatches.filter(b => b.status === 'DueToday').reduce((s, b) => s + b.netAmount, 0);
+            const urgentTax = taxEntries.filter(t => t.status !== 'Paid' && daysUntilDue(t.dueDate) <= 7).length;
 
             this.pulseItems.set([
+                { id: 'mrp', label: 'Acil Stok (MRP)', value: `${criticalMrp} SKU`, icon: 'inventory', color: 'var(--cat-red)', route: '/hub/operations', tab: 'reorder-mrp' },
+                { id: 'tax', label: 'Vergi & SGK (7 Gün)', value: `${urgentTax} bildirim`, icon: 'event_available', color: 'var(--cat-orange)', route: '/hub/finance-ops', tab: 'tax-calendar' },
+                { id: 'posv', label: 'Bugün POS Valör', value: this.formatCurrency(posDueToday), icon: 'credit_score', color: 'var(--cat-lime)', route: '/hub/finance-ops', tab: 'pos-settlement' },
                 { id: 'wb', label: 'Faturasız İrsaliye', value: `${uninv} belge`, icon: 'local_shipping', color: 'var(--cat-blue)', route: '/hub/operations', tab: 'waybills' },
                 { id: 'lot', label: 'SKT Uyarı Partisi', value: `${sktAlert} lot`, icon: 'qr_code_2', color: 'var(--cat-red)', route: '/hub/operations', tab: 'lot-tracking' },
                 { id: 'apr', label: 'Bekleyen Onay', value: `${pendingApr} talep`, icon: 'rule', color: 'var(--cat-orange)', route: '/hub/enterprise', tab: 'approvals' },
@@ -333,8 +348,10 @@ export class DashboardComponent implements OnInit {
         forkJoin({
             orders: this.salesOrderService.getAll().pipe(catchError(() => of<SalesOrder[]>([]))),
             caris: this.cariService.getAll().pipe(catchError(() => of([]))),
-            dueList: this.reportService.getDueList(30).pipe(catchError(() => of<DueListItemDto[]>([])))
-        }).subscribe(({ orders, caris, dueList }) => {
+            dueList: this.reportService.getDueList(30).pipe(catchError(() => of<DueListItemDto[]>([]))),
+            taxEntries: this.taxCalendarService.getAll().pipe(catchError(() => of([]))),
+            posBatches: this.posSettlementService.getAll().pipe(catchError(() => of([])))
+        }).subscribe(({ orders, caris, dueList, taxEntries, posBatches }) => {
             const cariMap: Record<string, string> = {};
             caris.forEach(c => cariMap[c.id] = c.name);
 
@@ -350,8 +367,40 @@ export class DashboardComponent implements OnInit {
                 date: o.orderDateUtc ? o.orderDateUtc.split('T')[0] : '—'
             })));
 
-            // Build calendar events from dueList + orders
+            // Build calendar events from dueList + tax deadlines + POS value dates + orders
             const days = this.buildBaseCalendar();
+            const now = new Date();
+            const curYear = now.getFullYear();
+            const curMonth = now.getMonth();
+
+            taxEntries.filter(t => t.status !== 'Paid').forEach(tax => {
+                const dt = new Date(tax.dueDate);
+                if (isNaN(dt.getTime()) || dt.getFullYear() !== curYear || dt.getMonth() !== curMonth) return;
+                const slot = days[dt.getDate() - 1];
+                if (!slot) return;
+                slot.ringColor = 'var(--cat-orange)';
+                slot.events.push({
+                    title: `${tax.code} · ${tax.authority}`,
+                    amount: tax.estimatedAmount > 0 ? this.formatCurrency(tax.estimatedAmount) : 'Beyanname',
+                    tag: '#Vergi',
+                    color: 'var(--cat-orange)'
+                });
+            });
+
+            posBatches.filter(b => b.status !== 'Settled').forEach(pos => {
+                const dt = new Date(pos.valueDate);
+                if (isNaN(dt.getTime()) || dt.getFullYear() !== curYear || dt.getMonth() !== curMonth) return;
+                const slot = days[dt.getDate() - 1];
+                if (!slot) return;
+                if (!slot.ringColor) slot.ringColor = 'var(--cat-lime)';
+                slot.events.push({
+                    title: `POS Valör · ${pos.bankName}`,
+                    amount: this.formatCurrency(pos.netAmount),
+                    tag: '#POS',
+                    color: 'var(--cat-lime)'
+                });
+            });
+
             dueList.forEach(item => {
                 const dt = new Date(item.dueDate);
                 if (isNaN(dt.getTime())) return;

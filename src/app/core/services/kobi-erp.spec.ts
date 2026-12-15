@@ -15,6 +15,10 @@ import { PosSettlementService, calculatePosNet } from './pos-settlement.service'
 import { ReorderMrpService, evaluateReorder } from './reorder-mrp.service';
 import { SalesCommissionService, computeCommission } from './sales-commission.service';
 import { TaxCalendarService, daysUntilDue } from './tax-calendar.service';
+import { LoanLeasingService, calculateAnnuityPayment } from './loan-leasing.service';
+import { ShipmentCargoService } from './shipment-cargo.service';
+import { RfqMatrixService, scoreRfqOffers } from './rfq-matrix.service';
+import { calculateUnitMargin, suggestPriceForTargetMargin } from './margin-pricing.util';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -316,5 +320,95 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         httpMock.expectOne(r => r.url.includes('/tax-calendar/') && r.method === 'PATCH').error(new ProgressEvent('error'));
         const paid = await advPromise;
         expect(paid?.status).toBe('Paid');
+    });
+
+    it('LoanLeasingService calculates annuity payment accurately and increments paid installments', async () => {
+        expect(calculateAnnuityPayment(120000, 0, 12)).toBe(10000);
+        const monthly = calculateAnnuityPayment(1000000, 3, 12);
+        expect(monthly).toBeGreaterThan(100000);
+
+        const service = TestBed.inject(LoanLeasingService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/loan-leasing')).error(new ProgressEvent('error'));
+        const loans = await listPromise;
+        const before = loans[0].paidInstallments;
+
+        const payPromise = firstValueFrom(service.payNextInstallment(loans[0].id));
+        httpMock.expectOne(r => r.url.includes('/pay-installment') && r.method === 'POST').error(new ProgressEvent('error'));
+        const updated = await payPromise;
+        expect(updated?.paidInstallments).toBe(before + 1);
+    });
+
+    it('ShipmentCargoService creates shipment and advances delivery status', async () => {
+        const service = TestBed.inject(ShipmentCargoService);
+        const createPromise = firstValueFrom(service.create({
+            orderNo: 'SIP-999',
+            customerName: 'Test Bayi',
+            city: 'Bursa',
+            carrier: 'Yurtiçi Kargo',
+            trackingNo: 'YK123456',
+            desi: 8,
+            shippingCost: 190,
+            codAmount: 2500,
+            shipDate: '2026-12-15'
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/shipments') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+        expect(created.status).toBe('Preparing');
+
+        const advPromise = firstValueFrom(service.advanceStatus(created.id, 'Delivered'));
+        httpMock.expectOne(r => r.url.includes('/shipments/') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const delivered = await advPromise;
+        expect(delivered?.status).toBe('Delivered');
+    });
+
+    it('RfqMatrixService ranks offers by price/term/lead-time score and awards winning supplier', async () => {
+        const ranked = scoreRfqOffers({
+            id: 't1',
+            tenderNo: 'IHL-1',
+            title: 'Test İhale',
+            itemName: 'Ürün A',
+            quantity: 10,
+            unit: 'Adet',
+            status: 'Open',
+            offers: [
+                { id: 'o1', supplierName: 'Pahalı', unitPrice: 200, paymentTermDays: 0, leadTimeDays: 10, shippingFee: 500, warrantyMonths: 12 },
+                { id: 'o2', supplierName: 'En İyi', unitPrice: 150, paymentTermDays: 60, leadTimeDays: 2, shippingFee: 0, warrantyMonths: 24 }
+            ]
+        });
+        expect(ranked[0].offer.id).toBe('o2');
+        expect(ranked[0].isBest).toBe(true);
+        expect(ranked[0].score).toBe(100);
+
+        const service = TestBed.inject(RfqMatrixService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/rfq-matrix')).error(new ProgressEvent('error'));
+        const tenders = await listPromise;
+
+        const awardPromise = firstValueFrom(service.awardOffer(tenders[0].id, tenders[0].offers[0].id));
+        httpMock.expectOne(r => r.url.includes('/award') && r.method === 'POST').error(new ProgressEvent('error'));
+        const awarded = await awardPromise;
+        expect(awarded?.status).toBe('Awarded');
+    });
+
+    it('MarginPricing utility computes exact break-even and target-margin suggested gross price', () => {
+        const base = {
+            purchaseCostNet: 1000,
+            vatRatePct: 20,
+            marketplaceCommissionPct: 15,
+            posFeePct: 2,
+            shippingCost: 100,
+            packagingCost: 20,
+            returnAllowancePct: 3
+        };
+        const suggested = suggestPriceForTargetMargin(base, 20);
+        expect(suggested).toBeGreaterThan(2000);
+
+        const verify = calculateUnitMargin({ ...base, salePriceGross: suggested });
+        expect(verify.netMarginPct).toBeCloseTo(20, 1);
+        expect(verify.netProfit).toBeGreaterThan(0);
+
+        const breakEvenCheck = calculateUnitMargin({ ...base, salePriceGross: verify.breakEvenSaleGross });
+        expect(Math.abs(breakEvenCheck.netProfit)).toBeLessThan(0.5);
     });
 });

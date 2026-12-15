@@ -31,6 +31,10 @@ import { ExecutiveBriefComponent } from '../executive-brief/executive-brief.comp
 import { ReorderMrpComponent } from '../reorder-mrp/reorder-mrp.component';
 import { SalesCommissionComponent } from '../sales-commission/sales-commission.component';
 import { TaxCalendarComponent } from '../tax-calendar/tax-calendar.component';
+import { LoanLeasingComponent } from '../loan-leasing/loan-leasing.component';
+import { ShipmentCargoComponent } from '../shipment-cargo/shipment-cargo.component';
+import { RfqMatrixComponent } from '../rfq-matrix/rfq-matrix.component';
+import { MarginPricingComponent } from '../margin-pricing/margin-pricing.component';
 
 interface HubTab {
     id: string;
@@ -48,9 +52,10 @@ interface HubConfig {
 const HUB_CONFIGS: Record<string, HubConfig> = {
     operations: {
         title: 'Depo, Lojistik & Üretim Merkezi',
-        subtitle: 'İrsaliye, 2D raf haritası, seri/lot/SKT, kritik stok MRP ve KOBİ üretim reçeteleri tek ekranda',
+        subtitle: 'İrsaliye, kargo takibi, 2D raf haritası, seri/lot/SKT, kritik stok MRP ve KOBİ üretim reçeteleri',
         tabs: [
             { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', component: WaybillsComponent },
+            { id: 'shipment-cargo', label: 'Kargo & Takip', icon: 'package_2', component: ShipmentCargoComponent },
             { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', component: ReorderMrpComponent },
             { id: 'warehouse-map', label: '2D Raf Haritası', icon: 'grid_on', component: WarehouseMapComponent },
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', component: LotTrackingComponent },
@@ -60,10 +65,11 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
     },
     commerce: {
         title: 'Satış, B2B & Büyüme Merkezi',
-        subtitle: 'CRM hunisi, plasiyer primleri, e-ticaret iadeleri, B2B bayi portalı, fiyat listeleri ve sözleşmeler',
+        subtitle: 'CRM hunisi, plasiyer primleri, kârlılık simülatörü, e-ticaret iadeleri, B2B bayi portalı ve sözleşmeler',
         tabs: [
             { id: 'crm', label: 'CRM & Satış Hunisi', icon: 'view_kanban', component: CrmPipelineComponent },
             { id: 'sales-commission', label: 'Plasiyer & Prim', icon: 'military_tech', component: SalesCommissionComponent },
+            { id: 'margin-pricing', label: 'Kârlılık Simülatörü', icon: 'calculate', component: MarginPricingComponent },
             { id: 'ecommerce', label: 'E-Ticaret & İade', icon: 'storefront', component: EcommerceReturnsComponent },
             { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', component: B2bPortalComponent },
             { id: 'price-lists', label: 'Fiyat & Kampanya', icon: 'sell', component: PriceListsComponent },
@@ -72,11 +78,12 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
     },
     'finance-ops': {
         title: 'Finans, Gider & Uyum Merkezi',
-        subtitle: 'Masraf merkezleri, e-Mutabakat BA/BS, vergi/SGK takvimi, döviz, bütçe, POS valör ve nakit simülatörü',
+        subtitle: 'Masraf, e-Mutabakat, vergi/SGK takvimi, kredi/leasing, döviz, bütçe, POS valör ve nakit simülatörü',
         tabs: [
             { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', component: ExpensesComponent },
             { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', component: ReconciliationsComponent },
             { id: 'tax-calendar', label: 'Vergi & SGK Takvimi', icon: 'event_available', component: TaxCalendarComponent },
+            { id: 'loan-leasing', label: 'Kredi & Leasing', icon: 'account_balance', component: LoanLeasingComponent },
             { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', component: FxAdvisorComponent },
             { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', component: BudgetTargetComponent },
             { id: 'pos-settlement', label: 'POS Valör & Komisyon', icon: 'credit_score', component: PosSettlementComponent },
@@ -100,9 +107,10 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
     },
     'after-sales': {
         title: 'Servis, Garanti & Tedarik Kalitesi',
-        subtitle: 'Teknik servis/garanti kayıtları ve tedarikçi performans karnesi',
+        subtitle: 'Teknik servis/garanti kayıtları, tedarikçi ihale teklif matrisi ve performans karnesi',
         tabs: [
             { id: 'service', label: 'Teknik Servis & Garanti', icon: 'build_circle', component: ServiceWarrantyComponent },
+            { id: 'rfq-matrix', label: 'İhale & Teklif Matrisi', icon: 'compare_arrows', component: RfqMatrixComponent },
             { id: 'scorecard', label: 'Tedarikçi Karnesi', icon: 'workspace_premium', component: SupplierScorecardComponent }
         ]
     }
