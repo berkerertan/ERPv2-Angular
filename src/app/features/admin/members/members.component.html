@@ -290,6 +290,13 @@
             </div>
 
             <!-- Firma Bilgileri -->
+            @if (userDetail(); as detail) {
+                @if (detail.tenantId && detail.isActive) {
+                    <button class="btn btn-secondary btn-sm" [disabled]="savingPayrollPermission()" (click)="setPayrollPermission(detail)">
+                        {{ detail.canManagePayroll ? 'Bordro yetkisini kaldır' : 'Bordro yetkisi ver' }}
+                    </button>
+                }
+            }
             @if (selectedUser()!.tenantName) {
             <div class="panel-section">
                 <div class="panel-section-title">

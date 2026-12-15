@@ -40,6 +40,32 @@ export class MembersComponent implements OnInit, OnDestroy {
     // ─── Detail panel ─────────────────────────────────────────────────
     selectedUser = signal<AdminUserListItemDto | null>(null);
     userDetail = signal<AdminUserDetailDto | null>(null);
+    savingPayrollPermission = signal(false);
+
+    async setPayrollPermission(detail: AdminUserDetailDto): Promise<void> {
+        if (this.savingPayrollPermission()) return;
+        const enabled = !detail.canManagePayroll;
+        const confirmed = await this.confirmService.confirm({
+            title: 'Bordro yetkisi',
+            message: enabled
+                ? `${detail.userName} kullanıcısı kendi firmasının bordro kayıtlarına erişebilecek.`
+                : `${detail.userName} kullanıcısının bordro erişimi kaldırılacak.`,
+            confirmText: enabled ? 'Yetki ver' : 'Yetkiyi kaldır',
+            type: enabled ? 'primary' : 'danger'
+        });
+        if (!confirmed || this.savingPayrollPermission()) return;
+        this.savingPayrollPermission.set(true);
+        this.platformAdminService.setPayrollPermission(detail.userId, enabled).subscribe({
+            next: () => {
+                this.savingPayrollPermission.set(false);
+                if (this.userDetail()?.userId === detail.userId) this.userDetail.set({ ...detail, canManagePayroll: enabled });
+            },
+            error: () => {
+                this.savingPayrollPermission.set(false);
+                this.toastService.error('Bordro yetkisi', 'Yetki güncellenemedi.');
+            }
+        });
+    }
     userActivities = signal<AdminActivityLogDto[]>([]);
     isLoadingDetail = signal(false);
     showDetailPanel = signal(false);

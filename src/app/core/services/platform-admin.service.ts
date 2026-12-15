@@ -86,6 +86,10 @@ export class PlatformAdminService {
         return this.http.get<AdminUserDetailDto>(`${this.apiUrl}/users/${userId}`);
     }
 
+    setPayrollPermission(userId: string, enabled: boolean): Observable<void> {
+        return this.http.put<void>(this.apiUrl + '/users/' + userId + '/payroll-permission', { enabled });
+    }
+
     toggleUserActive(userId: string): Observable<void> {
         return this.http.post<void>(`${this.apiUrl}/users/${userId}/toggle-active`, {});
     }

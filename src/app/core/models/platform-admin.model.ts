@@ -184,6 +184,7 @@ export interface AdminUserListItemDto {
 }
 
 export interface AdminUserDetailDto {
+    canManagePayroll?: boolean;
     userId: string;
     userName: string;
     email?: string;
