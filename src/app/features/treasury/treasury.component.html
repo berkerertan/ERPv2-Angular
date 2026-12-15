@@ -134,6 +134,12 @@
                 <span class="material-icons-outlined">add</span> Yeni Hareket
             </button>
         </div>
+        @if (bankTransactionsLoaded() && selectedBankAccount()?.currency === 'TRY') {
+            <div class="text-muted">
+                {{ unmatchedSummary().count }} açık hareket · Tahsilat {{ unmatchedSummary().collections | currency:'TRY' }} · Ödeme {{ unmatchedSummary().payments | currency:'TRY' }}
+            </div>
+            <label><input type="checkbox" [ngModel]="onlyUnmatched()" (ngModelChange)="onlyUnmatched.set($event)"> Yalnız açık hareketler</label>
+        }
         <div class="table-container">
             <table class="data-table">
                 <thead>
@@ -147,7 +153,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @for (tx of bankTransactions(); track tx.id) {
+                    @for (tx of visibleBankTransactions(); track tx.id) {
                     <tr>
                         <td class="text-muted">{{ tx.transactionDateUtc | date:'dd.MM.yyyy' }}</td>
                         <td>
@@ -189,7 +195,9 @@
                     } @empty {
                     <tr>
                         <td colspan="6" class="empty-state" style="padding: 24px;">
-                            <p>Bu hesapta henüz hareket bulunmuyor.</p>
+                            @if (bankTransactionsLoaded()) {
+                                <p>{{ onlyUnmatched() ? 'Açık hareket bulunmuyor.' : 'Bu hesapta henüz hareket bulunmuyor.' }}</p>
+                            }
                         </td>
                     </tr>
                     }

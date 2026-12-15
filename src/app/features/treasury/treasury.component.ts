@@ -31,6 +31,22 @@ export class TreasuryComponent implements OnInit {
     // ── Bank Accounts ─────────────────────────────────────────
     bankAccounts = signal<BankAccountDto[]>([]);
     bankTransactions = signal<BankTransactionDto[]>([]);
+    bankTransactionsLoaded = signal(false);
+    onlyUnmatched = signal(false);
+    private readonly unmatchedBankTransactions = computed(() => this.bankTransactions().filter(tx =>
+        !tx.financeMovementId && (tx.type === BankTransactionType.Deposit || tx.type === BankTransactionType.Withdrawal)
+    ));
+    readonly visibleBankTransactions = computed(() =>
+        this.onlyUnmatched() ? this.unmatchedBankTransactions() : this.bankTransactions()
+    );
+    readonly unmatchedSummary = computed(() => {
+        const rows = this.unmatchedBankTransactions();
+        const collectionCents = rows.filter(tx => tx.type === BankTransactionType.Deposit)
+            .reduce((sum, tx) => sum + Math.round(tx.amount * 100), 0);
+        const paymentCents = rows.filter(tx => tx.type === BankTransactionType.Withdrawal)
+            .reduce((sum, tx) => sum + Math.round(tx.amount * 100), 0);
+        return { count: rows.length, collections: collectionCents / 100, payments: paymentCents / 100 };
+    });
     selectedBankAccount = signal<BankAccountDto | null>(null);
     matchingTransaction = signal<string | null>(null);
     matchCandidates = signal<BankMatchCandidate[] | null>(null);
@@ -217,9 +233,16 @@ export class TreasuryComponent implements OnInit {
     // ── Bank Transactions ─────────────────────────────────────
     selectBankAccount(acc: BankAccountDto): void {
         this.matchingTransaction.set(null);
+        if (this.selectedBankAccount()?.id !== acc.id) this.onlyUnmatched.set(false);
         this.selectedBankAccount.set(acc);
+        this.bankTransactionsLoaded.set(false);
+        this.bankTransactions.set([]);
         this.accountingService.getBankTransactions(acc.id).subscribe({
-            next: data => this.bankTransactions.set(data),
+            next: data => {
+                if (this.selectedBankAccount() !== acc) return;
+                this.bankTransactions.set(data);
+                this.bankTransactionsLoaded.set(true);
+            },
             error: () => this.toastService.error('Hata', 'Banka hareketleri yüklenemedi.')
         });
     }
