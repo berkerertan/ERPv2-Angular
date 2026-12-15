@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ProductionService } from '../../core/services/production.service';
+import { ProductionBatch, ProductionService } from '../../core/services/production.service';
 import { WarehouseService } from '../../core/services/warehouse.service';
 import { Warehouse } from '../../core/models/warehouse.model';
 import { ToastService } from '../../core/services/toast.service';
@@ -108,7 +108,7 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
                       <span class="material-icons-outlined">verified_user</span>
                     </button>
                     }
-                    @if (wo.status === 'InProgress' || wo.status === 'QualityCheck') {
+                    @if (wo.status === 'QualityCheck' || (isDemo() && wo.status === 'InProgress')) {
                     @if (!isDemo()) {
                       <input class="form-input" type="number" aria-label="Parti miktarı" min="0.001" step="0.001"
                         [max]="wo.plannedQty - wo.completedQty" [(ngModel)]="batchQuantities[wo.id]"
@@ -128,6 +128,9 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
                       <span class="material-icons-outlined">check</span>
                     </button>
                     }
+                    @if (!isDemo() && wo.completedQty > 0) {
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="openBatchHistory(wo)">Parti geçmişi</button>
+                    }
                   </div>
                 </td>
               </tr>
@@ -136,6 +139,25 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
           </table>
         </div>
       </div>
+      @if (historyOrder(); as order) {
+        <section class="item-card" aria-label="Parti geçmişi">
+          <h3>{{ order.orderNo }} · Parti geçmişi</h3>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="historyOrder.set(null)">Kapat</button>
+          @if (batchHistory(); as rows) {
+            @for (batch of rows; track batch.id) {
+              <div>
+                <strong>{{ batch.quantity | number:'1.0-3' }} {{ order.unit }}</strong>
+                <span> · {{ batch.createdAtUtc | date:'short' }}</span>
+                <ul>
+                  @for (entry of batch.actualWaste | keyvalue; track entry.key) {
+                    <li>{{ materialLabel(order, entry.key) }} · {{ entry.value | number:'1.0-3' }}</li>
+                  } @empty { <li>Reçetedeki fire oranları uygulandı.</li> }
+                </ul>
+              </div>
+            } @empty { <p>Bu iş emri için ayrı parti kaydı bulunmuyor.</p> }
+          } @else { <p role="status">Partiler yükleniyor…</p> }
+        </section>
+      }
       }
 
       <!-- BOM RECIPES TAB -->
@@ -342,6 +364,27 @@ export class ProductionComponent implements OnInit {
     private warehouseService = inject(WarehouseService);
     batchQuantities: Record<string, number | null> = {};
     batchWaste: Record<string, number | null> = {};
+    historyOrder = signal<WorkOrder | null>(null);
+    batchHistory = signal<ProductionBatch[] | null>(null);
+
+    openBatchHistory(order: WorkOrder): void {
+        this.historyOrder.set(order);
+        this.batchHistory.set(null);
+        this.productionService.getBatches(order.id).subscribe({
+            next: rows => {
+                if (this.historyOrder() === order) this.batchHistory.set(rows);
+            },
+            error: () => {
+                if (this.historyOrder() === order) this.historyOrder.set(null);
+                this.toast.error('Parti geçmişi', 'Parti kayıtları yüklenemedi.');
+            }
+        });
+    }
+
+    materialLabel(order: WorkOrder, productId: string): string {
+        const material = this.workOrderMaterials(order).find(row => row.productId === productId);
+        return material ? `${material.materialName} (${material.unit})` : productId;
+    }
     postingBatch = signal(false);
     private batchKeys = new Map<string, string>();
     warehouses = signal<Warehouse[]>([]);
@@ -494,6 +537,7 @@ export class ProductionComponent implements OnInit {
             }
             if (!updated) return;
             this.workOrders.update(list => list.map(x => x.id === wo.id ? updated : x));
+            if (batch && this.historyOrder()?.id === wo.id) this.openBatchHistory(updated);
             this.toast.success('Üretim Güncellendi', `${wo.orderNo} → ${this.woLabel(updated.status)}`);
         }, error: err => {
             if (key) this.postingBatch.set(false);

@@ -6,6 +6,13 @@ import { environment } from '../../../environments/environment';
 import { ProductionBom, WorkOrder, WorkOrderStatus } from '../models/production.model';
 import { AuthService } from './auth.service';
 
+export interface ProductionBatch {
+    id: string;
+    quantity: number;
+    createdAtUtc: string;
+    actualWaste: Record<string, number>;
+}
+
 const BOM_KEY = 'stoknet_boms_v1';
 const WO_KEY = 'stoknet_work_orders_v1';
 
@@ -152,6 +159,10 @@ export class ProductionService {
             tap(items => localStorage.setItem(WO_KEY, JSON.stringify(items))),
             catchError(() => of(this.readWorkOrders()))
         );
+    }
+
+    getBatches(workOrderId: string): Observable<ProductionBatch[]> {
+        return this.http.get<ProductionBatch[]>(`${environment.apiUrl}/api/production/work-orders/${workOrderId}/batches`);
     }
 
     createWorkOrder(bom: ProductionBom, plannedQty: number, warehouseName: string, assignedTo: string, plannedDate: string, notes?: string): Observable<WorkOrder> {
