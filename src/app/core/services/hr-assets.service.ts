@@ -57,6 +57,7 @@ export class HrAssetsService {
     }
 
     getAssets(): Observable<AssetAssignment[]> {
+        if (!this.isDemo()) return this.http.get<AssetAssignment[]>(`${environment.apiUrl}/api/hr-assets/assets`);
         return this.http.get<AssetAssignment[]>(`${this.apiUrl}/assets`).pipe(
             catchError(() => of(this.readAssets()))
         );
@@ -97,6 +98,10 @@ export class HrAssetsService {
     }
 
     addAsset(payload: Omit<AssetAssignment, 'id' | 'assetCode'>): Observable<AssetAssignment> {
+        if (!this.isDemo()) {
+            const { fixedAssetId, employeeId, serialNo } = payload;
+            return this.http.post<AssetAssignment>(`${environment.apiUrl}/api/hr-assets/assets`, { fixedAssetId, employeeId, serialNo });
+        }
         const current = this.readAssets();
         const created: AssetAssignment = {
             ...payload,
@@ -113,6 +118,7 @@ export class HrAssetsService {
     }
 
     updateAssetStatus(id: string, status: AssetStatus): Observable<AssetAssignment | null> {
+        if (!this.isDemo()) return this.http.patch<AssetAssignment>(`${environment.apiUrl}/api/hr-assets/assets/${id}/status`, { status });
         return this.http.patch<AssetAssignment>(`${this.apiUrl}/assets/${id}/status`, { status }).pipe(
             catchError(() => {
                 const updated = this.readAssets().map(a => a.id === id ? { ...a, status } : a);

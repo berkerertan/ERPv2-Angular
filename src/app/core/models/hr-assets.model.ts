@@ -18,6 +18,9 @@ export interface EmployeeRecord {
 
 export interface AssetAssignment {
     id: string;
+    fixedAssetId?: string;
+    employeeId?: string;
+    returnedAtUtc?: string | null;
     assetCode: string;
     assetName: string;
     category: 'Bilgisayar' | 'El Terminali' | 'Araç' | 'Telefon' | 'Ekipman';

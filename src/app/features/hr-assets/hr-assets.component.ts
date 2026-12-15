@@ -6,6 +6,8 @@ import { ToastService } from '../../core/services/toast.service';
 import { AssetAssignment, AssetStatus, EmployeeRecord, EmployeeStatus } from '../../core/models/hr-assets.model';
 import { BranchService } from '../../core/services/branch.service';
 import { Branch } from '../../core/models/branch.model';
+import { FixedAssetService } from '../../core/services/fixed-asset.service';
+import { FixedAsset } from '../../core/models/fixed-asset.model';
 
 @Component({
     selector: 'app-hr-assets',
@@ -15,11 +17,10 @@ import { Branch } from '../../core/models/branch.model';
     <div class="erp-page">
       <div class="erp-head">
         <div>
-          <h1 class="erp-title">{{ isDemo() ? 'Personel, Avans ve Zimmet' : 'Personel Sicili' }}</h1>
+          <h1 class="erp-title">{{ isDemo() ? 'Personel, Avans ve Zimmet' : 'Personel ve Zimmet' }}</h1>
           <p class="erp-sub">{{ isDemo() ? 'Personel, avans ve zimmet kayıtları' : 'Şube bazında personel sicil kayıtları' }}</p>
         </div>
         <div class="erp-actions">
-          @if (isDemo()) {
           <div class="tab-pills">
             <button type="button" class="tab-pill" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
               Personel ({{ employees().length }})
@@ -28,7 +29,6 @@ import { Branch } from '../../core/models/branch.model';
               Demirbaş &amp; Zimmet ({{ assets().length }})
             </button>
           </div>
-          }
           <button type="button" class="btn btn-primary" (click)="tab() === 'employees' ? showEmpModal.set(true) : showAssetModal.set(true)">
             <span class="material-icons-outlined">add</span>
             <span>{{ tab() === 'employees' ? 'Yeni Personel' : 'Yeni Zimmet' }}</span>
@@ -151,7 +151,9 @@ import { Branch } from '../../core/models/branch.model';
                 </td>
                 <td><span class="pill-chip">{{ a.category }}</span></td>
                 <td class="strong-txt">{{ a.assignedTo }}</td>
-                <td class="muted-txt">{{ a.assignedDate }}</td>
+                <td class="muted-txt">{{ a.assignedDate }}
+                  @if (a.returnedAtUtc) { <div>İade {{ a.returnedAtUtc | date:'shortDate' }}</div> }
+                </td>
                 <td><span class="badge" [ngClass]="assetBadge(a.status)">{{ assetLabel(a.status) }}</span></td>
                 <td style="text-align:right">
                   <div class="row-actions">
@@ -213,6 +215,7 @@ import { Branch } from '../../core/models/branch.model';
           <button type="button" class="act-btn" (click)="showAssetModal.set(false)"><span class="material-icons-outlined">close</span></button>
         </div>
         <div class="form-grid">
+          @if (isDemo()) {
           <div class="form-group"><label class="form-label">Demirbaş Adı</label><input class="form-input" [(ngModel)]="assetDraft.assetName" placeholder="Örn: Zebra Barkod Okuyucu" /></div>
           <div class="form-group">
             <label class="form-label">Kategori</label>
@@ -224,8 +227,18 @@ import { Branch } from '../../core/models/branch.model';
               <option value="Ekipman">Ekipman</option>
             </select>
           </div>
-          <div class="form-group"><label class="form-label">Seri No</label><input class="form-input" [(ngModel)]="assetDraft.serialNo" /></div>
           <div class="form-group"><label class="form-label">Zimmetlenen Personel</label><input class="form-input" [(ngModel)]="assetDraft.assignedTo" /></div>
+          } @else {
+            <label>Demirbaş <select class="form-input" [(ngModel)]="assetDraft.fixedAssetId">
+              <option value="">Demirbaş seçin</option>
+              @for (asset of availableAssets(); track asset.id) { <option [value]="asset.id">{{ asset.name }} · {{ asset.assetNo }}</option> }
+            </select></label>
+            <label>Personel <select class="form-input" [(ngModel)]="assetDraft.employeeId">
+              <option value="">Personel seçin</option>
+              @for (employee of activeEmployeeCards(); track employee.id) { <option [value]="employee.id">{{ employee.fullName }} · {{ employee.employeeCode }}</option> }
+            </select></label>
+          }
+          <div class="form-group"><label class="form-label">Seri No</label><input class="form-input" [(ngModel)]="assetDraft.serialNo" /></div>
         </div>
         <div class="modal-foot">
           <button type="button" class="btn btn-secondary" (click)="showAssetModal.set(false)">İptal</button>
@@ -270,6 +283,13 @@ import { Branch } from '../../core/models/branch.model';
 export class HrAssetsComponent implements OnInit {
     private hrService = inject(HrAssetsService);
     private branchService = inject(BranchService);
+    private fixedAssetService = inject(FixedAssetService);
+    fixedAssets = signal<FixedAsset[]>([]);
+    readonly availableAssets = computed(() => {
+        const assigned = new Set(this.assets().filter(a => a.status === 'Assigned').map(a => a.fixedAssetId));
+        return this.fixedAssets().filter(a => a.status === 'Active' && !assigned.has(a.id));
+    });
+    readonly activeEmployeeCards = computed(() => this.employees().filter(e => e.status === 'Active'));
     readonly isDemo = this.hrService.isDemo;
     branches = signal<Branch[]>([]);
     readonly statusLabels = { Active: 'Aktif', OnLeave: 'İzinli', Inactive: 'Pasif' };
@@ -282,7 +302,7 @@ export class HrAssetsComponent implements OnInit {
     showAssetModal = signal(false);
 
     empDraft = { employeeCode: '', branchId: '', fullName: '', department: '', title: '', phone: '', monthlySalary: 40000, remainingLeaveDays: 14, pendingAdvance: 0, status: 'Active' as const };
-    assetDraft = { assetName: '', category: 'El Terminali' as AssetAssignment['category'], serialNo: '', assignedTo: '', assignedDate: new Date().toISOString().split('T')[0], status: 'Assigned' as const };
+    assetDraft = { fixedAssetId: '', employeeId: '', assetName: '', category: 'El Terminali' as AssetAssignment['category'], serialNo: '', assignedTo: '', assignedDate: new Date().toISOString().split('T')[0], status: 'Assigned' as const };
 
     readonly totalPayroll = computed(() => this.employees().reduce((s, e) => s + e.monthlySalary, 0));
     readonly totalAdvances = computed(() => this.employees().reduce((s, e) => s + e.pendingAdvance, 0));
@@ -294,8 +314,16 @@ export class HrAssetsComponent implements OnInit {
             next: e => this.employees.set(e),
             error: () => this.toast.error('Personel', 'Sicil kayıtları yüklenemedi.')
         });
-        if (this.isDemo()) this.hrService.getAssets().subscribe(a => this.assets.set(a));
-        else this.branchService.getAll().subscribe({
+        this.hrService.getAssets().subscribe({
+            next: a => this.assets.set(a),
+            error: () => this.toast.error('Zimmet', 'Zimmet kayıtları yüklenemedi.')
+        });
+        if (this.isDemo()) return;
+        this.fixedAssetService.getAll().subscribe({
+            next: rows => this.fixedAssets.set(rows),
+            error: () => this.toast.error('Zimmet', 'Demirbaş kartları yüklenemedi.')
+        });
+        this.branchService.getAll().subscribe({
             next: rows => this.branches.set(rows),
             error: () => this.toast.error('Personel', 'Şubeler yüklenemedi.')
         });
@@ -330,24 +358,26 @@ export class HrAssetsComponent implements OnInit {
     }
 
     saveAsset(): void {
-        if (!this.assetDraft.assetName.trim() || !this.assetDraft.assignedTo.trim()) {
-            this.toast.warning('Eksik Bilgi', 'Demirbaş ve personel adını girin.');
+        const valid = this.isDemo() ? this.assetDraft.assetName.trim() && this.assetDraft.assignedTo.trim()
+            : this.assetDraft.fixedAssetId && this.assetDraft.employeeId;
+        if (!valid) {
+            this.toast.warning('Eksik Bilgi', 'Demirbaş ve personel bilgilerini girin.');
             return;
         }
-        this.hrService.addAsset({ ...this.assetDraft }).subscribe(created => {
+        this.hrService.addAsset({ ...this.assetDraft }).subscribe({ next: created => {
             this.assets.update(list => [created, ...list]);
             this.showAssetModal.set(false);
             this.toast.success('Zimmet Oluşturuldu', `${created.assetCode} — ${created.assignedTo}`);
-        });
+        }, error: err => this.toast.error('Zimmet kaydedilemedi', typeof err.error === 'string' ? err.error : 'Kartları kontrol edin.') });
     }
 
     setAssetStatus(a: AssetAssignment, status: AssetStatus): void {
-        this.hrService.updateAssetStatus(a.id, status).subscribe(updated => {
+        this.hrService.updateAssetStatus(a.id, status).subscribe({ next: updated => {
             if (updated) {
                 this.assets.update(list => list.map(x => x.id === a.id ? updated : x));
                 this.toast.info('Zimmet Güncellendi', `${a.assetCode} → ${this.assetLabel(status)}`);
             }
-        });
+        }, error: err => this.toast.error('Zimmet güncellenemedi', typeof err.error === 'string' ? err.error : 'İşlem tamamlanamadı.') });
     }
 
     copyReceipt(a: AssetAssignment): void {
