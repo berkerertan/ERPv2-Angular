@@ -20,6 +20,10 @@ import { ToastService } from '../../core/services/toast.service';
           <h1 class="erp-title">Çek / Senet Risk &amp; Cari İstihbarat Skoru<span class="curly">{{ '{' }}{{ profiles().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Açık hesap + vadeli çek maruziyeti, teminat mektubu dengesi ve otomatik AAA–D cari satış politikası</p>
         </div>
+        <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+          <span class="material-icons-outlined">download</span>
+          <span>Risk Raporu CSV</span>
+        </button>
       </div>
 
       <div class="kpi-strip">
@@ -45,6 +49,16 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </div>
 
+      <div class="filter-strip">
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="policyFilter() === 'ALL'" (click)="policyFilter.set('ALL')">Tümü ({{ profiles().length }})</button>
+          <button type="button" class="tab-pill" [class.active]="policyFilter() === 'Open'" (click)="policyFilter.set('Open')">Satışa Açık</button>
+          <button type="button" class="tab-pill" [class.active]="policyFilter() === 'ManagerApproval'" (click)="policyFilter.set('ManagerApproval')">Yönetici Onaylı</button>
+          <button type="button" class="tab-pill" [class.active]="policyFilter() === 'Blocked'" (click)="policyFilter.set('Blocked')">Bloke</button>
+        </div>
+        <input type="text" class="form-input search-input" placeholder="Cari kodu veya firma adı ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </div>
+
       <div class="table-card">
         <div class="table-responsive">
           <table class="data-table">
@@ -61,7 +75,7 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              @for (item of rows(); track item.p.id) {
+              @for (item of filteredRows(); track item.p.id) {
               <tr>
                 <td>
                   <div class="doc-no">{{ item.p.cariCode }}</div>
@@ -85,18 +99,40 @@ import { ToastService } from '../../core/services/toast.service';
                 <td><span class="badge" [ngClass]="policyBadge(item.r.policy)">{{ policyLabel(item.r.policy) }}</span></td>
                 <td style="text-align:right">
                   <div class="row-actions">
-                    <button type="button" class="btn btn-secondary btn-sm" (click)="raiseLimit(item.p)">+₺50K Limit</button>
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="openLimitModal(item.p)">Limit Gir</button>
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="raiseLimit(item.p)">+₺50K</button>
                     <button type="button" class="btn btn-sm" [ngClass]="item.p.manuallyBlocked ? 'btn-primary' : 'btn-secondary'" (click)="toggleBlock(item.p)">
                       {{ item.p.manuallyBlocked ? 'Bloke Kaldır' : 'Bloke Et' }}
                     </button>
                   </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="8" class="muted-txt" style="text-align:center; padding:24px;">Filtreye uyan cari risk profili bulunamadı.</td></tr>
               }
             </tbody>
           </table>
         </div>
       </div>
+
+      @if (limitTarget(); as lt) {
+      <div class="overlay" (click)="limitTarget.set(null)"></div>
+      <div class="modal erp-modal">
+        <div class="modal-head">
+          <h3>Kredi Limiti Güncelle — {{ lt.companyName }}</h3>
+          <button type="button" class="act-btn" (click)="limitTarget.set(null)"><span class="material-icons-outlined">close</span></button>
+        </div>
+        <p class="muted-txt" style="margin-bottom:12px">Mevcut Limit: ₺{{ lt.creditLimit.toLocaleString('tr-TR') }} · Açık Maruziyet: ₺{{ (lt.openBalance + lt.openChecksAmount).toLocaleString('tr-TR') }}</p>
+        <div class="form-group">
+          <label class="form-label">Yeni Kredi Limiti (₺)</label>
+          <input type="number" min="0" step="10000" class="form-input" [(ngModel)]="customLimit" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="limitTarget.set(null)">İptal</button>
+          <button type="button" class="btn btn-primary" (click)="saveCustomLimit()">Limiti Kaydet</button>
+        </div>
+      </div>
+      }
     </div>
     `,
     styles: [`
@@ -110,12 +146,21 @@ import { ToastService } from '../../core/services/toast.service';
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .filter-strip { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; }
+      .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+      .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
+      .search-input { width: 250px; max-width: 100%; border-radius: 999px; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .doc-no { font-weight: 700; color: var(--primary-400); font-size: 0.78rem; }
       .strong-txt { color: var(--text-primary); font-weight: 600; font-size: 0.85rem; }
       .muted-txt { color: var(--text-muted); font-size: 0.74rem; }
       .row-actions { display: inline-flex; gap: 6px; align-items: center; }
+      .act-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; }
+      .erp-modal { width: 480px; max-width: 94vw; border-radius: 26px; padding: 24px; }
+      .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+      .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
       @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
     `]
 })
@@ -124,8 +169,20 @@ export class CreditRiskComponent implements OnInit {
     private toast = inject(ToastService);
 
     profiles = signal<CariCreditProfile[]>([]);
+    policyFilter = signal<'ALL' | CreditPolicyAction>('ALL');
+    search = signal('');
+    limitTarget = signal<CariCreditProfile | null>(null);
+    customLimit = 250000;
 
     readonly rows = computed(() => this.profiles().map(p => ({ p, r: computeCreditRisk(p) })).sort((a, b) => a.r.score - b.r.score));
+    readonly filteredRows = computed(() => {
+        const pf = this.policyFilter();
+        const q = this.search().trim().toLowerCase();
+        return this.rows().filter(x =>
+            (pf === 'ALL' || x.r.policy === pf) &&
+            (!q || x.p.cariCode.toLowerCase().includes(q) || x.p.companyName.toLowerCase().includes(q))
+        );
+    });
     readonly totalExposure = computed(() => this.rows().reduce((s, x) => s + x.r.totalExposure, 0));
     readonly totalCollateral = computed(() => this.profiles().reduce((s, p) => s + p.collateralAmount, 0));
     readonly approvalCount = computed(() => this.rows().filter(x => x.r.policy === 'ManagerApproval').length);
@@ -133,6 +190,22 @@ export class CreditRiskComponent implements OnInit {
 
     ngOnInit(): void {
         this.srv.getAll().subscribe(list => this.profiles.set(list));
+    }
+
+    openLimitModal(p: CariCreditProfile): void {
+        this.customLimit = p.creditLimit;
+        this.limitTarget.set(p);
+    }
+
+    saveCustomLimit(): void {
+        const target = this.limitTarget();
+        if (!target || this.customLimit < 0) return;
+        this.srv.updateLimit(target.id, Number(this.customLimit)).subscribe(updated => {
+            if (!updated) return;
+            this.profiles.update(list => list.map(x => x.id === target.id ? updated : x));
+            this.limitTarget.set(null);
+            this.toast.success('Limit Güncellendi', `${target.companyName} yeni limiti: ₺${updated.creditLimit.toLocaleString('tr-TR')}`);
+        });
     }
 
     toggleBlock(p: CariCreditProfile): void {
@@ -149,6 +222,23 @@ export class CreditRiskComponent implements OnInit {
             this.profiles.update(list => list.map(x => x.id === p.id ? updated : x));
             this.toast.success('Limit Güncellendi', `${p.companyName} yeni limiti: ₺${updated.creditLimit.toLocaleString('tr-TR')}`);
         });
+    }
+
+    exportCsv(): void {
+        const headers = ['Cari Kodu', 'Firma', 'Kredi Limiti (₺)', 'Maruziyet (₺)', 'Kullanım (%)', 'Teminat (₺)', 'Gecikme (Gün)', 'Karşılıksız Çek', 'Not', 'Skor', 'Politika'];
+        const rows = this.filteredRows().map(x => [
+            x.p.cariCode, x.p.companyName, x.p.creditLimit, x.r.totalExposure, x.r.utilizationPct,
+            x.p.collateralAmount, x.p.overdueDays, x.p.bouncedChecksCount, x.r.grade, x.r.score, this.policyLabel(x.r.policy)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cari-risk-skoru-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Cari istihbarat & risk raporu indirildi.');
     }
 
     policyLabel(p: CreditPolicyAction): string {

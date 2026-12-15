@@ -19,10 +19,22 @@ import { ToastService } from '../../core/services/toast.service';
           <h1 class="erp-title">Şubeler Arası Depo Transfer &amp; Talep<span class="curly">{{ '{' }}{{ transfers().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Merkez depo ve şubeler arası stok ikmal talepleri, sevk onayı ve eksiksiz tesellüm akışı</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Transfer Talebi</span>
-        </button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          @if (requestedCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkApproveRequested()">
+            <span class="material-icons-outlined">done_all</span>
+            <span>Talepleri Onayla ({{ requestedCount() }})</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Transfer Talebi</span>
+          </button>
+        </div>
       </div>
 
       <div class="kpi-strip">
@@ -48,6 +60,17 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </div>
 
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">Tümü</button>
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'Requested'" (click)="statusFilter.set('Requested')">Talep</button>
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'Approved'" (click)="statusFilter.set('Approved')">Onaylandı</button>
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'InTransit'" (click)="statusFilter.set('InTransit')">Yolda</button>
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'Received'" (click)="statusFilter.set('Received')">Teslim Alındı</button>
+        </div>
+        <input type="text" class="form-input" style="width:260px; border-radius:999px;" placeholder="Transfer no, depo veya kalem ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </div>
+
       <div class="table-card">
         <div class="table-responsive">
           <table class="data-table">
@@ -63,7 +86,7 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              @for (t of transfers(); track t.id) {
+              @for (t of filteredTransfers(); track t.id) {
               <tr>
                 <td>
                   <div class="doc-no">{{ t.transferNo }}</div>
@@ -135,6 +158,9 @@ import { ToastService } from '../../core/services/toast.service';
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; }
+      .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+      .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .doc-no { font-weight: 700; color: var(--primary-400); font-size: 0.8rem; }
@@ -155,6 +181,8 @@ export class BranchTransferComponent implements OnInit {
     private toast = inject(ToastService);
 
     transfers = signal<BranchTransferOrder[]>([]);
+    statusFilter = signal<'ALL' | TransferStatus>('ALL');
+    search = signal('');
     showModal = signal(false);
 
     draft = {
@@ -168,6 +196,14 @@ export class BranchTransferComponent implements OnInit {
         notes: ''
     };
 
+    readonly filteredTransfers = computed(() => {
+        const st = this.statusFilter();
+        const q = this.search().trim().toLowerCase();
+        return this.transfers().filter(t =>
+            (st === 'ALL' || t.status === st) &&
+            (!q || t.transferNo.toLowerCase().includes(q) || t.fromWarehouse.toLowerCase().includes(q) || t.toWarehouse.toLowerCase().includes(q) || t.itemSummary.toLowerCase().includes(q))
+        );
+    });
     readonly requestedCount = computed(() => this.transfers().filter(t => t.status === 'Requested').length);
     readonly inTransitCount = computed(() => this.transfers().filter(t => t.status === 'InTransit').length);
     readonly receivedCount = computed(() => this.transfers().filter(t => t.status === 'Received').length);
@@ -175,6 +211,40 @@ export class BranchTransferComponent implements OnInit {
 
     ngOnInit(): void {
         this.srv.getAll().subscribe(rows => this.transfers.set(rows));
+    }
+
+    bulkApproveRequested(): void {
+        const targets = this.transfers().filter(t => t.status === 'Requested');
+        if (!targets.length) return;
+        let done = 0;
+        targets.forEach(t => {
+            this.srv.advance(t.id, 'Approved').subscribe(updated => {
+                if (updated) {
+                    this.transfers.update(list => list.map(x => x.id === t.id ? updated : x));
+                }
+                done++;
+                if (done === targets.length) {
+                    this.toast.success('Toplu Onay Tamamlandı', `${targets.length} şube transfer talebi onaylandı.`);
+                }
+            });
+        });
+    }
+
+    exportCsv(): void {
+        const headers = ['Transfer No', 'Tarih', 'Kaynak Depo', 'Hedef Depo', 'Kalemler', 'Toplam Adet', 'Değer (₺)', 'Talep Eden', 'Durum'];
+        const rows = this.filteredTransfers().map(t => [
+            t.transferNo, t.requestDate, t.fromWarehouse, t.toWarehouse, t.itemSummary,
+            t.totalUnits, t.estimatedValue, t.requestedBy, this.statusLabel(t.status)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `depo-transfer-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Depolar arası transfer listesi dışa aktarıldı.');
     }
 
     advance(t: BranchTransferOrder, next: TransferStatus): void {

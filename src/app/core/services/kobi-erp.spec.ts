@@ -41,6 +41,7 @@ import { AssetQrLabelsComponent } from '../../features/asset-qr-labels/asset-qr-
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 import { B2bPortalComponent } from '../../features/b2b-portal/b2b-portal.component';
 import { LoanLeasingComponent } from '../../features/loan-leasing/loan-leasing.component';
+import { MarginPricingComponent } from '../../features/margin-pricing/margin-pricing.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
     let httpMock: HttpTestingController;
@@ -841,5 +842,29 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         expect(schedule.length).toBe(12);
         expect(schedule.filter(r => r.paid).length).toBe(3);
         expect(schedule[11].remainingPrincipal).toBeLessThan(10);
+    });
+
+    it('RfqMatrixService.createTender creates open tender with sequential IHL code', async () => {
+        const service = TestBed.inject(RfqMatrixService);
+        const createPromise = firstValueFrom(service.createTender({
+            title: '2027 Koli & Bant Alımı',
+            itemName: 'Endüstriyel Koli Bandı',
+            quantity: 500,
+            unit: 'Adet'
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/rfq-matrix') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+        expect(created.status).toBe('Open');
+        expect(created.tenderNo).toMatch(/^IHL-\d{4}-\d+/);
+        expect(created.offers.length).toBe(0);
+    });
+
+    it('MarginPricingComponent compares profitability across all 5 sales channels', () => {
+        const comp = TestBed.runInInjectionContext(() => new MarginPricingComponent());
+        const comparison = comp.channelComparison();
+        expect(comparison.length).toBe(5);
+        const trendyol = comparison.find(c => c.name === 'Trendyol')!;
+        const b2b = comparison.find(c => c.name === 'B2B')!;
+        expect(b2b.calc.netProfit).toBeGreaterThan(trendyol.calc.netProfit);
     });
 });

@@ -137,4 +137,22 @@ export class RfqMatrixService {
             })
         );
     }
+
+    createTender(payload: Pick<RfqTender, 'title' | 'itemName' | 'quantity' | 'unit'>): Observable<RfqTender> {
+        const current = this.readLocal();
+        const created: RfqTender = {
+            ...payload,
+            id: `rfq-${Date.now()}`,
+            tenderNo: `IHL-${new Date().getFullYear()}-${String(104 + current.length)}`,
+            status: 'Open',
+            offers: []
+        };
+        return this.http.post<RfqTender>(this.apiUrl, created).pipe(
+            catchError(() => {
+                const next = [created, ...current];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+                return of(created);
+            })
+        );
+    }
 }

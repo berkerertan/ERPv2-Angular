@@ -19,6 +19,10 @@ import { ToastService } from '../../core/services/toast.service';
           <p class="erp-sub">Pazaryeri komisyonu, kargo, KDV, POS ve iade payı dahil gerçek net birim kâr ve hedef marj fiyat hesaplayıcı</p>
         </div>
         <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="exportComparisonCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>Kanal Karşılaştırma CSV</span>
+          </button>
           <button type="button" class="btn btn-secondary" (click)="copyAnalysis()">
             <span class="material-icons-outlined">content_copy</span>
             <span>Analizi Kopyala</span>
@@ -101,6 +105,45 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
         </section>
       </div>
+
+      <!-- Multi-Channel Comparison Matrix -->
+      <section class="table-card panel-pad">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3>Kanallar Arası Canlı Kârlılık Karşılaştırması (₺{{ salePriceGross().toLocaleString('tr-TR') }})</h3>
+          <span class="muted-txt" style="font-size:0.78rem; color:var(--text-muted)">Satıra tıklayarak ilgili kanala geçiş yapabilirsiniz</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Satış Kanalı</th>
+                <th>Komisyon</th>
+                <th>Kargo</th>
+                <th>Başabaş Fiyat</th>
+                <th>Net Birim Kâr</th>
+                <th>Net Marj</th>
+                <th>%{{ targetMarginPct() }} Hedef Fiyat</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of channelComparison(); track c.name) {
+              <tr style="cursor:pointer" [style.background]="channel() === c.name ? 'rgba(var(--primary-rgb),0.08)' : ''"
+                  (click)="applyPreset(c.name, c.comm, c.ship, c.pos, c.ret)">
+                <td style="font-weight:700; color:var(--text-primary)">{{ c.name }}</td>
+                <td>%{{ c.comm }}</td>
+                <td>₺{{ c.ship }}</td>
+                <td>₺{{ c.calc.breakEvenSaleGross.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                <td [style.color]="c.calc.netProfit >= 0 ? 'var(--primary-400)' : 'var(--danger)'" style="font-weight:700">
+                  ₺{{ c.calc.netProfit.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                </td>
+                <td><span class="badge" [ngClass]="c.calc.netMarginPct >= targetMarginPct() ? 'badge-success' : c.calc.netMarginPct >= 0 ? 'badge-warning' : 'badge-danger'">%{{ c.calc.netMarginPct }}</span></td>
+                <td style="font-weight:600">₺{{ c.suggested.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
     `,
     styles: [`
@@ -164,6 +207,50 @@ export class MarginPricingComponent {
         packagingCost: this.packagingCost(),
         returnAllowancePct: this.returnAllowancePct()
     }, this.targetMarginPct()));
+
+    private readonly channelDefs = [
+        { name: 'Trendyol', comm: 18, ship: 95, pos: 1.85, ret: 3 },
+        { name: 'Hepsiburada', comm: 16, ship: 90, pos: 1.85, ret: 2.5 },
+        { name: 'N11', comm: 15, ship: 85, pos: 1.85, ret: 2 },
+        { name: 'Web', comm: 0, ship: 80, pos: 2.2, ret: 1.5 },
+        { name: 'B2B', comm: 0, ship: 0, pos: 0, ret: 0.5 }
+    ];
+
+    readonly channelComparison = computed(() =>
+        this.channelDefs.map(def => {
+            const base = {
+                purchaseCostNet: this.purchaseCostNet(),
+                vatRatePct: this.vatRatePct(),
+                marketplaceCommissionPct: def.comm,
+                posFeePct: def.pos,
+                shippingCost: def.ship,
+                packagingCost: this.packagingCost(),
+                returnAllowancePct: def.ret
+            };
+            return {
+                ...def,
+                calc: calculateUnitMargin({ ...base, salePriceGross: this.salePriceGross() }),
+                suggested: suggestPriceForTargetMargin(base, this.targetMarginPct())
+            };
+        })
+    );
+
+    exportComparisonCsv(): void {
+        const headers = ['Ürün', 'Kanal', 'Satış (₺)', 'Alış Net (₺)', 'Komisyon (%)', 'Kargo (₺)', 'Başabaş (₺)', 'Net Kâr (₺)', 'Net Marj (%)', 'Hedef Fiyat (₺)'];
+        const rows = this.channelComparison().map(c => [
+            this.productLabel(), c.name, this.salePriceGross(), this.purchaseCostNet(),
+            c.comm, c.ship, c.calc.breakEvenSaleGross, c.calc.netProfit, c.calc.netMarginPct, c.suggested
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kanal-karlilik-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Çoklu kanal kârlılık tablosu indirildi.');
+    }
 
     applyPreset(name: string, comm: number, ship: number, pos: number, ret: number): void {
         this.channel.set(name);

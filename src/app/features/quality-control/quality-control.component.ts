@@ -20,10 +20,16 @@ import { ToastService } from '../../core/services/toast.service';
           <h1 class="erp-title">Kalite Kontrol &amp; Uygunsuzluk (KK / NCR)<span class="curly">{{ '{' }}{{ records().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Mal kabul, üretim çıkışı ve sevkiyat öncesi numune kontrolü, kusur oranı (%) ve kabul/karantina kararları</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Kalite Kontrol</span>
-        </button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Kalite Kontrol</span>
+          </button>
+        </div>
       </div>
 
       <div class="kpi-strip">
@@ -49,6 +55,25 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </div>
 
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="verdictFilter() === 'ALL'" (click)="verdictFilter.set('ALL')">Tümü</button>
+          <button type="button" class="tab-pill" [class.active]="verdictFilter() === 'Accepted'" (click)="verdictFilter.set('Accepted')">Kabul</button>
+          <button type="button" class="tab-pill" [class.active]="verdictFilter() === 'Conditional'" (click)="verdictFilter.set('Conditional')">Şartlı</button>
+          <button type="button" class="tab-pill" [class.active]="verdictFilter() === 'Rejected'" (click)="verdictFilter.set('Rejected')">Karantina</button>
+          <button type="button" class="tab-pill" [class.active]="verdictFilter() === 'Pending'" (click)="verdictFilter.set('Pending')">Bekleyen</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select class="form-input" style="width:auto; min-width:155px; border-radius:999px;" [ngModel]="stageFilter()" (ngModelChange)="stageFilter.set($event)">
+            <option value="">Tüm Aşamalar</option>
+            <option value="Mal Kabul">Mal Kabul</option>
+            <option value="Üretim Çıkışı">Üretim Çıkışı</option>
+            <option value="Sevkiyat Öncesi">Sevkiyat Öncesi</option>
+          </select>
+          <input type="text" class="form-input" style="width:230px; border-radius:999px;" placeholder="KK no, ürün, parti veya hat ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+      </div>
+
       <div class="table-card">
         <div class="table-responsive">
           <table class="data-table">
@@ -64,7 +89,7 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              @for (r of records(); track r.id) {
+              @for (r of filteredRecords(); track r.id) {
               <tr>
                 <td>
                   <div class="doc-no">{{ r.qcNo }}</div>
@@ -147,6 +172,9 @@ import { ToastService } from '../../core/services/toast.service';
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; }
+      .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+      .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .doc-no { font-weight: 700; color: var(--primary-400); font-size: 0.8rem; }
@@ -167,6 +195,9 @@ export class QualityControlComponent implements OnInit {
     private toast = inject(ToastService);
 
     records = signal<QualityInspection[]>([]);
+    verdictFilter = signal<'ALL' | QcVerdict>('ALL');
+    stageFilter = signal('');
+    search = signal('');
     showModal = signal(false);
 
     draft = {
@@ -181,6 +212,16 @@ export class QualityControlComponent implements OnInit {
         notes: ''
     };
 
+    readonly filteredRecords = computed(() => {
+        const vf = this.verdictFilter();
+        const sf = this.stageFilter();
+        const q = this.search().trim().toLowerCase();
+        return this.records().filter(r =>
+            (vf === 'ALL' || r.verdict === vf) &&
+            (!sf || r.stage === sf) &&
+            (!q || r.qcNo.toLowerCase().includes(q) || r.productName.toLowerCase().includes(q) || r.lotOrOrderNo.toLowerCase().includes(q) || r.supplierOrLine.toLowerCase().includes(q))
+        );
+    });
     readonly acceptedCount = computed(() => this.records().filter(r => r.verdict === 'Accepted').length);
     readonly pendingOrConditional = computed(() => this.records().filter(r => r.verdict === 'Pending' || r.verdict === 'Conditional').length);
     readonly rejectedCount = computed(() => this.records().filter(r => r.verdict === 'Rejected').length);
@@ -197,6 +238,23 @@ export class QualityControlComponent implements OnInit {
 
     rate(r: QualityInspection): number {
         return defectRatePct(r.inspectedQty, r.defectiveQty);
+    }
+
+    exportCsv(): void {
+        const headers = ['KK No', 'Aşama', 'Tarih', 'Ürün', 'Parti/İş Emri', 'Kaynak/Hat', 'Uzman', 'Numune', 'Hatalı', 'Kusur (%)', 'Karar'];
+        const rows = this.filteredRecords().map(r => [
+            r.qcNo, r.stage, r.inspectionDate, r.productName, r.lotOrOrderNo, r.supplierOrLine,
+            r.inspector, r.inspectedQty, r.defectiveQty, this.rate(r), this.verdictLabel(r.verdict)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kalite-kontrol-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Kalite kontrol & uygunsuzluk kayıtları dışa aktarıldı.');
     }
 
     decide(r: QualityInspection, verdict: QcVerdict): void {

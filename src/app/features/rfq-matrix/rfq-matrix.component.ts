@@ -15,12 +15,22 @@ import { ToastService } from '../../core/services/toast.service';
           <h1 class="erp-title">Tedarikçi Teklif Karşılaştırma Matrisi<span class="curly">{{ '{' }}{{ tenders().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Fiyat (%60), vade (%25) ve termin süresi (%15) ağırlıklı akıllı satın alma ihale puanlaması</p>
         </div>
-        @if (activeTender(); as t) {
-          <button type="button" class="btn btn-primary" (click)="showOfferModal.set(true)" [disabled]="t.status === 'Awarded'">
-            <span class="material-icons-outlined">add</span>
-            <span>Teklif Ekle</span>
+        <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="showTenderModal.set(true)">
+            <span class="material-icons-outlined">post_add</span>
+            <span>Yeni İhale Aç</span>
           </button>
-        }
+          @if (activeTender(); as t) {
+            <button type="button" class="btn btn-secondary" (click)="exportCsv(t)">
+              <span class="material-icons-outlined">download</span>
+              <span>Matrisi CSV İndir</span>
+            </button>
+            <button type="button" class="btn btn-primary" (click)="showOfferModal.set(true)" [disabled]="t.status === 'Awarded'">
+              <span class="material-icons-outlined">add</span>
+              <span>Teklif Ekle</span>
+            </button>
+          }
+        </div>
       </div>
 
       <!-- Tender Selector Pills -->
@@ -100,6 +110,8 @@ import { ToastService } from '../../core/services/toast.service';
                   }
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="8" class="muted-txt" style="text-align:center; padding:24px;">Bu ihale için henüz tedarikçi teklifi girilmedi. "Teklif Ekle" butonuyla ekleyin.</td></tr>
               }
             </tbody>
           </table>
@@ -129,6 +141,27 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </div>
       }
+
+      <!-- New Tender Modal -->
+      @if (showTenderModal()) {
+      <div class="overlay" (click)="showTenderModal.set(false)"></div>
+      <div class="modal erp-modal">
+        <div class="modal-head">
+          <h3>Yeni Satın Alma İhalesi (RFQ) Aç</h3>
+          <button type="button" class="act-btn" (click)="showTenderModal.set(false)"><span class="material-icons-outlined">close</span></button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">İhale Başlığı</label><input class="form-input" [(ngModel)]="tenderDraft.title" placeholder="Örn: Q1 Hammadde Alımı" /></div>
+          <div class="form-group"><label class="form-label">Talep Edilen Ürün / Kalem</label><input class="form-input" [(ngModel)]="tenderDraft.itemName" /></div>
+          <div class="form-group"><label class="form-label">Miktar</label><input type="number" min="1" class="form-input" [(ngModel)]="tenderDraft.quantity" /></div>
+          <div class="form-group"><label class="form-label">Birim</label><input class="form-input" [(ngModel)]="tenderDraft.unit" placeholder="Adet / Koli / Kg" /></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="showTenderModal.set(false)">İptal</button>
+          <button type="button" class="btn btn-primary" (click)="saveTender()">İhaleyi Aç</button>
+        </div>
+      </div>
+      }
     </div>
     `,
     styles: [`
@@ -137,6 +170,7 @@ import { ToastService } from '../../core/services/toast.service';
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+      .erp-actions { display: flex; gap: 10px; flex-wrap: wrap; }
       .tab-pills { display: inline-flex; padding: 4px; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; gap: 4px; }
       .tab-pill { padding: 8px 14px; border-radius: 14px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
       .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
@@ -166,7 +200,9 @@ export class RfqMatrixComponent implements OnInit {
     tenders = signal<RfqTender[]>([]);
     activeId = signal('');
     showOfferModal = signal(false);
+    showTenderModal = signal(false);
 
+    tenderDraft = { title: '', itemName: '', quantity: 50, unit: 'Adet' };
     offerDraft = {
         supplierName: '',
         unitPrice: 4500,
@@ -213,11 +249,48 @@ export class RfqMatrixComponent implements OnInit {
         });
     }
 
+    saveTender(): void {
+        if (!this.tenderDraft.title.trim() || !this.tenderDraft.itemName.trim()) {
+            this.toast.warning('Eksik Bilgi', 'İhale başlığı ve kalem adını girin.');
+            return;
+        }
+        this.srv.createTender({
+            title: this.tenderDraft.title.trim(),
+            itemName: this.tenderDraft.itemName.trim(),
+            quantity: Math.max(1, Number(this.tenderDraft.quantity) || 1),
+            unit: this.tenderDraft.unit.trim() || 'Adet'
+        }).subscribe(created => {
+            this.tenders.update(list => [created, ...list]);
+            this.activeId.set(created.id);
+            this.showTenderModal.set(false);
+            this.tenderDraft.title = '';
+            this.tenderDraft.itemName = '';
+            this.toast.success('Yeni İhale Açıldı', `${created.tenderNo} teklif toplamaya hazır.`);
+        });
+    }
+
     award(tender: RfqTender, offerId: string, supplierName: string): void {
         this.srv.awardOffer(tender.id, offerId).subscribe(updated => {
             if (!updated) return;
             this.tenders.update(list => list.map(x => x.id === tender.id ? updated : x));
             this.toast.success('Kazanan Seçildi', `${tender.tenderNo} → ${supplierName} satın alma siparişi olarak onaylandı.`);
         });
+    }
+
+    exportCsv(tender: RfqTender): void {
+        const headers = ['İhale No', 'Tedarikçi', 'Birim Fiyat (₺)', 'Nakliye (₺)', 'Toplam Maliyet (₺)', 'Vade (Gün)', 'Termin (Gün)', 'Garanti (Ay)', 'Skor'];
+        const rows = this.scoredOffers().map(s => [
+            tender.tenderNo, s.offer.supplierName, s.offer.unitPrice, s.offer.shippingFee,
+            s.totalLandedCost, s.offer.paymentTermDays, s.offer.leadTimeDays, s.offer.warrantyMonths, s.score
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rfq-matris-${tender.tenderNo}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${tender.tenderNo} karşılaştırma matrisi indirildi.`);
     }
 }

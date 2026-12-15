@@ -27,6 +27,10 @@ import { ToastService } from '../../core/services/toast.service';
             <button type="button" class="tab-pill" [class.active]="tab() === 'members'" (click)="tab.set('members')">Sadakat Üyeleri ({{ members().length }})</button>
             <button type="button" class="tab-pill" [class.active]="tab() === 'coupons'" (click)="tab.set('coupons')">İndirim Kuponları ({{ coupons().length }})</button>
           </div>
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
           @if (tab() === 'coupons') {
             <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
               <span class="material-icons-outlined">add</span>
@@ -62,6 +66,17 @@ import { ToastService } from '../../core/services/toast.service';
 
       <!-- MEMBERS TAB -->
       @if (tab() === 'members') {
+      <div class="filter-strip">
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="tierFilter() === 'ALL'" (click)="tierFilter.set('ALL')">Tüm Seviyeler</button>
+          <button type="button" class="tab-pill" [class.active]="tierFilter() === 'Platinum'" (click)="tierFilter.set('Platinum')">Platin</button>
+          <button type="button" class="tab-pill" [class.active]="tierFilter() === 'Gold'" (click)="tierFilter.set('Gold')">Altın</button>
+          <button type="button" class="tab-pill" [class.active]="tierFilter() === 'Silver'" (click)="tierFilter.set('Silver')">Gümüş</button>
+          <button type="button" class="tab-pill" [class.active]="tierFilter() === 'Bronze'" (click)="tierFilter.set('Bronze')">Bronz</button>
+        </div>
+        <input type="text" class="form-input search-input" placeholder="Üye kodu, müşteri veya telefon ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </div>
+
       <div class="table-card">
         <div class="table-responsive">
           <table class="data-table">
@@ -76,7 +91,7 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              @for (m of members(); track m.id) {
+              @for (m of filteredMembers(); track m.id) {
               <tr>
                 <td>
                   <div class="doc-no">{{ m.memberCode }}</div>
@@ -91,11 +106,14 @@ import { ToastService } from '../../core/services/toast.service';
                 <td class="muted-txt">{{ m.lastPurchaseDate }}</td>
                 <td style="text-align:right">
                   <div class="row-actions">
-                    <button type="button" class="btn btn-primary btn-sm" (click)="adjust(m, 500)">+500 P Ekle</button>
-                    <button type="button" class="btn btn-secondary btn-sm" [disabled]="m.pointsBalance < 500" (click)="adjust(m, -500)">−500 P Kullan</button>
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="openCustomPoints(m)">Özel Puan</button>
+                    <button type="button" class="btn btn-primary btn-sm" (click)="adjust(m, 500)">+500 P</button>
+                    <button type="button" class="btn btn-secondary btn-sm" [disabled]="m.pointsBalance < 500" (click)="adjust(m, -500)">−500 P</button>
                   </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="6" class="muted-txt" style="text-align:center; padding:24px;">Filtreye uyan sadakat üyesi bulunamadı.</td></tr>
               }
             </tbody>
           </table>
@@ -109,7 +127,7 @@ import { ToastService } from '../../core/services/toast.service';
         <label class="sim-label">Sepet Test Tutarı (₺):
           <input type="number" min="0" step="500" class="form-input sim-input" [ngModel]="simBasket()" (ngModelChange)="simBasket.set(+$event)" />
         </label>
-        <span class="muted-txt">Aşağıdaki her kupon için ₺{{ simBasket().toLocaleString('tr-TR') }} sepetinde canlı indirim tutarı hesaplanır.</span>
+        <input type="text" class="form-input search-input" placeholder="Kupon kodu veya başlık ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
       </div>
 
       <div class="table-card">
@@ -127,7 +145,7 @@ import { ToastService } from '../../core/services/toast.service';
               </tr>
             </thead>
             <tbody>
-              @for (c of coupons(); track c.id) {
+              @for (c of filteredCoupons(); track c.id) {
               <tr>
                 <td>
                   <div class="doc-no" style="font-family:monospace;">{{ c.code }}</div>
@@ -153,9 +171,31 @@ import { ToastService } from '../../core/services/toast.service';
                   </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="7" class="muted-txt" style="text-align:center; padding:24px;">Aramaya uyan kupon bulunamadı.</td></tr>
               }
             </tbody>
           </table>
+        </div>
+      </div>
+      }
+
+      <!-- Custom Points Modal -->
+      @if (pointTarget(); as pt) {
+      <div class="overlay" (click)="pointTarget.set(null)"></div>
+      <div class="modal erp-modal" style="width:460px">
+        <div class="modal-head">
+          <h3>Özel Puan İşlemi — {{ pt.customerName }}</h3>
+          <button type="button" class="act-btn" (click)="pointTarget.set(null)"><span class="material-icons-outlined">close</span></button>
+        </div>
+        <p class="muted-txt" style="margin-bottom:12px">Mevcut Puan Bakiyesi: {{ pt.pointsBalance.toLocaleString('tr-TR') }} P (Pozitif ekler, negatif düşer)</p>
+        <div class="form-group">
+          <label class="form-label">Puan Değişimi (±)</label>
+          <input type="number" class="form-input" [(ngModel)]="customPointDelta" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="pointTarget.set(null)">İptal</button>
+          <button type="button" class="btn btn-primary" (click)="saveCustomPoints()">Uygula</button>
         </div>
       </div>
       }
@@ -197,7 +237,7 @@ import { ToastService } from '../../core/services/toast.service';
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
       .erp-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); }
+      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; }
       .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
       .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
       .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -205,6 +245,8 @@ import { ToastService } from '../../core/services/toast.service';
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .filter-strip { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+      .search-input { width: 250px; max-width: 100%; border-radius: 999px; }
       .sim-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-color); }
       .sim-label { display: inline-flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
       .sim-input { width: 140px; }
@@ -230,8 +272,12 @@ export class LoyaltyCouponsComponent implements OnInit {
     tab = signal<'members' | 'coupons'>('members');
     members = signal<LoyaltyMember[]>([]);
     coupons = signal<PromoCoupon[]>([]);
+    tierFilter = signal<'ALL' | LoyaltyTier>('ALL');
+    search = signal('');
     simBasket = signal(20000);
     showModal = signal(false);
+    pointTarget = signal<LoyaltyMember | null>(null);
+    customPointDelta = 1000;
 
     draft = {
         code: '',
@@ -242,6 +288,20 @@ export class LoyaltyCouponsComponent implements OnInit {
         maxUses: 100,
         validUntil: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0]
     };
+
+    readonly filteredMembers = computed(() => {
+        const tf = this.tierFilter();
+        const q = this.search().trim().toLowerCase();
+        return this.members().filter(m =>
+            (tf === 'ALL' || m.tier === tf) &&
+            (!q || m.memberCode.toLowerCase().includes(q) || m.customerName.toLowerCase().includes(q) || m.phone.toLowerCase().includes(q))
+        );
+    });
+
+    readonly filteredCoupons = computed(() => {
+        const q = this.search().trim().toLowerCase();
+        return this.coupons().filter(c => !q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q));
+    });
 
     readonly totalPoints = computed(() => this.members().reduce((s, m) => s + m.pointsBalance, 0));
     readonly vipCount = computed(() => this.members().filter(m => m.tier === 'Platinum' || m.tier === 'Gold').length);
@@ -260,6 +320,18 @@ export class LoyaltyCouponsComponent implements OnInit {
 
     testCoupon(c: PromoCoupon) {
         return applyCouponDiscount(this.simBasket(), c);
+    }
+
+    openCustomPoints(m: LoyaltyMember): void {
+        this.customPointDelta = 1000;
+        this.pointTarget.set(m);
+    }
+
+    saveCustomPoints(): void {
+        const target = this.pointTarget();
+        if (!target || !this.customPointDelta) return;
+        this.adjust(target, Number(this.customPointDelta));
+        this.pointTarget.set(null);
     }
 
     adjust(m: LoyaltyMember, delta: number): void {
@@ -286,8 +358,40 @@ export class LoyaltyCouponsComponent implements OnInit {
         this.srv.createCoupon({ ...this.draft }).subscribe(created => {
             this.coupons.update(list => [created, ...list]);
             this.showModal.set(false);
+            this.draft.code = '';
+            this.draft.title = '';
             this.toast.success('Kupon Yayınlandı', `${created.code} kullanıma açıldı.`);
         });
+    }
+
+    exportCsv(): void {
+        let csv = '';
+        let filename = '';
+        if (this.tab() === 'members') {
+            const headers = ['Üye Kodu', 'Müşteri', 'Telefon', 'Seviye', 'Kazanım (%)', 'Yaşam Boyu Harcama (₺)', 'Puan Bakiyesi', 'Son Alışveriş'];
+            const rows = this.filteredMembers().map(m => [
+                m.memberCode, m.customerName, m.phone, this.tierLabel(m.tier), this.earnRate(m.tier),
+                m.lifetimeSpend, m.pointsBalance, m.lastPurchaseDate
+            ]);
+            csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            filename = `sadakat-uyeleri-${new Date().toISOString().split('T')[0]}.csv`;
+        } else {
+            const headers = ['Kod', 'Başlık', 'Tip', 'Değer', 'Min Sepet (₺)', 'Kullanım', 'Limit', 'Geçerlilik', 'Durum'];
+            const rows = this.filteredCoupons().map(c => [
+                c.code, c.title, c.discountType, c.discountValue, c.minBasketAmount,
+                c.usedCount, c.maxUses, c.validUntil, c.isActive ? 'Aktif' : 'Pasif'
+            ]);
+            csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            filename = `indirim-kuponlari-${new Date().toISOString().split('T')[0]}.csv`;
+        }
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${filename} oluşturuldu.`);
     }
 
     copyCode(code: string): void {

@@ -20,10 +20,16 @@ import { ToastService } from '../../core/services/toast.service';
           <h1 class="erp-title">Müşteri Destek, Şikayet &amp; SLA Masası<span class="curly">{{ '{' }}{{ tickets().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Kargo hasarı, eksik ürün, fatura itirazı ve B2B bayi talepleri için SLA hedefli çözüm takibi</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Destek Kaydı</span>
-        </button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Destek Kaydı</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -50,13 +56,24 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </div>
 
-      <!-- Filter Pills -->
-      <div class="tab-pills">
-        <button type="button" class="tab-pill" [class.active]="filter() === 'ALL'" (click)="filter.set('ALL')">Tümü</button>
-        <button type="button" class="tab-pill" [class.active]="filter() === 'Open'" (click)="filter.set('Open')">Açık</button>
-        <button type="button" class="tab-pill" [class.active]="filter() === 'Investigating'" (click)="filter.set('Investigating')">İnceleniyor</button>
-        <button type="button" class="tab-pill" [class.active]="filter() === 'WaitingCustomer'" (click)="filter.set('WaitingCustomer')">Müşteri Bekleniyor</button>
-        <button type="button" class="tab-pill" [class.active]="filter() === 'Resolved'" (click)="filter.set('Resolved')">Çözüldü</button>
+      <!-- Filter Bar -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="filter() === 'ALL'" (click)="filter.set('ALL')">Tümü</button>
+          <button type="button" class="tab-pill" [class.active]="filter() === 'Open'" (click)="filter.set('Open')">Açık</button>
+          <button type="button" class="tab-pill" [class.active]="filter() === 'Investigating'" (click)="filter.set('Investigating')">İnceleniyor</button>
+          <button type="button" class="tab-pill" [class.active]="filter() === 'WaitingCustomer'" (click)="filter.set('WaitingCustomer')">Müşteri Bekleniyor</button>
+          <button type="button" class="tab-pill" [class.active]="filter() === 'Resolved'" (click)="filter.set('Resolved')">Çözüldü</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select class="form-input" style="width:auto; min-width:150px; border-radius:999px;" [ngModel]="priorityFilter()" (ngModelChange)="priorityFilter.set($event)">
+            <option value="ALL">Tüm Öncelikler</option>
+            <option value="Urgent">Acil (4 saat)</option>
+            <option value="High">Yüksek (12 saat)</option>
+            <option value="Normal">Normal (24 saat)</option>
+          </select>
+          <input type="text" class="form-input" style="width:240px; border-radius:999px;" placeholder="Talep no, müşteri veya konu ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
       </div>
 
       <!-- Table -->
@@ -192,6 +209,8 @@ export class CustomerTicketsComponent implements OnInit {
 
     tickets = signal<CustomerTicket[]>([]);
     filter = signal<'ALL' | TicketStatus>('ALL');
+    priorityFilter = signal<'ALL' | TicketPriority>('ALL');
+    search = signal('');
     showModal = signal(false);
 
     draft = {
@@ -204,7 +223,13 @@ export class CustomerTicketsComponent implements OnInit {
 
     readonly filtered = computed(() => {
         const f = this.filter();
-        return this.tickets().filter(t => f === 'ALL' || t.status === f);
+        const pf = this.priorityFilter();
+        const q = this.search().trim().toLowerCase();
+        return this.tickets().filter(t =>
+            (f === 'ALL' || t.status === f) &&
+            (pf === 'ALL' || t.priority === pf) &&
+            (!q || t.ticketNo.toLowerCase().includes(q) || t.customerName.toLowerCase().includes(q) || t.subject.toLowerCase().includes(q) || t.assignedTo.toLowerCase().includes(q))
+        );
     });
     readonly openCount = computed(() => this.tickets().filter(t => t.status !== 'Resolved').length);
     readonly urgentOpenCount = computed(() => this.tickets().filter(t => t.status !== 'Resolved' && (t.priority === 'Urgent' || t.priority === 'High')).length);
@@ -254,6 +279,23 @@ export class CustomerTicketsComponent implements OnInit {
             this.showModal.set(false);
             this.toast.success('Destek Kaydı Açıldı', `${created.ticketNo} (${slaHours} saat SLA)`);
         });
+    }
+
+    exportCsv(): void {
+        const headers = ['Talep No', 'Tarih', 'Müşteri', 'Kategori', 'Konu', 'Öncelik', 'Geçen (saat)', 'SLA Hedef (saat)', 'Sorumlu', 'Durum'];
+        const rows = this.filtered().map(t => [
+            t.ticketNo, t.createdDate, t.customerName, t.category, t.subject,
+            this.priorityLabel(t.priority), t.elapsedHours, t.slaHours, t.assignedTo, this.statusLabel(t.status)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `musteri-destek-sla-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Müşteri destek & SLA kayıtları dışa aktarıldı.');
     }
 
     copyReply(t: CustomerTicket): void {

@@ -20,10 +20,22 @@ import { ToastService } from '../../core/services/toast.service';
           <h1 class="erp-title">Dijital Evrak &amp; Belge Kasası (DMS)<span class="curly">{{ '{' }}{{ docs().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">İmza sirküleri, vergi levhası, kira kontratları, İSG ve sigorta poliçeleri için geçerlilik ve yenileme takibi</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Belge Ekle</span>
-        </button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          @if (expiredCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkRenewExpired()">
+            <span class="material-icons-outlined">autorenew</span>
+            <span>Süresi Dolanları Yenile ({{ expiredCount() }})</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Belge Ekle</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -58,7 +70,15 @@ import { ToastService } from '../../core/services/toast.service';
           <button type="button" class="tab-pill" [class.active]="filter() === 'ExpiringSoon'" (click)="filter.set('ExpiringSoon')">Yaklaşan ({{ expiringSoonCount() }})</button>
           <button type="button" class="tab-pill" [class.active]="filter() === 'Valid'" (click)="filter.set('Valid')">Geçerli</button>
         </div>
-        <input class="form-input search-input" type="text" placeholder="Evrak adı, kurum veya kategori ara..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select class="form-input" style="width:auto; min-width:170px; border-radius:999px;" [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)">
+            <option value="">Tüm Kategoriler</option>
+            @for (cat of categories(); track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+          <input class="form-input search-input" type="text" placeholder="Evrak adı, kurum veya kategori ara..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </div>
       </div>
 
       <!-- Table -->
@@ -183,6 +203,7 @@ export class DocumentVaultComponent implements OnInit {
 
     docs = signal<VaultDocument[]>([]);
     filter = signal<'ALL' | DocValidityStatus>('ALL');
+    categoryFilter = signal('');
     query = signal('');
     showModal = signal(false);
 
@@ -197,15 +218,18 @@ export class DocumentVaultComponent implements OnInit {
         notes: ''
     };
 
+    readonly categories = computed(() => Array.from(new Set(this.docs().map(d => d.category))).sort());
     readonly evaluated = computed(() =>
         this.docs().map(doc => ({ doc, val: evaluateDocValidity(doc.expiryDate) }))
             .sort((a, b) => a.val.daysLeft - b.val.daysLeft)
     );
     readonly filtered = computed(() => {
         const f = this.filter();
+        const cat = this.categoryFilter();
         const q = this.query().toLowerCase().trim();
         return this.evaluated().filter(x =>
             (f === 'ALL' || x.val.status === f) &&
+            (!cat || x.doc.category === cat) &&
             (!q || x.doc.title.toLowerCase().includes(q) || x.doc.issuer.toLowerCase().includes(q) || x.doc.category.toLowerCase().includes(q))
         );
     });
@@ -215,6 +239,40 @@ export class DocumentVaultComponent implements OnInit {
 
     ngOnInit(): void {
         this.srv.getAll().subscribe(list => this.docs.set(list));
+    }
+
+    bulkRenewExpired(): void {
+        const targets = this.evaluated().filter(x => x.val.status === 'Expired').map(x => x.doc);
+        if (!targets.length) return;
+        let done = 0;
+        targets.forEach(doc => {
+            this.srv.renewOneYear(doc.id).subscribe(updated => {
+                if (updated) {
+                    this.docs.update(list => list.map(x => x.id === doc.id ? updated : x));
+                }
+                done++;
+                if (done === targets.length) {
+                    this.toast.success('Toplu Yenileme Tamamlandı', `${targets.length} süresi dolan belge +1 yıl uzatıldı.`);
+                }
+            });
+        });
+    }
+
+    exportCsv(): void {
+        const headers = ['Belge No', 'Ad', 'Kategori', 'Kurum', 'Düzenlenme', 'Geçerlilik Bitiş', 'Kalan Gün', 'Sorumlu', 'Dosya', 'Durum'];
+        const rows = this.filtered().map(x => [
+            x.doc.docNo, x.doc.title, x.doc.category, x.doc.issuer, x.doc.issueDate, x.doc.expiryDate,
+            x.val.daysLeft, x.doc.ownerName, x.doc.fileRef, this.statusLabel(x.val.status)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `evrak-kasasi-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Kurumsal evrak listesi dışa aktarıldı.');
     }
 
     renew(doc: VaultDocument): void {
