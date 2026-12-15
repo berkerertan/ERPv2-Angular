@@ -60,4 +60,18 @@ export class ProjectCostingService {
             })
         );
     }
+
+    addCost(id: string, materialDelta: number, laborDelta: number): Observable<ErpProject | null> {
+        return this.http.patch<ErpProject>(`${this.apiUrl}/${id}/cost`, { materialDelta, laborDelta }).pipe(
+            catchError(() => {
+                const updated = this.readLocal().map(p => p.id === id ? {
+                    ...p,
+                    materialCost: Math.max(0, p.materialCost + materialDelta),
+                    laborAndExpenseCost: Math.max(0, p.laborAndExpenseCost + laborDelta)
+                } : p);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+                return of(updated.find(p => p.id === id) ?? null);
+            })
+        );
+    }
 }

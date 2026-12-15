@@ -25,6 +25,16 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
               İade &amp; e-Gider Pusulası ({{ returns().length }})
             </button>
           </div>
+          @if (tab() === 'orders' && uninvoicedOrders() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkInvoiceOrders()">
+            <span class="material-icons-outlined">done_all</span>
+            <span>Toplu e-Arşiv Kes ({{ uninvoicedOrders() }})</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
           <button type="button" class="btn btn-primary" (click)="syncAll()" [disabled]="syncing()">
             <span class="material-icons-outlined">sync</span>
             <span>{{ syncing() ? 'Senkronize Ediliyor...' : 'Stok & Sipariş Çek' }}</span>
@@ -47,7 +57,7 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
         <div class="kpi-box" style="--accent: var(--cat-red)">
           <span class="kpi-lbl">Bekleyen İade Talebi</span>
           <strong class="kpi-num">{{ pendingReturns() }}</strong>
-          <small>Stok iadesi + e-Gider Pusulası</small>
+          <small>Toplam iade hacmi: ₺{{ totalRefundAmount().toLocaleString('tr-TR') }}</small>
         </div>
         <div class="kpi-box" style="--accent: var(--cat-green)">
           <span class="kpi-lbl">Ortalama Komisyon</span>
@@ -58,6 +68,11 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
 
       @if (tab() === 'orders') {
       <div class="filter-bar">
+        <div class="search-box">
+          <span class="material-icons-outlined">search</span>
+          <input type="text" placeholder="Sipariş no, müşteri, kargo veya takip kodu ara..."
+                 [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
         <div class="pill-filters">
           @for (ch of channels; track ch) {
           <button type="button" class="filter-pill" [class.active]="channelFilter() === ch" (click)="channelFilter.set(ch)">
@@ -118,6 +133,8 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
                   </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="6" style="text-align:center; padding:28px" class="muted-txt">Filtreye uyan pazaryeri siparişi bulunamadı.</td></tr>
               }
             </tbody>
           </table>
@@ -126,6 +143,20 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
       }
 
       @if (tab() === 'returns') {
+      <div class="filter-bar">
+        <div class="search-box">
+          <span class="material-icons-outlined">search</span>
+          <input type="text" placeholder="İade no, sipariş no, müşteri veya ürün ara..."
+                 [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+        <div class="pill-filters">
+          <button type="button" class="filter-pill" [class.active]="returnFilter() === 'ALL'" (click)="returnFilter.set('ALL')">Tümü</button>
+          <button type="button" class="filter-pill" [class.active]="returnFilter() === 'Pending'" (click)="returnFilter.set('Pending')">Bekleyen</button>
+          <button type="button" class="filter-pill" [class.active]="returnFilter() === 'Refunded'" (click)="returnFilter.set('Refunded')">İade Edildi</button>
+          <button type="button" class="filter-pill" [class.active]="returnFilter() === 'Rejected'" (click)="returnFilter.set('Rejected')">Reddedildi</button>
+        </div>
+      </div>
+
       <div class="table-card">
         <div class="table-responsive">
           <table class="data-table">
@@ -141,7 +172,7 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
               </tr>
             </thead>
             <tbody>
-              @for (r of returns(); track r.id) {
+              @for (r of filteredReturns(); track r.id) {
               <tr>
                 <td>
                   <div class="doc-no">{{ r.returnNo }}</div>
@@ -171,6 +202,8 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
                   </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="7" style="text-align:center; padding:28px" class="muted-txt">Filtreye uyan iade talebi bulunamadı.</td></tr>
               }
             </tbody>
           </table>
@@ -194,7 +227,10 @@ import { MarketplaceChannel, MarketplaceOrder, ReturnRequest, ReturnStatus } fro
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.48rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
-      .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+      .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .search-box { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); min-width: 280px; flex: 1; max-width: 420px; }
+      .search-box .material-icons-outlined { font-size: 18px; color: var(--text-muted); }
+      .search-box input { background: transparent; border: none; color: var(--text-primary); width: 100%; font-size: 0.83rem; outline: none; }
       .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; }
       .filter-pill { padding: 7px 14px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.78rem; font-weight: 500; }
       .filter-pill.active { background: var(--cat-lime); color: #0b0f17; border-color: var(--cat-lime); font-weight: 600; }
@@ -224,19 +260,35 @@ export class EcommerceReturnsComponent implements OnInit {
     orders = signal<MarketplaceOrder[]>([]);
     returns = signal<ReturnRequest[]>([]);
     channelFilter = signal<'Tümü' | MarketplaceChannel>('Tümü');
+    returnFilter = signal<'ALL' | ReturnStatus>('ALL');
+    search = signal('');
     syncing = signal(false);
 
     readonly channels: ('Tümü' | MarketplaceChannel)[] = ['Tümü', 'Trendyol', 'Hepsiburada', 'N11', 'Web'];
 
     readonly filteredOrders = computed(() => {
         const ch = this.channelFilter();
-        return this.orders().filter(o => ch === 'Tümü' || o.channel === ch);
+        const q = this.search().trim().toLowerCase();
+        return this.orders().filter(o =>
+            (ch === 'Tümü' || o.channel === ch) &&
+            (!q || o.orderNo.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.cargoCompany.toLowerCase().includes(q) || o.trackingCode.toLowerCase().includes(q))
+        );
+    });
+
+    readonly filteredReturns = computed(() => {
+        const st = this.returnFilter();
+        const q = this.search().trim().toLowerCase();
+        return this.returns().filter(r =>
+            (st === 'ALL' || r.status === st) &&
+            (!q || r.returnNo.toLowerCase().includes(q) || r.orderNo.toLowerCase().includes(q) || r.customerName.toLowerCase().includes(q) || r.productName.toLowerCase().includes(q))
+        );
     });
 
     readonly grossTotal = computed(() => this.orders().reduce((s, o) => s + o.grossAmount, 0));
     readonly netTotal = computed(() => this.orders().reduce((s, o) => s + o.netPayout, 0));
     readonly uninvoicedOrders = computed(() => this.orders().filter(o => !o.invoiceCreated).length);
     readonly pendingReturns = computed(() => this.returns().filter(r => r.status === 'Pending').length);
+    readonly totalRefundAmount = computed(() => this.returns().reduce((s, r) => s + r.refundAmount, 0));
     readonly avgCommission = computed(() => {
         const list = this.orders();
         if (!list.length) return 0;
@@ -253,6 +305,23 @@ export class EcommerceReturnsComponent implements OnInit {
         this.ecom.syncNow().subscribe(res => {
             this.syncing.set(false);
             this.toast.success('Senkronizasyon Tamamlandı', `${res.syncedOrders} sipariş ve ${res.syncedStock} stok kalemi eşitlendi.`);
+        });
+    }
+
+    bulkInvoiceOrders(): void {
+        const targets = this.orders().filter(o => !o.invoiceCreated);
+        if (!targets.length) return;
+        let done = 0;
+        targets.forEach(o => {
+            this.ecom.updateOrder(o.id, { invoiceCreated: true, status: o.status === 'New' ? 'Preparing' : o.status }).subscribe(updated => {
+                if (updated) {
+                    this.orders.update(list => list.map(x => x.id === o.id ? updated : x));
+                }
+                done++;
+                if (done === targets.length) {
+                    this.toast.success('Toplu e-Arşiv Kesildi', `${targets.length} pazaryeri siparişi faturalandırıldı.`);
+                }
+            });
         });
     }
 
@@ -285,6 +354,36 @@ export class EcommerceReturnsComponent implements OnInit {
                 }
             }
         });
+    }
+
+    exportCsv(): void {
+        let csv = '';
+        let filename = '';
+        if (this.tab() === 'orders') {
+            const headers = ['Sipariş No', 'Kanal', 'Müşteri', 'Tarih', 'Kargo', 'Takip', 'Brüt (₺)', 'Net (₺)', 'Komisyon (%)', 'e-Arşiv', 'Durum'];
+            const rows = this.filteredOrders().map(o => [
+                o.orderNo, o.channel, o.customerName, o.orderDate, o.cargoCompany, o.trackingCode,
+                o.grossAmount, o.netPayout, o.commissionRate, o.invoiceCreated ? 'Evet' : 'Hayır', this.orderLabel(o.status)
+            ]);
+            csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            filename = `pazaryeri-siparisler-${new Date().toISOString().split('T')[0]}.csv`;
+        } else {
+            const headers = ['İade No', 'Sipariş No', 'Kanal', 'Müşteri', 'Ürün', 'Sebep', 'Tutar (₺)', 'Gider Pusulası', 'Durum'];
+            const rows = this.filteredReturns().map(r => [
+                r.returnNo, r.orderNo, r.channel, r.customerName, r.productName, r.reason,
+                r.refundAmount, r.expenseVoucherNo || '', this.retLabel(r.status)
+            ]);
+            csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            filename = `pazaryeri-iadeler-${new Date().toISOString().split('T')[0]}.csv`;
+        }
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${filename} oluşturuldu.`);
     }
 
     orderLabel(s: string): string {

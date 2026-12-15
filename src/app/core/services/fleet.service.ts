@@ -49,4 +49,18 @@ export class FleetService {
             })
         );
     }
+
+    logFuelAndKm(id: string, addedKm: number, addedFuelCost: number): Observable<FleetVehicle | null> {
+        return this.http.patch<FleetVehicle>(`${this.apiUrl}/${id}/telemetry`, { addedKm, addedFuelCost }).pipe(
+            catchError(() => {
+                const updated = this.readLocal().map(v => v.id === id ? {
+                    ...v,
+                    km: Math.max(0, v.km + addedKm),
+                    monthlyFuelCost: Math.max(0, v.monthlyFuelCost + addedFuelCost)
+                } : v);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+                return of(updated.find(v => v.id === id) ?? null);
+            })
+        );
+    }
 }

@@ -82,4 +82,28 @@ export class PriceListService {
             })
         );
     }
+
+    createCampaign(payload: Omit<CampaignRule, 'id' | 'usageCount'>): Observable<CampaignRule> {
+        const created: CampaignRule = { ...payload, id: `cmp-${Date.now()}`, usageCount: 0 };
+        return this.http.post<CampaignRule>(`${this.apiUrl}/campaigns`, created).pipe(
+            catchError(() => {
+                const next = [created, ...this.readCampaigns()];
+                localStorage.setItem(CAMPS_KEY, JSON.stringify(next));
+                return of(created);
+            })
+        );
+    }
+
+    bulkAdjustAll(deltaPercent: number): Observable<PriceList[]> {
+        return this.http.patch<PriceList[]>(`${this.apiUrl}/bulk-adjust`, { deltaPercent }).pipe(
+            catchError(() => {
+                const updated = this.readLists().map(p => ({
+                    ...p,
+                    discountPercent: Math.max(0, Math.min(60, p.discountPercent + deltaPercent))
+                }));
+                localStorage.setItem(LISTS_KEY, JSON.stringify(updated));
+                return of(updated);
+            })
+        );
+    }
 }

@@ -16,10 +16,16 @@ import { ServiceStage, ServiceTicket } from '../../core/models/service-warranty.
           <h1 class="erp-title">Teknik Servis &amp; Garanti<span class="curly">{{ '{' }}{{ tickets().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Seri no bazlı garanti sorgulama, arıza kabul, yedek parça/işçilik ve servis teslim formu</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Servis Kaydı</span>
-        </button>
+        <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Servis Kaydı</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -46,6 +52,25 @@ import { ServiceStage, ServiceTicket } from '../../core/models/service-warranty.
         </div>
       </div>
 
+      <div class="filter-bar">
+        <div class="search-box">
+          <span class="material-icons-outlined">search</span>
+          <input type="text" placeholder="Servis no, müşteri, ürün veya seri no ara..."
+                 [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+        <div class="pill-filters">
+          <button type="button" class="filter-pill" [class.active]="stageFilter() === 'ALL'" (click)="stageFilter.set('ALL')">Tümü</button>
+          <button type="button" class="filter-pill" [class.active]="stageFilter() === 'Received'" (click)="stageFilter.set('Received')">Kabul</button>
+          <button type="button" class="filter-pill" [class.active]="stageFilter() === 'Diagnosing'" (click)="stageFilter.set('Diagnosing')">İnceleme</button>
+          <button type="button" class="filter-pill" [class.active]="stageFilter() === 'WaitingPart'" (click)="stageFilter.set('WaitingPart')">Parça Bekliyor</button>
+          <button type="button" class="filter-pill" [class.active]="stageFilter() === 'Repaired'" (click)="stageFilter.set('Repaired')">Hazır</button>
+          <button type="button" class="filter-pill" [class.active]="stageFilter() === 'Delivered'" (click)="stageFilter.set('Delivered')">Teslim</button>
+          <button type="button" class="filter-pill" [class.active]="warrantyOnly()" (click)="warrantyOnly.set(!warrantyOnly())">
+            {{ warrantyOnly() ? '✓ Sadece Garantili' : 'Garantili' }}
+          </button>
+        </div>
+      </div>
+
       <div class="table-card">
         <div class="table-responsive">
           <table class="data-table">
@@ -62,7 +87,7 @@ import { ServiceStage, ServiceTicket } from '../../core/models/service-warranty.
               </tr>
             </thead>
             <tbody>
-              @for (t of tickets(); track t.id) {
+              @for (t of filteredTickets(); track t.id) {
               <tr>
                 <td class="doc-no">{{ t.ticketNo }}</td>
                 <td>
@@ -86,6 +111,11 @@ import { ServiceStage, ServiceTicket } from '../../core/models/service-warranty.
                     <button type="button" class="act-btn" title="Servis Teslim Formu Kopyala" (click)="copyForm(t)">
                       <span class="material-icons-outlined">content_copy</span>
                     </button>
+                    @if (prevStage(t.stage); as prv) {
+                    <button type="button" class="act-btn" title="Önceki Aşamaya Al" (click)="advance(t, prv)">
+                      <span class="material-icons-outlined">arrow_back</span>
+                    </button>
+                    }
                     @if (nextStage(t.stage); as nxt) {
                     <button type="button" class="act-btn act-btn--lime" title="Sonraki Aşamaya Geçir" (click)="advance(t, nxt)">
                       <span class="material-icons-outlined">arrow_forward</span>
@@ -94,6 +124,8 @@ import { ServiceStage, ServiceTicket } from '../../core/models/service-warranty.
                   </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="8" style="text-align:center; padding:28px" class="muted-txt">Filtreye uyan teknik servis kaydı bulunamadı.</td></tr>
               }
             </tbody>
           </table>
@@ -141,11 +173,19 @@ import { ServiceStage, ServiceTicket } from '../../core/models/service-warranty.
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+      .erp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
       .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
       .kpi-box { background: var(--bg-card); border: 1px solid var(--border-color); border-top: 3px solid var(--accent); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.48rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .search-box { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); min-width: 260px; flex: 1; max-width: 380px; }
+      .search-box .material-icons-outlined { font-size: 18px; color: var(--text-muted); }
+      .search-box input { background: transparent; border: none; color: var(--text-primary); width: 100%; font-size: 0.83rem; outline: none; }
+      .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+      .filter-pill { padding: 7px 12px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.76rem; font-weight: 500; }
+      .filter-pill.active { background: var(--cat-lime); color: #0b0f17; border-color: var(--cat-lime); font-weight: 600; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .doc-no { font-weight: 700; color: var(--primary-400); font-size: 0.83rem; }
@@ -167,6 +207,9 @@ export class ServiceWarrantyComponent implements OnInit {
     private toast = inject(ToastService);
 
     tickets = signal<ServiceTicket[]>([]);
+    search = signal('');
+    stageFilter = signal<'ALL' | ServiceStage>('ALL');
+    warrantyOnly = signal(false);
     showModal = signal(false);
 
     draft = {
@@ -184,6 +227,17 @@ export class ServiceWarrantyComponent implements OnInit {
         stage: 'Received' as ServiceStage
     };
 
+    readonly filteredTickets = computed(() => {
+        const q = this.search().trim().toLowerCase();
+        const st = this.stageFilter();
+        const w = this.warrantyOnly();
+        return this.tickets().filter(t =>
+            (st === 'ALL' || t.stage === st) &&
+            (!w || t.underWarranty) &&
+            (!q || t.ticketNo.toLowerCase().includes(q) || t.customerName.toLowerCase().includes(q) || t.productName.toLowerCase().includes(q) || t.serialNo.toLowerCase().includes(q))
+        );
+    });
+
     readonly openCount = computed(() => this.tickets().filter(t => t.stage !== 'Delivered').length);
     readonly warrantyCount = computed(() => this.tickets().filter(t => t.underWarranty).length);
     readonly repairedCount = computed(() => this.tickets().filter(t => t.stage === 'Repaired').length);
@@ -191,6 +245,12 @@ export class ServiceWarrantyComponent implements OnInit {
 
     ngOnInit(): void {
         this.srv.getAll().subscribe(list => this.tickets.set(list));
+    }
+
+    prevStage(s: ServiceStage): ServiceStage | null {
+        const order: ServiceStage[] = ['Received', 'Diagnosing', 'WaitingPart', 'Repaired', 'Delivered'];
+        const i = order.indexOf(s);
+        return i > 0 ? order[i - 1] : null;
     }
 
     nextStage(s: ServiceStage): ServiceStage | null {
@@ -216,6 +276,10 @@ export class ServiceWarrantyComponent implements OnInit {
         this.srv.create({ ...this.draft }).subscribe(created => {
             this.tickets.update(list => [created, ...list]);
             this.showModal.set(false);
+            this.draft.customerName = '';
+            this.draft.productName = '';
+            this.draft.serialNo = '';
+            this.draft.issueDescription = '';
             this.toast.success('Servis Kaydı Açıldı', `${created.ticketNo} teknisyene atandı.`);
         });
     }
@@ -223,6 +287,23 @@ export class ServiceWarrantyComponent implements OnInit {
     copyForm(t: ServiceTicket): void {
         const text = `TEKNİK SERVİS TESLİM FORMU\nKayıt No: ${t.ticketNo}\nMüşteri: ${t.customerName}\nÜrün: ${t.productName} (S/N: ${t.serialNo})\nGaranti: ${t.underWarranty ? 'Kapsamında' : 'Garanti Dışı'}\nDurum: ${this.stageLabel(t.stage)}\nToplam Tutar: ₺${(t.partsCost + t.laborCost).toLocaleString('tr-TR')}`;
         navigator.clipboard?.writeText(text).then(() => this.toast.success('Kopyalandı', 'Servis teslim formu panoya kopyalandı.'));
+    }
+
+    exportCsv(): void {
+        const headers = ['Servis No', 'Müşteri', 'Ürün', 'Seri No', 'Garanti', 'Teknisyen', 'Parça (₺)', 'İşçilik (₺)', 'Aşama'];
+        const rows = this.filteredTickets().map(t => [
+            t.ticketNo, t.customerName, t.productName, t.serialNo, t.underWarranty ? 'Garantili' : 'Garanti Dışı',
+            t.technicianName, t.partsCost, t.laborCost, this.stageLabel(t.stage)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `teknik-servis-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Teknik servis kayıtları dışa aktarıldı.');
     }
 
     stageLabel(s: ServiceStage): string {

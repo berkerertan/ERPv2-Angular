@@ -14,17 +14,38 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
       <div class="erp-head">
         <div>
           <h1 class="erp-title">Fiyat Listeleri &amp; Kampanyalar<span class="curly">{{ '{' }}{{ priceLists().length }}{{ '}' }}</span></h1>
-          <p class="erp-sub">Müşteri segmenti bazlı fiyat listeleri, tek tıkla iskonto/zam ayarı ve kampanya kuralları</p>
+          <p class="erp-sub">Müşteri segmenti bazlı fiyat listeleri, toplu iskonto/zam ayarı ve kampanya motoru</p>
         </div>
         <div class="erp-actions">
           <div class="tab-pills">
             <button type="button" class="tab-pill" [class.active]="tab() === 'lists'" (click)="tab.set('lists')">Fiyat Listeleri ({{ priceLists().length }})</button>
             <button type="button" class="tab-pill" [class.active]="tab() === 'campaigns'" (click)="tab.set('campaigns')">Kampanya Motoru ({{ campaigns().length }})</button>
           </div>
+          @if (tab() === 'lists') {
+          <button type="button" class="btn btn-secondary" (click)="bulkAdjust(2)" title="Tüm listelerin iskontosunu +2 puan artır">
+            <span class="material-icons-outlined">trending_down</span>
+            <span>Toplu +%2 İskonto</span>
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="bulkAdjust(-2)" title="Tüm listelerin iskontosunu 2 puan düşür">
+            <span class="material-icons-outlined">trending_up</span>
+            <span>Toplu -%2 İskonto</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          @if (tab() === 'lists') {
           <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
             <span class="material-icons-outlined">add</span>
             <span>Yeni Fiyat Listesi</span>
           </button>
+          } @else {
+          <button type="button" class="btn btn-primary" (click)="showCampaignModal.set(true)">
+            <span class="material-icons-outlined">local_offer</span>
+            <span>Yeni Kampanya Kuralı</span>
+          </button>
+          }
         </div>
       </div>
 
@@ -51,9 +72,24 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
         </div>
       </div>
 
+      <div class="filter-bar">
+        <div class="search-box">
+          <span class="material-icons-outlined">search</span>
+          <input type="text" [placeholder]="tab() === 'lists' ? 'Liste kodu, ad veya segment ara...' : 'Kampanya adı, koşul veya avantaj ara...'"
+                 [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+        @if (tab() === 'lists') {
+        <div class="pill-filters">
+          @for (seg of segments; track seg) {
+          <button type="button" class="filter-pill" [class.active]="segmentFilter() === seg" (click)="segmentFilter.set(seg)">{{ seg }}</button>
+          }
+        </div>
+        }
+      </div>
+
       @if (tab() === 'lists') {
       <div class="cards-grid">
-        @for (pl of priceLists(); track pl.id) {
+        @for (pl of filteredLists(); track pl.id) {
         <div class="pl-card">
           <div class="pl-top">
             <div>
@@ -74,6 +110,8 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
             <button type="button" class="btn btn-primary btn-sm" (click)="adjust(pl, 2)">İskonto +%2</button>
           </div>
         </div>
+        } @empty {
+        <div class="empty-card">Filtreye uyan fiyat listesi bulunamadı.</div>
         }
       </div>
       }
@@ -94,7 +132,7 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
               </tr>
             </thead>
             <tbody>
-              @for (c of campaigns(); track c.id) {
+              @for (c of filteredCampaigns(); track c.id) {
               <tr>
                 <td class="strong-txt">{{ c.name }}</td>
                 <td class="muted-txt">{{ c.conditionText }}</td>
@@ -108,6 +146,8 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
                   </button>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="7" style="text-align:center; padding:28px" class="muted-txt">Aramaya uyan kampanya bulunamadı.</td></tr>
               }
             </tbody>
           </table>
@@ -151,6 +191,41 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
         </div>
       </div>
       }
+
+      @if (showCampaignModal()) {
+      <div class="overlay" (click)="showCampaignModal.set(false)"></div>
+      <div class="modal erp-modal">
+        <div class="modal-head">
+          <h3>Yeni Kampanya Kuralı</h3>
+          <button type="button" class="act-btn" (click)="showCampaignModal.set(false)"><span class="material-icons-outlined">close</span></button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Kampanya Adı</label><input class="form-input" [(ngModel)]="campDraft.name" placeholder="Örn: Bahar Bayi Sepet Fırsatı" /></div>
+          <div class="form-group">
+            <label class="form-label">Kural Tipi</label>
+            <select class="form-input" [(ngModel)]="campDraft.ruleType">
+              <option value="MinBasketDiscount">Minimum Sepet İndirimi</option>
+              <option value="BuyXGetY">X Al Y Bedava</option>
+              <option value="CategoryDiscount">Kategori İndirimi</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Koşul Açıklaması</label><input class="form-input" [(ngModel)]="campDraft.conditionText" placeholder="₺25.000 üzeri tek sipariş" /></div>
+          <div class="form-group"><label class="form-label">İndirim / Avantaj Etiketi</label><input class="form-input" [(ngModel)]="campDraft.discountLabel" placeholder="%10 Ek İskonto" /></div>
+          <div class="form-group"><label class="form-label">Geçerlilik Aralığı</label><input class="form-input" [(ngModel)]="campDraft.validRange" placeholder="01 Oca – 31 Mar 2027" /></div>
+          <div class="form-group">
+            <label class="form-label">Başlangıç Durumu</label>
+            <select class="form-input" [(ngModel)]="campDraft.isActive">
+              <option [ngValue]="true">Hemen Aktif</option>
+              <option [ngValue]="false">Taslak (Duraklatıldı)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="showCampaignModal.set(false)">İptal</button>
+          <button type="button" class="btn btn-primary" (click)="saveCampaign()">Kampanyayı Yayınla</button>
+        </div>
+      </div>
+      }
     </div>
     `,
     styles: [`
@@ -168,6 +243,13 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.48rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .search-box { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); min-width: 260px; flex: 1; max-width: 400px; }
+      .search-box .material-icons-outlined { font-size: 18px; color: var(--text-muted); }
+      .search-box input { background: transparent; border: none; color: var(--text-primary); width: 100%; font-size: 0.83rem; outline: none; }
+      .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+      .filter-pill { padding: 7px 14px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.78rem; font-weight: 500; }
+      .filter-pill.active { background: var(--cat-lime); color: #0b0f17; border-color: var(--cat-lime); font-weight: 600; }
       .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
       .pl-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
       .pl-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
@@ -176,6 +258,7 @@ import { CampaignRule, PriceList } from '../../core/models/price-list.model';
       .disc-badge { padding: 6px 12px; border-radius: 999px; background: var(--cat-blue); color: #fff; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
       .pl-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-secondary); background: var(--bg-elevated); padding: 10px 12px; border-radius: 14px; }
       .pl-actions { display: flex; gap: 8px; justify-content: flex-end; }
+      .empty-card { grid-column: 1 / -1; padding: 28px; text-align: center; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 20px; color: var(--text-muted); font-size: 0.85rem; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .strong-txt { color: var(--text-primary); font-weight: 600; }
@@ -195,9 +278,31 @@ export class PriceListsComponent implements OnInit {
     tab = signal<'lists' | 'campaigns'>('lists');
     priceLists = signal<PriceList[]>([]);
     campaigns = signal<CampaignRule[]>([]);
+    search = signal('');
+    segmentFilter = signal<'Tümü' | PriceList['segment']>('Tümü');
     showModal = signal(false);
+    showCampaignModal = signal(false);
+
+    readonly segments: ('Tümü' | PriceList['segment'])[] = ['Tümü', 'Perakende', 'Toptan Bayi', 'VIP Kurumsal', 'İhracat'];
 
     draft = { code: 'FYT-NEW', name: '', segment: 'Toptan Bayi' as PriceList['segment'], currency: 'TRY' as PriceList['currency'], discountPercent: 10, productCount: 150, validUntil: '2027-12-31', isActive: true };
+    campDraft = { name: '', ruleType: 'MinBasketDiscount' as CampaignRule['ruleType'], conditionText: '', discountLabel: '%10 Ek İskonto', validRange: '01 Oca – 31 Mar 2027', isActive: true };
+
+    readonly filteredLists = computed(() => {
+        const q = this.search().trim().toLowerCase();
+        const seg = this.segmentFilter();
+        return this.priceLists().filter(pl =>
+            (seg === 'Tümü' || pl.segment === seg) &&
+            (!q || pl.code.toLowerCase().includes(q) || pl.name.toLowerCase().includes(q) || pl.segment.toLowerCase().includes(q))
+        );
+    });
+
+    readonly filteredCampaigns = computed(() => {
+        const q = this.search().trim().toLowerCase();
+        return this.campaigns().filter(c =>
+            !q || c.name.toLowerCase().includes(q) || c.conditionText.toLowerCase().includes(q) || c.discountLabel.toLowerCase().includes(q)
+        );
+    });
 
     readonly activeCampaignCount = computed(() => this.campaigns().filter(c => c.isActive).length);
     readonly totalCampaignUsage = computed(() => this.campaigns().reduce((s, c) => s + c.usageCount, 0));
@@ -220,6 +325,13 @@ export class PriceListsComponent implements OnInit {
         });
     }
 
+    bulkAdjust(delta: number): void {
+        this.plService.bulkAdjustAll(delta).subscribe(updated => {
+            this.priceLists.set(updated);
+            this.toast.success('Toplu İskonto Güncellendi', `Tüm listelere ${delta > 0 ? '+' : ''}%${delta} uygulandı.`);
+        });
+    }
+
     toggleCamp(c: CampaignRule): void {
         this.plService.toggleCampaign(c.id).subscribe(updated => {
             if (updated) {
@@ -237,7 +349,46 @@ export class PriceListsComponent implements OnInit {
         this.plService.createPriceList({ ...this.draft, name: this.draft.name.trim() }).subscribe(created => {
             this.priceLists.update(list => [created, ...list]);
             this.showModal.set(false);
+            this.draft.name = '';
             this.toast.success('Fiyat Listesi Oluşturuldu', `${created.code} — ${created.name}`);
         });
+    }
+
+    saveCampaign(): void {
+        if (!this.campDraft.name.trim() || !this.campDraft.conditionText.trim()) {
+            this.toast.warning('Eksik Bilgi', 'Kampanya adı ve koşul bilgisini girin.');
+            return;
+        }
+        this.plService.createCampaign({ ...this.campDraft, name: this.campDraft.name.trim() }).subscribe(created => {
+            this.campaigns.update(list => [created, ...list]);
+            this.showCampaignModal.set(false);
+            this.campDraft.name = '';
+            this.campDraft.conditionText = '';
+            this.toast.success('Kampanya Oluşturuldu', `${created.name} kampanya motoruna eklendi.`);
+        });
+    }
+
+    exportCsv(): void {
+        let csv = '';
+        let filename = '';
+        if (this.tab() === 'lists') {
+            const headers = ['Kod', 'Ad', 'Segment', 'Para Birimi', 'İskonto (%)', 'Ürün Sayısı', 'Geçerlilik'];
+            const rows = this.filteredLists().map(p => [p.code, p.name, p.segment, p.currency, p.discountPercent, p.productCount, p.validUntil]);
+            csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            filename = `fiyat-listeleri-${new Date().toISOString().split('T')[0]}.csv`;
+        } else {
+            const headers = ['Kampanya', 'Koşul', 'Avantaj', 'Geçerlilik', 'Kullanım', 'Durum'];
+            const rows = this.filteredCampaigns().map(c => [c.name, c.conditionText, c.discountLabel, c.validRange, c.usageCount, c.isActive ? 'Aktif' : 'Duraklatıldı']);
+            csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            filename = `kampanyalar-${new Date().toISOString().split('T')[0]}.csv`;
+        }
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${filename} oluşturuldu.`);
     }
 }

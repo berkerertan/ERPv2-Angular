@@ -1,5 +1,6 @@
 import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../core/services/toast.service';
 
 interface B2bProduct {
@@ -12,27 +13,65 @@ interface B2bProduct {
     minQty: number;
 }
 
+interface B2bCartItem {
+    product: B2bProduct;
+    qty: number;
+}
+
+interface B2bOrderRecord {
+    orderNo: string;
+    date: string;
+    itemCount: number;
+    totalAmount: number;
+    savings: number;
+    status: 'Onaylandı' | 'Limit Onayında';
+    items: { sku: string; qty: number }[];
+}
+
+const HISTORY_KEY = 'stoknet_b2b_orders_v1';
+
 @Component({
     selector: 'app-b2b-portal',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, FormsModule],
     template: `
     <div class="erp-page">
       <div class="erp-head">
         <div>
           <h1 class="erp-title">B2B Bayi Sipariş Portalı<span class="curly">{{ '{' }}VIP -%18{{ '}' }}</span></h1>
-          <p class="erp-sub">Bayilerin kendi özel fiyat listesi ve kredi limiti dahilinde self-servis toptan sipariş ekranı</p>
+          <p class="erp-sub">Bayilerin kendi özel fiyat listesi, kredi limiti ve geçmiş sipariş tekrarlama akışıyla self-servis toptan siparişi</p>
         </div>
-        <div class="credit-pill">
-          <span>Kullanılabilir Bayi Limiti:</span>
-          <strong>₺{{ (creditLimit - cartTotal()).toLocaleString('tr-TR') }}</strong>
+        <div class="head-right">
+          @if (orderHistory().length > 0) {
+          <button type="button" class="btn btn-secondary" (click)="exportHistoryCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>Sipariş Geçmişi CSV</span>
+          </button>
+          }
+          <div class="credit-pill" [class.over]="cartTotal() > creditLimit">
+            <span>Kullanılabilir Bayi Limiti:</span>
+            <strong>₺{{ (creditLimit - cartTotal()).toLocaleString('tr-TR') }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="search-box">
+          <span class="material-icons-outlined">search</span>
+          <input type="text" placeholder="SKU, ürün adı veya kategori ara..."
+                 [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+        <div class="pill-filters">
+          @for (cat of categories; track cat) {
+          <button type="button" class="filter-pill" [class.active]="categoryFilter() === cat" (click)="categoryFilter.set(cat)">{{ cat }}</button>
+          }
         </div>
       </div>
 
       <div class="b2b-layout">
         <!-- Catalog -->
         <div class="catalog-grid">
-          @for (p of catalog; track p.sku) {
+          @for (p of filteredCatalog(); track p.sku) {
           <div class="prod-card">
             <div class="prod-top">
               <span class="sku-tag">{{ p.sku }}</span>
@@ -49,25 +88,42 @@ interface B2bProduct {
               <span>Sepete Ekle (+{{ p.minQty }})</span>
             </button>
           </div>
+          } @empty {
+          <div class="empty-card">Aramanıza uygun B2B katalog ürünü bulunamadı.</div>
           }
         </div>
 
         <!-- Dealer Cart -->
         <aside class="cart-panel">
-          <h3>Bayi Sipariş Sepeti</h3>
+          <div class="cart-head">
+            <h3>Bayi Sipariş Sepeti ({{ totalUnits() }} ad)</h3>
+            @if (cart().length > 0) {
+            <button type="button" class="clear-btn" (click)="cart.set([])">Temizle</button>
+            }
+          </div>
           @if (cart().length === 0) {
-          <p class="muted-txt">Sepetiniz boş. Katalogdan ürün ekleyin.</p>
+          <p class="muted-txt">Sepetiniz boş. Katalogdan ürün ekleyin veya geçmiş siparişten tek tıkla tekrarlayın.</p>
           } @else {
           <div class="cart-list">
             @for (item of cart(); track item.product.sku) {
             <div class="cart-row">
-              <div>
+              <div class="cart-info">
                 <div class="strong-txt">{{ item.product.name }}</div>
-                <div class="muted-txt">{{ item.qty }} × ₺{{ item.product.dealerPrice.toLocaleString('tr-TR') }}</div>
+                <div class="muted-txt">₺{{ item.product.dealerPrice.toLocaleString('tr-TR') }} / adet</div>
               </div>
-              <strong>₺{{ (item.qty * item.product.dealerPrice).toLocaleString('tr-TR') }}</strong>
+              <div class="qty-controls">
+                <button type="button" class="qty-btn" (click)="updateQty(item.product.sku, -item.product.minQty)">−</button>
+                <span class="qty-val">{{ item.qty }}</span>
+                <button type="button" class="qty-btn" (click)="updateQty(item.product.sku, item.product.minQty)">+</button>
+                <button type="button" class="qty-btn qty-btn--del" title="Sil" (click)="removeFromCart(item.product.sku)">×</button>
+              </div>
+              <strong class="line-sum">₺{{ (item.qty * item.product.dealerPrice).toLocaleString('tr-TR') }}</strong>
             </div>
             }
+          </div>
+          <div class="savings-bar">
+            <span>VIP Bayi Tasarrufunuz</span>
+            <strong>₺{{ totalSavings().toLocaleString('tr-TR') }}</strong>
           </div>
           <div class="cart-total">
             <span>Genel Toplam</span>
@@ -77,6 +133,45 @@ interface B2bProduct {
           }
         </aside>
       </div>
+
+      @if (orderHistory().length > 0) {
+      <div class="table-card">
+        <div class="section-head">
+          <h3>Son Bayi Siparişleri</h3>
+          <span class="muted-txt">{{ orderHistory().length }} kayıt</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sipariş No</th>
+                <th>Tarih</th>
+                <th>Toplam Adet</th>
+                <th>Bayi Tasarrufu</th>
+                <th>Tutar</th>
+                <th>Durum</th>
+                <th style="text-align:right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of orderHistory(); track h.orderNo) {
+              <tr>
+                <td class="sku-tag">{{ h.orderNo }}</td>
+                <td class="muted-txt">{{ h.date }}</td>
+                <td>{{ h.itemCount }} adet</td>
+                <td style="color:var(--cat-green); font-weight:600">₺{{ h.savings.toLocaleString('tr-TR') }}</td>
+                <td class="strong-txt">₺{{ h.totalAmount.toLocaleString('tr-TR') }}</td>
+                <td><span class="badge" [ngClass]="h.status === 'Onaylandı' ? 'badge-success' : 'badge-warning'">{{ h.status }}</span></td>
+                <td style="text-align:right">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="reorder(h)">Sepete Aktar</button>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      }
     </div>
     `,
     styles: [`
@@ -85,22 +180,46 @@ interface B2bProduct {
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+      .head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
       .credit-pill { padding: 10px 16px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 0.82rem; display: flex; gap: 8px; align-items: center; }
       .credit-pill strong { color: var(--primary-400); font-size: 0.95rem; }
-      .b2b-layout { display: grid; grid-template-columns: minmax(0, 8fr) minmax(290px, 4fr); gap: 18px; align-items: start; }
-      .catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+      .credit-pill.over { border-color: var(--danger); }
+      .credit-pill.over strong { color: var(--danger); }
+      .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .search-box { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); min-width: 240px; flex: 1; max-width: 380px; }
+      .search-box .material-icons-outlined { font-size: 18px; color: var(--text-muted); }
+      .search-box input { background: transparent; border: none; color: var(--text-primary); width: 100%; font-size: 0.83rem; outline: none; }
+      .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+      .filter-pill { padding: 7px 12px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.76rem; font-weight: 500; }
+      .filter-pill.active { background: var(--cat-lime); color: #0b0f17; border-color: var(--cat-lime); font-weight: 600; }
+      .b2b-layout { display: grid; grid-template-columns: minmax(0, 7.5fr) minmax(320px, 4.5fr); gap: 18px; align-items: start; }
+      .catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
       .prod-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
       .prod-top { display: flex; justify-content: space-between; align-items: center; }
-      .sku-tag { font-size: 0.72rem; font-weight: 700; color: var(--primary-400); }
+      .sku-tag { font-size: 0.75rem; font-weight: 700; color: var(--primary-400); }
       .prod-card h3 { font-size: 0.96rem; font-weight: 700; line-height: 1.3; }
       .price-row { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
       .old-price { font-size: 0.78rem; color: var(--text-muted); text-decoration: line-through; }
       .dealer-price { font-size: 1.2rem; color: var(--primary-400); }
+      .empty-card { grid-column: 1 / -1; padding: 28px; text-align: center; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 20px; color: var(--text-muted); font-size: 0.85rem; }
       .cart-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+      .cart-head { display: flex; justify-content: space-between; align-items: center; }
+      .clear-btn { font-size: 0.76rem; color: var(--danger); background: transparent; font-weight: 600; }
       .cart-list { display: flex; flex-direction: column; gap: 10px; }
-      .cart-row { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); font-size: 0.82rem; }
+      .cart-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); font-size: 0.82rem; }
+      .cart-info { flex: 1 1 140px; }
+      .qty-controls { display: inline-flex; align-items: center; gap: 4px; }
+      .qty-btn { width: 24px; height: 24px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-primary); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+      .qty-btn--del { color: var(--danger); }
+      .qty-val { min-width: 26px; text-align: center; font-weight: 700; font-size: 0.8rem; }
+      .line-sum { min-width: 78px; text-align: right; }
+      .savings-bar { display: flex; justify-content: space-between; font-size: 0.78rem; padding: 8px 12px; border-radius: 12px; background: rgba(78, 149, 106, 0.14); color: var(--cat-green); }
       .cart-total { display: flex; justify-content: space-between; align-items: center; font-size: 1rem; padding-top: 4px; }
       .cart-total strong { color: var(--primary-400); font-size: 1.3rem; }
+      .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
+      .section-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+      .section-head h3 { font-size: 1rem; font-weight: 700; }
+      .table-responsive { overflow-x: auto; }
       .strong-txt { color: var(--text-primary); font-weight: 600; }
       .muted-txt { color: var(--text-muted); font-size: 0.75rem; }
       @media (max-width: 960px) { .b2b-layout { grid-template-columns: 1fr; } }
@@ -119,8 +238,37 @@ export class B2bPortalComponent {
         { sku: 'SKU-7741', name: 'İş Güvenliği Montu Reflektörlü', category: 'İş Güvenliği', listPrice: 1450, dealerPrice: 1189, stock: 69, minQty: 10 }
     ];
 
-    cart = signal<{ product: B2bProduct; qty: number }[]>([]);
+    readonly categories: string[] = ['Tümü', ...Array.from(new Set(this.catalog.map(p => p.category)))];
+
+    search = signal('');
+    categoryFilter = signal('Tümü');
+    cart = signal<B2bCartItem[]>([]);
+    orderHistory = signal<B2bOrderRecord[]>(this.readHistory());
+
+    readonly filteredCatalog = computed(() => {
+        const q = this.search().trim().toLowerCase();
+        const cat = this.categoryFilter();
+        return this.catalog.filter(p =>
+            (cat === 'Tümü' || p.category === cat) &&
+            (!q || p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+        );
+    });
+
+    readonly totalUnits = computed(() => this.cart().reduce((s, c) => s + c.qty, 0));
     readonly cartTotal = computed(() => this.cart().reduce((s, c) => s + c.qty * c.product.dealerPrice, 0));
+    readonly totalSavings = computed(() => this.cart().reduce((s, c) => s + c.qty * (c.product.listPrice - c.product.dealerPrice), 0));
+
+    private readHistory(): B2bOrderRecord[] {
+        try {
+            const raw = localStorage.getItem(HISTORY_KEY);
+            if (raw) return JSON.parse(raw);
+        } catch { /* ignore */ }
+        return [];
+    }
+
+    private persistHistory(list: B2bOrderRecord[]): void {
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+    }
 
     addToCart(p: B2bProduct): void {
         this.cart.update(list => {
@@ -130,13 +278,65 @@ export class B2bPortalComponent {
         });
     }
 
-    submitOrder(): void {
-        if (this.cartTotal() > this.creditLimit) {
-            this.toast.warning('Limit Aşımı', 'Sipariş tutarı bayi limitini aştığı için Onay Kuyruğu\'na yönlendirildi.');
-            return;
+    updateQty(sku: string, delta: number): void {
+        this.cart.update(list =>
+            list
+                .map(i => i.product.sku === sku ? { ...i, qty: i.qty + delta } : i)
+                .filter(i => i.qty > 0)
+        );
+    }
+
+    removeFromCart(sku: string): void {
+        this.cart.update(list => list.filter(i => i.product.sku !== sku));
+    }
+
+    reorder(record: B2bOrderRecord): void {
+        const restored: B2bCartItem[] = [];
+        for (const row of record.items) {
+            const prod = this.catalog.find(p => p.sku === row.sku);
+            if (prod) restored.push({ product: prod, qty: row.qty });
         }
+        this.cart.set(restored);
+        this.toast.info('Sepete Aktarıldı', `${record.orderNo} kalemleri tekrar sipariş için sepete yüklendi.`);
+    }
+
+    submitOrder(): void {
         const total = this.cartTotal();
+        const savings = this.totalSavings();
+        const overLimit = total > this.creditLimit;
+        const record: B2bOrderRecord = {
+            orderNo: `B2B-${new Date().getFullYear()}-${String(this.orderHistory().length + 101)}`,
+            date: new Date().toISOString().split('T')[0],
+            itemCount: this.totalUnits(),
+            totalAmount: total,
+            savings,
+            status: overLimit ? 'Limit Onayında' : 'Onaylandı',
+            items: this.cart().map(i => ({ sku: i.product.sku, qty: i.qty }))
+        };
+        this.orderHistory.update(list => {
+            const next = [record, ...list];
+            this.persistHistory(next);
+            return next;
+        });
         this.cart.set([]);
-        this.toast.success('B2B Siparişi Alındı', `₺${total.toLocaleString('tr-TR')} tutarlı bayi siparişi ERP kuyruğuna aktarıldı.`);
+        if (overLimit) {
+            this.toast.warning('Limit Aşımı', `${record.orderNo} tutarı bayi limitini aştığı için Onay Kuyruğu'na yönlendirildi.`);
+        } else {
+            this.toast.success('B2B Siparişi Alındı', `${record.orderNo} (₺${total.toLocaleString('tr-TR')}) ERP kuyruğuna aktarıldı.`);
+        }
+    }
+
+    exportHistoryCsv(): void {
+        const headers = ['Sipariş No', 'Tarih', 'Adet', 'Bayi Tasarrufu (₺)', 'Tutar (₺)', 'Durum'];
+        const rows = this.orderHistory().map(h => [h.orderNo, h.date, h.itemCount, h.savings, h.totalAmount, h.status]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `b2b-siparis-gecmisi-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'B2B sipariş geçmişi dışa aktarıldı.');
     }
 }

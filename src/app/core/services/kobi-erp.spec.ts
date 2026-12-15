@@ -34,8 +34,12 @@ import { MaintenanceCmmsService } from './maintenance-cmms.service';
 import { ShiftOvertimeService, calculateOvertimePay } from './shift-overtime.service';
 import { ProductBundlesService, computeBundleCapacity } from './product-bundles.service';
 import { computePnlMetrics } from './pnl-statement.service';
+import { PriceListService } from './price-list.service';
+import { ProjectCostingService } from './project-costing.service';
+import { FleetService } from './fleet.service';
 import { AssetQrLabelsComponent } from '../../features/asset-qr-labels/asset-qr-labels.component';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
+import { B2bPortalComponent } from '../../features/b2b-portal/b2b-portal.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
     let httpMock: HttpTestingController;
@@ -730,5 +734,74 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         expect(disputed?.status).toBe('Disputed');
         expect(disputed?.disputeNote).toBe('Fatura #412 eksik işlenmiş');
         expect(disputed?.respondedAt).toBeTruthy();
+    });
+
+    it('PriceListService creates campaigns and bulk-adjusts all price list discounts within bounds', async () => {
+        const service = TestBed.inject(PriceListService);
+        const campPromise = firstValueFrom(service.createCampaign({
+            name: 'Kış Toptan Fırsatı',
+            ruleType: 'MinBasketDiscount',
+            conditionText: '₺30.000 üzeri sipariş',
+            discountLabel: '%7 İndirim',
+            validRange: '01 Oca – 28 Şub 2027',
+            isActive: true
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/price-lists/campaigns') && r.method === 'POST').error(new ProgressEvent('error'));
+        const createdCamp = await campPromise;
+        expect(createdCamp.usageCount).toBe(0);
+        expect(createdCamp.isActive).toBe(true);
+
+        const bulkPromise = firstValueFrom(service.bulkAdjustAll(3));
+        httpMock.expectOne(r => r.url.endsWith('/price-lists/bulk-adjust') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const adjusted = await bulkPromise;
+        expect(adjusted.length).toBeGreaterThan(0);
+        expect(adjusted[0].discountPercent).toBe(3); // seed Perakende was 0 -> 3
+    });
+
+    it('ProjectCostingService.addCost increments material and labor costs accurately', async () => {
+        const service = TestBed.inject(ProjectCostingService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/projects-costing')).error(new ProgressEvent('error'));
+        const projects = await listPromise;
+        const p = projects[0];
+
+        const addPromise = firstValueFrom(service.addCost(p.id, 12000, 8000));
+        httpMock.expectOne(r => r.url.includes('/cost') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const updated = await addPromise;
+        expect(updated?.materialCost).toBe(p.materialCost + 12000);
+        expect(updated?.laborAndExpenseCost).toBe(p.laborAndExpenseCost + 8000);
+    });
+
+    it('FleetService.logFuelAndKm accumulates odometer km and monthly fuel cost', async () => {
+        const service = TestBed.inject(FleetService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/fleet')).error(new ProgressEvent('error'));
+        const vehicles = await listPromise;
+        const v = vehicles[0];
+
+        const logPromise = firstValueFrom(service.logFuelAndKm(v.id, 420, 2650));
+        httpMock.expectOne(r => r.url.includes('/telemetry') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const updated = await logPromise;
+        expect(updated?.km).toBe(v.km + 420);
+        expect(updated?.monthlyFuelCost).toBe(v.monthlyFuelCost + 2650);
+    });
+
+    it('B2bPortalComponent tracks cart quantities, savings, order history, and one-click reorder', () => {
+        const comp = TestBed.runInInjectionContext(() => new B2bPortalComponent());
+        const item = comp.catalog[0];
+        comp.addToCart(item);
+        expect(comp.totalUnits()).toBe(item.minQty);
+        expect(comp.totalSavings()).toBe(item.minQty * (item.listPrice - item.dealerPrice));
+
+        comp.updateQty(item.sku, item.minQty);
+        expect(comp.totalUnits()).toBe(item.minQty * 2);
+
+        comp.submitOrder();
+        expect(comp.cart().length).toBe(0);
+        expect(comp.orderHistory().length).toBe(1);
+        expect(comp.orderHistory()[0].status).toBe('Onaylandı');
+
+        comp.reorder(comp.orderHistory()[0]);
+        expect(comp.totalUnits()).toBe(item.minQty * 2);
     });
 });

@@ -16,17 +16,29 @@ import { BillingCycle, ContractStatus, CustomerContract } from '../../core/model
           <h1 class="erp-title">Sözleşme &amp; Periyodik Fatura<span class="curly">{{ '{' }}{{ contracts().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Bakım/hizmet sözleşmeleri, yenileme uyarıları ve tek tıkla düzenli dönem faturalandırma</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Sözleşme</span>
-        </button>
+        <div class="erp-actions">
+          @if (activeCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkInvoiceActive()">
+            <span class="material-icons-outlined">done_all</span>
+            <span>Toplu Dönem Faturası ({{ activeCount() }})</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV Dışa Aktar</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Sözleşme</span>
+          </button>
+        </div>
       </div>
 
       <div class="kpi-strip">
         <div class="kpi-box" style="--accent: var(--cat-lime)">
           <span class="kpi-lbl">Aylık Yinelenen Gelir (MRR)</span>
           <strong class="kpi-num" style="color:var(--primary-400)">₺{{ mrr().toLocaleString('tr-TR') }}</strong>
-          <small>Aktif sözleşmeler aylık eşdeğeri</small>
+          <small>Yıllık ARR: ₺{{ (mrr() * 12).toLocaleString('tr-TR') }}</small>
         </div>
         <div class="kpi-box" style="--accent: var(--cat-green)">
           <span class="kpi-lbl">Aktif / Yenilenen</span>
@@ -45,6 +57,20 @@ import { BillingCycle, ContractStatus, CustomerContract } from '../../core/model
         </div>
       </div>
 
+      <div class="filter-bar">
+        <div class="search-box">
+          <span class="material-icons-outlined">search</span>
+          <input type="text" placeholder="Sözleşme no, başlık veya cari hesap ara..."
+                 [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+        <div class="pill-filters">
+          <button type="button" class="filter-pill" [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">Tümü</button>
+          <button type="button" class="filter-pill" [class.active]="statusFilter() === 'Active'" (click)="statusFilter.set('Active')">Aktif</button>
+          <button type="button" class="filter-pill" [class.active]="statusFilter() === 'ExpiringSoon'" (click)="statusFilter.set('ExpiringSoon')">Yenileme Yakın</button>
+          <button type="button" class="filter-pill" [class.active]="statusFilter() === 'Expired'" (click)="statusFilter.set('Expired')">Süresi Doldu</button>
+        </div>
+      </div>
+
       <div class="table-card">
         <div class="table-responsive">
           <table class="data-table">
@@ -60,7 +86,7 @@ import { BillingCycle, ContractStatus, CustomerContract } from '../../core/model
               </tr>
             </thead>
             <tbody>
-              @for (c of contracts(); track c.id) {
+              @for (c of filteredContracts(); track c.id) {
               <tr>
                 <td class="doc-no">{{ c.contractNo }}</td>
                 <td>
@@ -88,6 +114,8 @@ import { BillingCycle, ContractStatus, CustomerContract } from '../../core/model
                   </div>
                 </td>
               </tr>
+              } @empty {
+              <tr><td colspan="7" style="text-align:center; padding:28px" class="muted-txt">Filtreye uyan sözleşme bulunamadı.</td></tr>
               }
             </tbody>
           </table>
@@ -130,11 +158,19 @@ import { BillingCycle, ContractStatus, CustomerContract } from '../../core/model
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+      .erp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
       .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
       .kpi-box { background: var(--bg-card); border: 1px solid var(--border-color); border-top: 3px solid var(--accent); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.48rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
+      .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .search-box { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); min-width: 260px; flex: 1; max-width: 400px; }
+      .search-box .material-icons-outlined { font-size: 18px; color: var(--text-muted); }
+      .search-box input { background: transparent; border: none; color: var(--text-primary); width: 100%; font-size: 0.83rem; outline: none; }
+      .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+      .filter-pill { padding: 7px 14px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.78rem; font-weight: 500; }
+      .filter-pill.active { background: var(--cat-lime); color: #0b0f17; border-color: var(--cat-lime); font-weight: 600; }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
       .table-responsive { overflow-x: auto; }
       .doc-no { font-weight: 700; color: var(--primary-400); font-size: 0.83rem; }
@@ -156,6 +192,8 @@ export class ContractsComponent implements OnInit {
     private toast = inject(ToastService);
 
     contracts = signal<CustomerContract[]>([]);
+    search = signal('');
+    statusFilter = signal<'ALL' | 'Active' | 'ExpiringSoon' | 'Expired'>('ALL');
     showModal = signal(false);
 
     draft = {
@@ -168,6 +206,18 @@ export class ContractsComponent implements OnInit {
         autoRenew: true
     };
 
+    readonly filteredContracts = computed(() => {
+        const q = this.search().trim().toLowerCase();
+        const st = this.statusFilter();
+        return this.contracts().filter(c => {
+            const matchSt = st === 'ALL'
+                || (st === 'Active' && (c.status === 'Active' || c.status === 'Renewed'))
+                || c.status === st;
+            const matchQ = !q || c.contractNo.toLowerCase().includes(q) || c.title.toLowerCase().includes(q) || c.cariName.toLowerCase().includes(q);
+            return matchSt && matchQ;
+        });
+    });
+
     readonly mrr = computed(() => Math.round(
         this.contracts()
             .filter(c => c.status !== 'Expired')
@@ -179,6 +229,25 @@ export class ContractsComponent implements OnInit {
 
     ngOnInit(): void {
         this.contractService.getAll().subscribe(list => this.contracts.set(list));
+    }
+
+    bulkInvoiceActive(): void {
+        const targets = this.contracts().filter(c => c.status === 'Active' || c.status === 'Renewed');
+        if (!targets.length) return;
+        let done = 0;
+        let total = 0;
+        targets.forEach(c => {
+            total += c.amountPerPeriod;
+            this.contractService.issuePeriodInvoice(c.id).subscribe(updated => {
+                if (updated) {
+                    this.contracts.update(list => list.map(x => x.id === c.id ? updated : x));
+                }
+                done++;
+                if (done === targets.length) {
+                    this.toast.success('Toplu Dönem Faturası Kesildi', `${targets.length} aktif sözleşme için toplam ₺${total.toLocaleString('tr-TR')} faturalandırıldı.`);
+                }
+            });
+        });
     }
 
     issueInvoice(c: CustomerContract): void {
@@ -207,8 +276,27 @@ export class ContractsComponent implements OnInit {
         this.contractService.create({ ...this.draft }).subscribe(created => {
             this.contracts.update(list => [created, ...list]);
             this.showModal.set(false);
+            this.draft.title = '';
+            this.draft.cariName = '';
             this.toast.success('Sözleşme Eklendi', `${created.contractNo} aktif edildi.`);
         });
+    }
+
+    exportCsv(): void {
+        const headers = ['Sözleşme No', 'Başlık', 'Cari Hesap', 'Periyot', 'Tutar (₺)', 'Başlangıç', 'Bitiş', 'Son Fatura', 'Durum'];
+        const rows = this.filteredContracts().map(c => [
+            c.contractNo, c.title, c.cariName, this.cycleLabel(c.billingCycle), c.amountPerPeriod,
+            c.startDate, c.endDate, c.lastInvoicedDate || '', this.statusLabel(c.status)
+        ]);
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sozlesmeler-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', 'Sözleşme listesi dışa aktarıldı.');
     }
 
     cycleLabel(c: BillingCycle): string {
