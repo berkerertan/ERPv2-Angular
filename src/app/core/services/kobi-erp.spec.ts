@@ -31,6 +31,10 @@ import { ImportExportService, calculateLandedCost } from './import-export.servic
 import { CorporateCardsService } from './corporate-cards.service';
 import { scoreBranchPerformance } from './branch-benchmark.service';
 import { MaintenanceCmmsService } from './maintenance-cmms.service';
+import { ShiftOvertimeService, calculateOvertimePay } from './shift-overtime.service';
+import { computeBundleCapacity } from './product-bundles.service';
+import { computePnlMetrics } from './pnl-statement.service';
+import { AssetQrLabelsComponent } from '../../features/asset-qr-labels/asset-qr-labels.component';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -623,5 +627,73 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         const updated = await donePromise;
         expect(updated?.lastDoneDate).toBe(new Date().toISOString().split('T')[0]);
         expect(new Date(updated!.nextDueDate).getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('ShiftOvertimeService computes Turkish 1.5x weekday and 2.0x weekend overtime pay', async () => {
+        const calc = calculateOvertimePay({
+            id: 's1', employeeCode: 'P-1', fullName: 'Ali', department: 'Depo',
+            shift: 'Sabah (08-17)', hourlyRate: 200, regularHours: 180,
+            weekdayOvertimeHours: 10, weekendOvertimeHours: 5, absenceDays: 0
+        });
+        // 10*200*1.5 + 5*200*2.0 = 3000 + 2000 = 5000
+        expect(calc.overtimePay).toBe(5000);
+        expect(calc.totalHours).toBe(195);
+
+        const service = TestBed.inject(ShiftOvertimeService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/shift-overtime')).error(new ProgressEvent('error'));
+        const rows = await listPromise;
+        const origWd = rows[0].weekdayOvertimeHours;
+
+        const addPromise = firstValueFrom(service.addOvertime(rows[0].id, 2, 0));
+        httpMock.expectOne(r => r.url.includes('/overtime') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const updated = await addPromise;
+        expect(updated?.weekdayOvertimeHours).toBe(origWd + 2);
+    });
+
+    it('computeBundleCapacity limits buildable sets to bottleneck component stock and calculates margin', () => {
+        const metrics = computeBundleCapacity({
+            id: 'b1', bundleSku: 'SET-X', title: 'Test Set', channel: 'Tümü', salePrice: 1000, isActive: true,
+            components: [
+                { sku: 'A', name: 'Parça A', qtyPerBundle: 2, availableStock: 10, unitCost: 200 },
+                { sku: 'B', name: 'Parça B', qtyPerBundle: 3, availableStock: 9, unitCost: 100 }
+            ]
+        });
+        // bottleneck: floor(9/3) = 3 sets; cost = 2*200 + 3*100 = 700; profit = 300 (30%)
+        expect(metrics.buildableSets).toBe(3);
+        expect(metrics.bundleCost).toBe(700);
+        expect(metrics.grossProfit).toBe(300);
+        expect(metrics.marginPct).toBe(30);
+    });
+
+    it('computePnlMetrics derives net sales, gross profit, EBITDA, and net income accurately', () => {
+        const res = computePnlMetrics({
+            id: 'p1', period: '2026-12', label: 'Aralık 2026',
+            grossSales: 1000000, salesReturnsAndDiscounts: 50000, cogs: 600000,
+            payrollExpense: 100000, rentAndUtilities: 50000, logisticsAndMarketing: 50000,
+            depreciationAndFinance: 30000
+        });
+        expect(res.netSales).toBe(950000);
+        expect(res.grossProfit).toBe(350000);
+        expect(res.ebitda).toBe(150000);
+        expect(res.netIncome).toBe(120000);
+    });
+
+    it('AssetQrLabelsComponent toggles selection and appends custom QR labels', () => {
+        const comp = TestBed.runInInjectionContext(() => new AssetQrLabelsComponent());
+        const before = comp.labels().length;
+        comp.newCode = 'C-09-01';
+        comp.newTitle = 'Özel Palet Rafı';
+        comp.addCustomLabel();
+        expect(comp.labels().length).toBe(before + 1);
+        expect(comp.labels()[0].code).toBe('C-09-01');
+        expect(comp.labels()[0].selected).toBe(true);
+    });
+
+    it('AssetQrLabelsComponent filters labels by kind cleanly', () => {
+        const comp = TestBed.runInInjectionContext(() => new AssetQrLabelsComponent());
+        comp.kindFilter.set('Demirbaş');
+        expect(comp.filtered().every(l => l.kind === 'Demirbaş')).toBe(true);
+        expect(comp.filtered().length).toBeGreaterThan(0);
     });
 });

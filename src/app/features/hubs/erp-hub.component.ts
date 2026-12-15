@@ -30,6 +30,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', loadComponent: () => import('../lot-tracking/lot-tracking.component').then(m => m.LotTrackingComponent) },
             { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', loadComponent: () => import('../production/production.component').then(m => m.ProductionComponent) },
             { id: 'subcontracting', label: 'Fason Üretim', icon: 'factory', loadComponent: () => import('../subcontracting/subcontracting.component').then(m => m.SubcontractingComponent) },
+            { id: 'asset-qr-labels', label: 'QR / Barkod Etiket', icon: 'qr_code_scanner', loadComponent: () => import('../asset-qr-labels/asset-qr-labels.component').then(m => m.AssetQrLabelsComponent) },
             { id: 'print-center', label: 'Belge Yazdırma (A4)', icon: 'print', loadComponent: () => import('../print-center/print-center.component').then(m => m.PrintCenterComponent) }
         ]
     },
@@ -41,6 +42,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'sales-commission', label: 'Plasiyer & Prim', icon: 'military_tech', loadComponent: () => import('../sales-commission/sales-commission.component').then(m => m.SalesCommissionComponent) },
             { id: 'margin-pricing', label: 'Kârlılık Simülatörü', icon: 'calculate', loadComponent: () => import('../margin-pricing/margin-pricing.component').then(m => m.MarginPricingComponent) },
             { id: 'loyalty-coupons', label: 'Sadakat & Kupon', icon: 'loyalty', loadComponent: () => import('../loyalty-coupons/loyalty-coupons.component').then(m => m.LoyaltyCouponsComponent) },
+            { id: 'product-bundles', label: 'Paket / Set (Bundle)', icon: 'widgets', loadComponent: () => import('../product-bundles/product-bundles.component').then(m => m.ProductBundlesComponent) },
             { id: 'ecommerce', label: 'E-Ticaret & İade', icon: 'storefront', loadComponent: () => import('../ecommerce-returns/ecommerce-returns.component').then(m => m.EcommerceReturnsComponent) },
             { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', loadComponent: () => import('../b2b-portal/b2b-portal.component').then(m => m.B2bPortalComponent) },
             { id: 'import-export', label: 'İthalat / İhracat', icon: 'public', loadComponent: () => import('../import-export/import-export.component').then(m => m.ImportExportComponent) },
@@ -53,6 +55,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         subtitle: 'Masraf, e-Mutabakat, vergi/SGK takvimi, kredi/leasing, döviz, bütçe, POS valör ve nakit simülatörü',
         tabs: [
             { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', loadComponent: () => import('../expenses/expenses.component').then(m => m.ExpensesComponent) },
+            { id: 'pnl-statement', label: 'Gelir Tablosu (P&L)', icon: 'assessment', loadComponent: () => import('../pnl-statement/pnl-statement.component').then(m => m.PnlStatementComponent) },
             { id: 'corporate-cards', label: 'Şirket Kartları', icon: 'credit_card', loadComponent: () => import('../corporate-cards/corporate-cards.component').then(m => m.CorporateCardsComponent) },
             { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', loadComponent: () => import('../reconciliations/reconciliations.component').then(m => m.ReconciliationsComponent) },
             { id: 'tax-calendar', label: 'Vergi & SGK Takvimi', icon: 'event_available', loadComponent: () => import('../tax-calendar/tax-calendar.component').then(m => m.TaxCalendarComponent) },
@@ -75,6 +78,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'document-vault', label: 'Evrak Kasası (DMS)', icon: 'folder_special', loadComponent: () => import('../document-vault/document-vault.component').then(m => m.DocumentVaultComponent) },
             { id: 'automation', label: 'Otomasyon Kuralları', icon: 'auto_awesome', loadComponent: () => import('../automation-rules/automation-rules.component').then(m => m.AutomationRulesComponent) },
             { id: 'hr-assets', label: 'Personel & Zimmet', icon: 'badge', loadComponent: () => import('../hr-assets/hr-assets.component').then(m => m.HrAssetsComponent) },
+            { id: 'shift-overtime', label: 'Vardiya & Puantaj', icon: 'schedule', loadComponent: () => import('../shift-overtime/shift-overtime.component').then(m => m.ShiftOvertimeComponent) },
             { id: 'projects', label: 'Proje & İş Maliyeti', icon: 'assignment', loadComponent: () => import('../projects-costing/projects-costing.component').then(m => m.ProjectsCostingComponent) },
             { id: 'fixed-assets', label: 'Sabit Kıymetler', icon: 'domain', loadComponent: () => import('../fixed-assets/fixed-assets.component').then(m => m.FixedAssetsComponent) },
             { id: 'maintenance-cmms', label: 'Makine Bakım (CMMS)', icon: 'engineering', loadComponent: () => import('../maintenance-cmms/maintenance-cmms.component').then(m => m.MaintenanceCmmsComponent) },
