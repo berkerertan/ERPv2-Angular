@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { FixedAssetService } from '../../core/services/fixed-asset.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DepreciationMethod, FixedAsset } from '../../core/models/fixed-asset.model';
+import { AccountingService } from '../../core/services/accounting.service';
+import { ChartOfAccountDto } from '../../core/models/accounting.model';
 
 @Component({
     selector: 'app-fixed-assets',
@@ -83,6 +85,11 @@ import { DepreciationMethod, FixedAsset } from '../../core/models/fixed-asset.mo
                       <summary>Dönem geçmişi</summary>
                       @for (entry of a.depreciationHistory; track entry.period) {
                         <div>{{ entry.period }}. dönem · {{ entry.amount | currency:'TRY' }} · {{ entry.createdAtUtc | date:'shortDate' }}</div>
+                        @if (entry.journalEntryId) {
+                          <small>Fiş bağlı</small>
+                        } @else if (entry.amount > 0) {
+                          <button type="button" class="btn btn-secondary btn-sm" (click)="openJournal(a.id, entry.period)">Fiş taslağı oluştur</button>
+                        }
                       }
                     </details>
                   }
@@ -93,6 +100,29 @@ import { DepreciationMethod, FixedAsset } from '../../core/models/fixed-asset.mo
           </table>
         </div>
       </div>
+      @if (journalTarget(); as target) {
+        <section class="table-card">
+          <h3>{{ target.period }}. dönem amortisman fişi</h3>
+          <label>Borç hesabı
+            <select [(ngModel)]="expenseAccountId">
+              <option value="">Hesap seçin</option>
+              @for (account of accounts(); track account.id) {
+                <option [value]="account.id">{{ account.code }} · {{ account.name }}</option>
+              }
+            </select>
+          </label>
+          <label>Alacak hesabı
+            <select [(ngModel)]="accumulatedAccountId">
+              <option value="">Hesap seçin</option>
+              @for (account of accounts(); track account.id) {
+                <option [value]="account.id">{{ account.code }} · {{ account.name }}</option>
+              }
+            </select>
+          </label>
+          <button class="btn btn-primary btn-sm" [disabled]="savingJournal() || !expenseAccountId || !accumulatedAccountId || expenseAccountId === accumulatedAccountId" (click)="saveJournal(target)">Taslağı kaydet</button>
+          <button class="btn btn-secondary btn-sm" [disabled]="savingJournal()" (click)="journalTarget.set(null)">Kapat</button>
+        </section>
+      }
 
       @if (showModal()) {
       <div class="overlay" (click)="showModal.set(false)"></div>
@@ -159,6 +189,42 @@ export class FixedAssetsComponent implements OnInit {
     private srv = inject(FixedAssetService);
     readonly isDemo = this.srv.isDemo;
     private toast = inject(ToastService);
+    private accounting = inject(AccountingService);
+    journalTarget = signal<{ assetId: string; period: number } | null>(null);
+    accounts = signal<ChartOfAccountDto[]>([]);
+    savingJournal = signal(false);
+    expenseAccountId = '';
+    accumulatedAccountId = '';
+
+    openJournal(assetId: string, period: number): void {
+        if (this.savingJournal()) return;
+        this.expenseAccountId = '';
+        this.accumulatedAccountId = '';
+        this.journalTarget.set({ assetId, period });
+        this.accounting.getChartOfAccounts(undefined, undefined, true).subscribe({
+            next: accounts => this.accounts.set(accounts),
+            error: () => this.toast.error('Muhasebe fişi', 'Hesap planı yüklenemedi.')
+        });
+    }
+
+    saveJournal(target: { assetId: string; period: number }): void {
+        this.savingJournal.set(true);
+        this.srv.createDepreciationJournal(target.assetId, target.period, this.expenseAccountId, this.accumulatedAccountId).subscribe({
+            next: journalEntryId => {
+                this.savingJournal.set(false);
+                this.journalTarget.set(null);
+                this.assets.update(rows => rows.map(asset => asset.id === target.assetId ? {
+                    ...asset, depreciationHistory: asset.depreciationHistory?.map(entry =>
+                        entry.period === target.period ? { ...entry, journalEntryId } : entry)
+                } : asset));
+                this.toast.success('Muhasebe fişi', 'Amortisman fişi taslak olarak kaydedildi.');
+            },
+            error: err => {
+                this.savingJournal.set(false);
+                this.toast.error('Fiş kaydedilemedi', typeof err.error === 'string' ? err.error : 'Hesapları kontrol edin.');
+            }
+        });
+    }
 
     assets = signal<FixedAsset[]>([]);
     showModal = signal(false);

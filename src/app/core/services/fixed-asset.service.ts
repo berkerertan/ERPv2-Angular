@@ -68,4 +68,11 @@ export class FixedAssetService {
             })
         );
     }
+
+    createDepreciationJournal(id: string, period: number, expenseAccountId: string, accumulatedAccountId: string): Observable<string> {
+        return this.http.post<string>(
+            `${environment.apiUrl}/api/fixed-assets/${id}/depreciations/${period}/journal`,
+            { expenseAccountId, accumulatedAccountId }
+        );
+    }
 }

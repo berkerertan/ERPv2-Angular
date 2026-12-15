@@ -11,7 +11,7 @@ export interface FixedAsset {
     method: DepreciationMethod;
     accumulatedDepreciation: number;
     nextDepreciationPeriod?: number | null;
-    depreciationHistory?: { period: number; amount: number; createdAtUtc: string }[];
+    depreciationHistory?: { period: number; amount: number; createdAtUtc: string; journalEntryId?: string | null }[];
     location: string;
     status: 'Active' | 'Disposed';
 }
