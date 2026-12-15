@@ -21,6 +21,10 @@ import { RfqMatrixService, scoreRfqOffers } from './rfq-matrix.service';
 import { calculateUnitMargin, suggestPriceForTargetMargin } from './margin-pricing.util';
 import { DocumentVaultService, evaluateDocValidity } from './document-vault.service';
 import { CustomerTicketsService } from './customer-tickets.service';
+import { LoyaltyCouponsService, applyCouponDiscount } from './loyalty-coupons.service';
+import { BranchTransferService } from './branch-transfer.service';
+import { CreditRiskService, computeCreditRisk } from './credit-risk.service';
+import { QualityControlService, defectRatePct } from './quality-control.service';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -450,5 +454,84 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         httpMock.expectOne(r => r.url.includes('/customer-tickets/') && r.method === 'PATCH').error(new ProgressEvent('error'));
         const resolved = await updPromise;
         expect(resolved?.status).toBe('Resolved');
+    });
+
+    it('LoyaltyCouponsService computes percent/fixed coupon discounts and adjusts member points', async () => {
+        const res = applyCouponDiscount(20000, {
+            id: 'c1', code: 'TEST10', title: 'Test', discountType: 'Percent',
+            discountValue: 10, minBasketAmount: 5000, usedCount: 0, maxUses: 10, validUntil: '2027-01-01', isActive: true
+        });
+        expect(res).toEqual({ eligible: true, discount: 2000, finalAmount: 18000 });
+
+        const service = TestBed.inject(LoyaltyCouponsService);
+        const listPromise = firstValueFrom(service.getMembers());
+        httpMock.expectOne(r => r.url.endsWith('/loyalty/members')).error(new ProgressEvent('error'));
+        const members = await listPromise;
+        const orig = members[0].pointsBalance;
+
+        const adjPromise = firstValueFrom(service.adjustPoints(members[0].id, 500));
+        httpMock.expectOne(r => r.url.includes('/points') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const updated = await adjPromise;
+        expect(updated?.pointsBalance).toBe(orig + 500);
+    });
+
+    it('BranchTransferService creates inter-branch transfer request and receives stock', async () => {
+        const service = TestBed.inject(BranchTransferService);
+        const createPromise = firstValueFrom(service.create({
+            fromWarehouse: 'Merkez Depo',
+            toWarehouse: 'Ankara Depo',
+            requestedBy: 'Test Kullanıcı',
+            requestDate: '2026-12-15',
+            itemSummary: 'Matkap (5 ad)',
+            totalUnits: 5,
+            estimatedValue: 25000
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/branch-transfers') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+        expect(created.status).toBe('Requested');
+
+        const recPromise = firstValueFrom(service.advance(created.id, 'Received'));
+        httpMock.expectOne(r => r.url.includes('/branch-transfers/') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const received = await recPromise;
+        expect(received?.status).toBe('Received');
+    });
+
+    it('CreditRiskService grades high-risk bounced-check profiles as Blocked and raises limits', async () => {
+        const risky = computeCreditRisk({
+            id: 'x1', cariCode: 'C-1', companyName: 'Riskli A.Ş.', creditLimit: 100000,
+            openBalance: 90000, openChecksAmount: 30000, collateralAmount: 0,
+            overdueDays: 40, bouncedChecksCount: 1, manuallyBlocked: false
+        });
+        expect(risky.policy).toBe('Blocked');
+        expect(risky.score).toBeLessThan(40);
+
+        const service = TestBed.inject(CreditRiskService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/credit-risk')).error(new ProgressEvent('error'));
+        const list = await listPromise;
+
+        const limPromise = firstValueFrom(service.updateLimit(list[0].id, list[0].creditLimit + 50000));
+        httpMock.expectOne(r => r.url.includes('/limit') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const raised = await limPromise;
+        expect(raised?.creditLimit).toBe(list[0].creditLimit + 50000);
+    });
+
+    it('QualityControlService computes defect rate and auto-rejects batches above 5% defect threshold', async () => {
+        expect(defectRatePct(50, 5)).toBe(10);
+
+        const service = TestBed.inject(QualityControlService);
+        const createPromise = firstValueFrom(service.create({
+            stage: 'Mal Kabul',
+            lotOrOrderNo: 'LOT-99',
+            productName: 'Test Kablo',
+            supplierOrLine: 'Tedarikçi',
+            inspectedQty: 20,
+            defectiveQty: 3,
+            inspector: 'Emre',
+            inspectionDate: '2026-12-15'
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/quality-control') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+        expect(created.verdict).toBe('Rejected');
     });
 });

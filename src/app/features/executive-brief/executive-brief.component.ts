@@ -11,6 +11,9 @@ import { BudgetTargetService } from '../../core/services/budget-target.service';
 import { PosSettlementService } from '../../core/services/pos-settlement.service';
 import { ReorderMrpService, evaluateReorder } from '../../core/services/reorder-mrp.service';
 import { TaxCalendarService, daysUntilDue } from '../../core/services/tax-calendar.service';
+import { DocumentVaultService, evaluateDocValidity } from '../../core/services/document-vault.service';
+import { CreditRiskService, computeCreditRisk } from '../../core/services/credit-risk.service';
+import { CustomerTicketsService } from '../../core/services/customer-tickets.service';
 import { ToastService } from '../../core/services/toast.service';
 
 interface BriefAlert {
@@ -157,6 +160,9 @@ export class ExecutiveBriefComponent implements OnInit {
     private posSrv = inject(PosSettlementService);
     private mrpSrv = inject(ReorderMrpService);
     private taxSrv = inject(TaxCalendarService);
+    private vaultSrv = inject(DocumentVaultService);
+    private creditSrv = inject(CreditRiskService);
+    private ticketSrv = inject(CustomerTicketsService);
     private toast = inject(ToastService);
 
     readonly todayLabel = new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -177,9 +183,39 @@ export class ExecutiveBriefComponent implements OnInit {
     criticalMrpCount = signal(0);
     urgentTaxCount = signal(0);
     urgentTaxLiability = signal(0);
+    expiredDocsCount = signal(0);
+    blockedCarisCount = signal(0);
+    urgentTicketsCount = signal(0);
 
     readonly alerts = computed<BriefAlert[]>(() => {
         const list: BriefAlert[] = [];
+        if (this.blockedCarisCount() > 0) {
+            list.push({
+                severity: 'critical',
+                module: 'Cari Risk',
+                title: `${this.blockedCarisCount()} cari hesap satışa bloke durumda`,
+                detail: 'Karşılıksız çek veya gecikmiş bakiye nedeniyle risk skorunu inceleyin.',
+                route: '/hub/finance-ops?tab=credit-risk'
+            });
+        }
+        if (this.expiredDocsCount() > 0) {
+            list.push({
+                severity: 'critical',
+                module: 'Evrak Kasası',
+                title: `${this.expiredDocsCount()} kurumsal evrakın geçerlilik süresi doldu`,
+                detail: 'İSG, imza sirküleri veya poliçe yenileme işlemini tamamlayın.',
+                route: '/hub/enterprise?tab=document-vault'
+            });
+        }
+        if (this.urgentTicketsCount() > 0) {
+            list.push({
+                severity: 'warning',
+                module: 'Müşteri SLA',
+                title: `${this.urgentTicketsCount()} adet acil/yüksek öncelikli destek kaydı açık`,
+                detail: 'SLA süresi dolmadan müşteri geri dönüşünü tamamlayın.',
+                route: '/hub/after-sales?tab=customer-tickets'
+            });
+        }
         if (this.criticalMrpCount() > 0) {
             list.push({
                 severity: 'critical',
@@ -296,6 +332,15 @@ export class ExecutiveBriefComponent implements OnInit {
             const urgent = rows.filter(t => t.status !== 'Paid' && daysUntilDue(t.dueDate) <= 7);
             this.urgentTaxCount.set(urgent.length);
             this.urgentTaxLiability.set(urgent.reduce((s, t) => s + t.estimatedAmount, 0));
+        });
+        this.vaultSrv.getAll().subscribe(rows => {
+            this.expiredDocsCount.set(rows.filter(d => evaluateDocValidity(d.expiryDate).status === 'Expired').length);
+        });
+        this.creditSrv.getAll().subscribe(rows => {
+            this.blockedCarisCount.set(rows.filter(p => computeCreditRisk(p).policy === 'Blocked').length);
+        });
+        this.ticketSrv.getAll().subscribe(rows => {
+            this.urgentTicketsCount.set(rows.filter(t => t.status !== 'Resolved' && (t.priority === 'Urgent' || t.priority === 'High')).length);
         });
     }
 

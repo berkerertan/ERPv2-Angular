@@ -78,7 +78,8 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
         '/price-lists', '/contracts', '/projects-costing',
         '/approvals', '/fixed-assets', '/fleet', '/suppliers/scorecard',
         '/pos-settlement', '/reorder-mrp', '/sales-commission', '/tax-calendar',
-        '/loan-leasing', '/shipments', '/rfq-matrix', '/document-vault', '/customer-tickets'
+        '/loan-leasing', '/shipments', '/rfq-matrix', '/document-vault', '/customer-tickets',
+        '/loyalty', '/branch-transfers', '/credit-risk', '/quality-control'
     ];
     if (localSeedPrefixes.some(p => path === p || path.startsWith(p + '/') || path.startsWith('/api' + p))) {
         return throwError(() => ({ status: 0, message: 'demo-local-fallback' }));

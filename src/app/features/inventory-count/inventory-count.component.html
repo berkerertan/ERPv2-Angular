@@ -314,11 +314,11 @@
     <div class="scanner-tips">
       <div class="tip-chip">
         <span class="material-icons-outlined">touch_app</span>
-        Hizli modda her okutma dogrudan +{{ quickScanQuantity() }} ekler
+        Hızlı modda her okutma doğrudan +{{ quickScanQuantity() }} ekler
       </div>
       <div class="tip-chip">
         <span class="material-icons-outlined">replay</span>
-        Ayni urunu art arda okutarak seri sayim yapabilirsiniz
+        Aynı ürünü art arda okutarak seri sayım yapabilirsiniz
       </div>
     </div>
   </div>
@@ -327,11 +327,11 @@
   <div class="stats-row">
     <div class="stat-card">
       <div class="stat-icon" style="background:rgba(var(--primary-rgb), 0.14);color:var(--primary-400)"><span class="material-icons-outlined">inventory_2</span></div>
-      <div class="stat-info"><span class="stat-value">{{ totalRows() }}</span><span class="stat-label">Toplam Urun</span></div>
+      <div class="stat-info"><span class="stat-value">{{ totalRows() }}</span><span class="stat-label">Toplam Ürün</span></div>
     </div>
     <div class="stat-card">
       <div class="stat-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6"><span class="material-icons-outlined">edit</span></div>
-      <div class="stat-info"><span class="stat-value">{{ enteredCount() }}</span><span class="stat-label">Sayim Girilen</span></div>
+      <div class="stat-info"><span class="stat-value">{{ enteredCount() }}</span><span class="stat-label">Sayım Girilen</span></div>
     </div>
     <div class="stat-card" [class.stat-card--warning]="diffCount() > 0">
       <div class="stat-icon" style="background:rgba(234,179,8,0.12);color:#eab308"><span class="material-icons-outlined">warning_amber</span></div>
@@ -339,7 +339,7 @@
     </div>
     <div class="stat-card">
       <div class="stat-icon" style="background:var(--success-bg);color:var(--success)"><span class="material-icons-outlined">check_circle</span></div>
-      <div class="stat-info"><span class="stat-value">{{ enteredCount() - diffCount() }}</span><span class="stat-label">Eslesen</span></div>
+      <div class="stat-info"><span class="stat-value">{{ enteredCount() - diffCount() }}</span><span class="stat-label">Eşleşen</span></div>
     </div>
   </div>
 
@@ -347,7 +347,7 @@
   <div class="count-saved-banner">
     <span class="material-icons-outlined">check_circle</span>
     <div>
-      <strong>Sayim kaydedildi!</strong>
+      <strong>Sayım kaydedildi!</strong>
       <span>Stok farklari toplu sayim akisiyla sisteme islendi.</span>
     </div>
     <button class="btn btn-secondary btn-sm" (click)="countSaved.set(false); clearAllCounts()">Yeni Sayim Baslat</button>

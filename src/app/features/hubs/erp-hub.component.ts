@@ -22,6 +22,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         tabs: [
             { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', loadComponent: () => import('../waybills/waybills.component').then(m => m.WaybillsComponent) },
             { id: 'shipment-cargo', label: 'Kargo & Takip', icon: 'package_2', loadComponent: () => import('../shipment-cargo/shipment-cargo.component').then(m => m.ShipmentCargoComponent) },
+            { id: 'branch-transfer', label: 'Depo Transfer', icon: 'swap_horizontal_circle', loadComponent: () => import('../branch-transfer/branch-transfer.component').then(m => m.BranchTransferComponent) },
             { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', loadComponent: () => import('../reorder-mrp/reorder-mrp.component').then(m => m.ReorderMrpComponent) },
             { id: 'warehouse-map', label: '2D Raf Haritası', icon: 'grid_on', loadComponent: () => import('../warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent) },
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', loadComponent: () => import('../lot-tracking/lot-tracking.component').then(m => m.LotTrackingComponent) },
@@ -36,6 +37,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'crm', label: 'CRM & Satış Hunisi', icon: 'view_kanban', loadComponent: () => import('../crm-pipeline/crm-pipeline.component').then(m => m.CrmPipelineComponent) },
             { id: 'sales-commission', label: 'Plasiyer & Prim', icon: 'military_tech', loadComponent: () => import('../sales-commission/sales-commission.component').then(m => m.SalesCommissionComponent) },
             { id: 'margin-pricing', label: 'Kârlılık Simülatörü', icon: 'calculate', loadComponent: () => import('../margin-pricing/margin-pricing.component').then(m => m.MarginPricingComponent) },
+            { id: 'loyalty-coupons', label: 'Sadakat & Kupon', icon: 'loyalty', loadComponent: () => import('../loyalty-coupons/loyalty-coupons.component').then(m => m.LoyaltyCouponsComponent) },
             { id: 'ecommerce', label: 'E-Ticaret & İade', icon: 'storefront', loadComponent: () => import('../ecommerce-returns/ecommerce-returns.component').then(m => m.EcommerceReturnsComponent) },
             { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', loadComponent: () => import('../b2b-portal/b2b-portal.component').then(m => m.B2bPortalComponent) },
             { id: 'price-lists', label: 'Fiyat & Kampanya', icon: 'sell', loadComponent: () => import('../price-lists/price-lists.component').then(m => m.PriceListsComponent) },
@@ -50,6 +52,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', loadComponent: () => import('../reconciliations/reconciliations.component').then(m => m.ReconciliationsComponent) },
             { id: 'tax-calendar', label: 'Vergi & SGK Takvimi', icon: 'event_available', loadComponent: () => import('../tax-calendar/tax-calendar.component').then(m => m.TaxCalendarComponent) },
             { id: 'loan-leasing', label: 'Kredi & Leasing', icon: 'account_balance', loadComponent: () => import('../loan-leasing/loan-leasing.component').then(m => m.LoanLeasingComponent) },
+            { id: 'credit-risk', label: 'Cari Risk Skoru', icon: 'gpp_maybe', loadComponent: () => import('../credit-risk/credit-risk.component').then(m => m.CreditRiskComponent) },
             { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', loadComponent: () => import('../fx-advisor/fx-advisor.component').then(m => m.FxAdvisorComponent) },
             { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', loadComponent: () => import('../budget-targets/budget-targets.component').then(m => m.BudgetTargetComponent) },
             { id: 'pos-settlement', label: 'POS Valör & Komisyon', icon: 'credit_score', loadComponent: () => import('../pos-settlement/pos-settlement.component').then(m => m.PosSettlementComponent) },
@@ -78,6 +81,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         tabs: [
             { id: 'service', label: 'Teknik Servis & Garanti', icon: 'build_circle', loadComponent: () => import('../service-warranty/service-warranty.component').then(m => m.ServiceWarrantyComponent) },
             { id: 'customer-tickets', label: 'Müşteri Destek & SLA', icon: 'support_agent', loadComponent: () => import('../customer-tickets/customer-tickets.component').then(m => m.CustomerTicketsComponent) },
+            { id: 'quality-control', label: 'Kalite Kontrol (KK)', icon: 'fact_check', loadComponent: () => import('../quality-control/quality-control.component').then(m => m.QualityControlComponent) },
             { id: 'rfq-matrix', label: 'İhale & Teklif Matrisi', icon: 'compare_arrows', loadComponent: () => import('../rfq-matrix/rfq-matrix.component').then(m => m.RfqMatrixComponent) },
             { id: 'scorecard', label: 'Tedarikçi Karnesi', icon: 'workspace_premium', loadComponent: () => import('../supplier-scorecard/supplier-scorecard.component').then(m => m.SupplierScorecardComponent) }
         ]
