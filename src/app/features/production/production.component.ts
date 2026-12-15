@@ -2,6 +2,8 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductionService } from '../../core/services/production.service';
+import { WarehouseService } from '../../core/services/warehouse.service';
+import { Warehouse } from '../../core/models/warehouse.model';
 import { ToastService } from '../../core/services/toast.service';
 import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../core/models/production.model';
 
@@ -184,7 +186,16 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
           </div>
           <div class="form-group">
             <label class="form-label">Üretim Hattı / Depo</label>
-            <input class="form-input" [(ngModel)]="woDraft.warehouseName" />
+            @if (isDemo()) {
+              <input class="form-input" [(ngModel)]="woDraft.warehouseName" />
+            } @else {
+              <select class="form-input" [(ngModel)]="woDraft.warehouseId">
+                <option value="">Depo seçin</option>
+                @for (warehouse of warehouses(); track warehouse.id) {
+                  <option [value]="warehouse.id">{{ warehouse.name }}</option>
+                }
+              </select>
+            }
           </div>
           <div class="form-group">
             <label class="form-label">Sorumlu Operatör</label>
@@ -313,6 +324,8 @@ export class ProductionComponent implements OnInit {
     private productionService = inject(ProductionService);
     private toast = inject(ToastService);
     readonly isDemo = this.productionService.isDemo;
+    private warehouseService = inject(WarehouseService);
+    warehouses = signal<Warehouse[]>([]);
 
     activeTab = signal<'orders' | 'boms'>(this.isDemo() ? 'orders' : 'boms');
     boms = signal<ProductionBom[]>([]);
@@ -324,7 +337,8 @@ export class ProductionComponent implements OnInit {
         bomId: '',
         plannedQty: 25,
         warehouseName: 'Üretim Hattı A',
-        assignedTo: 'Emre Yılmaz',
+        warehouseId: '',
+        assignedTo: this.isDemo() ? 'Emre Yılmaz' : '',
         plannedDate: new Date().toISOString().split('T')[0],
         notes: ''
     };
@@ -349,14 +363,17 @@ export class ProductionComponent implements OnInit {
             },
             error: () => this.toast.error('Üretim reçeteleri', 'Reçeteler yüklenemedi.')
         });
-        this.productionService.getWorkOrders().subscribe(list => this.workOrders.set(list));
+        this.productionService.getWorkOrders().subscribe({
+            next: list => this.workOrders.set(list),
+            error: () => this.toast.error('Üretim', 'İş emirleri yüklenemedi.')
+        });
+        if (!this.isDemo()) this.warehouseService.getAll().subscribe({
+            next: rows => this.warehouses.set(rows),
+            error: () => this.toast.error('Üretim', 'Depolar yüklenemedi.')
+        });
     }
 
     openOrderModal(bomId?: string): void {
-        if (!this.isDemo()) {
-            this.toast.info('İş emirleri', 'Firma iş emri kaydı henüz kullanıma açık değil.');
-            return;
-        }
         this.woDraft.bomId = bomId || this.boms()[0]?.id || '';
         this.showOrderModal.set(true);
     }
@@ -379,23 +396,24 @@ export class ProductionComponent implements OnInit {
 
     saveWorkOrder(): void {
         const bom = this.boms().find(b => b.id === this.woDraft.bomId);
-        if (!bom || this.woDraft.plannedQty <= 0) {
-            this.toast.warning('Eksik Bilgi', 'Geçerli bir reçete ve üretim adedi seçin.');
+        const warehouse = this.isDemo() ? this.woDraft.warehouseName : this.woDraft.warehouseId;
+        if (!bom || this.woDraft.plannedQty <= 0 || !warehouse) {
+            this.toast.warning('Eksik Bilgi', 'Reçete, depo ve üretim miktarı girin.');
             return;
         }
         this.productionService.createWorkOrder(
             bom,
             this.woDraft.plannedQty,
-            this.woDraft.warehouseName,
+            warehouse,
             this.woDraft.assignedTo,
             this.woDraft.plannedDate,
             this.woDraft.notes
-        ).subscribe(created => {
+        ).subscribe({ next: created => {
             this.workOrders.update(list => [created, ...list]);
             this.showOrderModal.set(false);
             this.activeTab.set('orders');
             this.toast.success('İş Emri Açıldı', `${created.orderNo} üretim planına eklendi.`);
-        });
+        }, error: err => this.toast.error('İş emri kaydedilemedi', typeof err.error === 'string' ? err.error : 'İş emri alanlarını kontrol edin.') });
     }
 
     saveBom(): void {
@@ -424,14 +442,11 @@ export class ProductionComponent implements OnInit {
     }
 
     advance(wo: WorkOrder, status: WorkOrderStatus): void {
-        this.productionService.updateWorkOrderStatus(wo.id, status).subscribe(() => {
-            this.workOrders.update(list => list.map(x => x.id === wo.id ? {
-                ...x,
-                status,
-                completedQty: status === 'Completed' ? x.plannedQty : x.completedQty
-            } : x));
+        this.productionService.updateWorkOrderStatus(wo.id, status).subscribe({ next: updated => {
+            if (!updated) return;
+            this.workOrders.update(list => list.map(x => x.id === wo.id ? updated : x));
             this.toast.success('Üretim Güncellendi', `${wo.orderNo} → ${this.woLabel(status)}`);
-        });
+        }, error: err => this.toast.error('Üretim güncellenemedi', typeof err.error === 'string' ? err.error : 'İş emri durumunu kontrol edin.') });
     }
 
     progressPct(wo: WorkOrder): number {

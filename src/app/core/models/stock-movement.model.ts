@@ -17,7 +17,9 @@ export enum StockMovementReason {
     InventoryAdjustment = 7,
     WasteScrap = 8,
     ReturnIn = 9,
-    ReturnOut = 10
+    ReturnOut = 10,
+    ProductionConsumption = 11,
+    ProductionReceipt = 12
 }
 
 export interface StockMovement {

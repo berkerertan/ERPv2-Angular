@@ -147,7 +147,7 @@ export class ProductionService {
     }
 
     getWorkOrders(): Observable<WorkOrder[]> {
-        if (!this.isDemo()) return of([]);
+        if (!this.isDemo()) return this.http.get<WorkOrder[]>(`${environment.apiUrl}/api/production/work-orders`);
         return this.http.get<WorkOrder[]>(`${this.apiUrl}/work-orders`).pipe(
             tap(items => localStorage.setItem(WO_KEY, JSON.stringify(items))),
             catchError(() => of(this.readWorkOrders()))
@@ -155,6 +155,9 @@ export class ProductionService {
     }
 
     createWorkOrder(bom: ProductionBom, plannedQty: number, warehouseName: string, assignedTo: string, plannedDate: string, notes?: string): Observable<WorkOrder> {
+        if (!this.isDemo()) return this.http.post<WorkOrder>(`${environment.apiUrl}/api/production/work-orders`, {
+            bomId: bom.id, plannedQty, warehouseId: warehouseName, assignedTo, plannedDate, notes
+        });
         const current = this.readWorkOrders();
         const created: WorkOrder = {
             id: `wo-${Date.now()}`,
@@ -183,6 +186,7 @@ export class ProductionService {
     }
 
     updateWorkOrderStatus(id: string, status: WorkOrderStatus): Observable<WorkOrder | null> {
+        if (!this.isDemo()) return this.http.patch<WorkOrder>(`${environment.apiUrl}/api/production/work-orders/${id}/status`, { status });
         return this.http.patch<WorkOrder>(`${this.apiUrl}/work-orders/${id}/status`, { status }).pipe(
             catchError(() => {
                 const list = this.readWorkOrders();
