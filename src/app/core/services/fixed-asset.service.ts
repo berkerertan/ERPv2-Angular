@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { FixedAsset } from '../models/fixed-asset.model';
+import { AuthService } from './auth.service';
 
 const STORAGE_KEY = 'stoknet_fixed_assets_v1';
 
@@ -17,6 +18,8 @@ const SEED_ASSETS: FixedAsset[] = [
 @Injectable({ providedIn: 'root' })
 export class FixedAssetService {
     private http = inject(HttpClient);
+    private auth = inject(AuthService);
+    readonly isDemo = () => this.auth.currentUser()?.userName === 'demo';
     private apiUrl = `${environment.apiUrl}/fixed-assets`;
 
     private readLocal(): FixedAsset[] {
@@ -26,10 +29,12 @@ export class FixedAssetService {
     }
 
     getAll(): Observable<FixedAsset[]> {
+        if (!this.isDemo()) return this.http.get<FixedAsset[]>(`${environment.apiUrl}/api/fixed-assets`);
         return this.http.get<FixedAsset[]>(this.apiUrl).pipe(catchError(() => of(this.readLocal())));
     }
 
     create(payload: Omit<FixedAsset, 'id' | 'assetNo' | 'accumulatedDepreciation' | 'status'>): Observable<FixedAsset> {
+        if (!this.isDemo()) return this.http.post<FixedAsset>(`${environment.apiUrl}/api/fixed-assets`, payload);
         const current = this.readLocal();
         const created: FixedAsset = {
             ...payload,
@@ -47,7 +52,8 @@ export class FixedAssetService {
         );
     }
 
-    runAnnualDepreciation(id: string): Observable<FixedAsset | null> {
+    runAnnualDepreciation(id: string, period?: number | null): Observable<FixedAsset | null> {
+        if (!this.isDemo()) return this.http.post<FixedAsset>(`${environment.apiUrl}/api/fixed-assets/${id}/depreciate`, { period });
         return this.http.post<FixedAsset>(`${this.apiUrl}/${id}/depreciate`, {}).pipe(
             catchError(() => {
                 const updated = this.readLocal().map(a => {

@@ -10,6 +10,8 @@ export interface FixedAsset {
     usefulLifeYears: number;
     method: DepreciationMethod;
     accumulatedDepreciation: number;
+    nextDepreciationPeriod?: number | null;
+    depreciationHistory?: { period: number; amount: number; createdAtUtc: string }[];
     location: string;
     status: 'Active' | 'Disposed';
 }

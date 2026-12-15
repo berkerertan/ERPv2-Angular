@@ -75,9 +75,17 @@ import { DepreciationMethod, FixedAsset } from '../../core/models/fixed-asset.mo
                 <td class="muted-txt">₺{{ a.accumulatedDepreciation.toLocaleString('tr-TR') }}</td>
                 <td class="strong-txt" style="color:var(--primary-400)">₺{{ (a.purchaseCost - a.accumulatedDepreciation).toLocaleString('tr-TR') }}</td>
                 <td style="text-align:right">
-                  <button type="button" class="btn btn-secondary btn-sm" (click)="depreciate(a)" [disabled]="a.accumulatedDepreciation >= a.purchaseCost">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="depreciate(a)" [disabled]="isDemo() ? a.accumulatedDepreciation >= a.purchaseCost : !a.nextDepreciationPeriod">
                     Dönem Amortismanı Ayır
                   </button>
+                  @if (a.depreciationHistory?.length) {
+                    <details>
+                      <summary>Dönem geçmişi</summary>
+                      @for (entry of a.depreciationHistory; track entry.period) {
+                        <div>{{ entry.period }}. dönem · {{ entry.amount | currency:'TRY' }} · {{ entry.createdAtUtc | date:'shortDate' }}</div>
+                      }
+                    </details>
+                  }
                 </td>
               </tr>
               }
@@ -149,6 +157,7 @@ import { DepreciationMethod, FixedAsset } from '../../core/models/fixed-asset.mo
 })
 export class FixedAssetsComponent implements OnInit {
     private srv = inject(FixedAssetService);
+    readonly isDemo = this.srv.isDemo;
     private toast = inject(ToastService);
 
     assets = signal<FixedAsset[]>([]);
@@ -161,16 +170,23 @@ export class FixedAssetsComponent implements OnInit {
     readonly avgDepPct = computed(() => this.totalCost() > 0 ? Math.round((this.totalDep() / this.totalCost()) * 100) : 0);
 
     ngOnInit(): void {
-        this.srv.getAll().subscribe(list => this.assets.set(list));
+        this.srv.getAll().subscribe({
+            next: list => this.assets.set(list),
+            error: () => this.toast.error('Sabit kıymetler', 'Kayıtlar yüklenemedi.')
+        });
     }
 
     depreciate(a: FixedAsset): void {
-        this.srv.runAnnualDepreciation(a.id).subscribe(updated => {
+        if (!this.srv.isDemo() && !a.nextDepreciationPeriod) {
+            this.toast.info('Amortisman', 'Kaydedilebilecek tamamlanmış dönem bulunmuyor.');
+            return;
+        }
+        this.srv.runAnnualDepreciation(a.id, a.nextDepreciationPeriod).subscribe({ next: updated => {
             if (updated) {
                 this.assets.update(list => list.map(x => x.id === a.id ? updated : x));
                 this.toast.success('Amortisman Ayrıldı', `${a.assetNo} net defter değeri güncellendi.`);
             }
-        });
+        }, error: err => this.toast.error('Amortisman kaydedilemedi', typeof err.error === 'string' ? err.error : 'Dönem bilgilerini kontrol edin.') });
     }
 
     save(): void {
@@ -178,10 +194,10 @@ export class FixedAssetsComponent implements OnInit {
             this.toast.warning('Eksik Bilgi', 'Sabit kıymet adı ve alış bedelini girin.');
             return;
         }
-        this.srv.create({ ...this.draft, name: this.draft.name.trim() }).subscribe(created => {
+        this.srv.create({ ...this.draft, name: this.draft.name.trim() }).subscribe({ next: created => {
             this.assets.update(list => [created, ...list]);
             this.showModal.set(false);
             this.toast.success('Eklendi', `${created.assetNo} aktiflere kaydedildi.`);
-        });
+        }, error: err => this.toast.error('Sabit kıymet kaydedilemedi', typeof err.error === 'string' ? err.error : 'Kart bilgilerini kontrol edin.') });
     }
 }
