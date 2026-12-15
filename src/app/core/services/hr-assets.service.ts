@@ -3,7 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { AssetAssignment, AssetStatus, EmployeeRecord } from '../models/hr-assets.model';
+import { AssetAssignment, AssetStatus, EmployeeRecord, EmployeeStatus } from '../models/hr-assets.model';
+import { AuthService } from './auth.service';
 
 const EMP_KEY = 'stoknet_employees_v1';
 const ASSET_KEY = 'stoknet_assets_v1';
@@ -25,6 +26,9 @@ const SEED_ASSETS: AssetAssignment[] = [
 @Injectable({ providedIn: 'root' })
 export class HrAssetsService {
     private http = inject(HttpClient);
+    private auth = inject(AuthService);
+    readonly isDemo = () => this.auth.currentUser()?.userName === 'demo';
+    private employeeUrl = `${environment.apiUrl}/api/hr-assets/employees`;
     private apiUrl = `${environment.apiUrl}/hr-assets`;
 
     private readEmployees(): EmployeeRecord[] {
@@ -46,6 +50,7 @@ export class HrAssetsService {
     }
 
     getEmployees(): Observable<EmployeeRecord[]> {
+        if (!this.isDemo()) return this.http.get<EmployeeRecord[]>(this.employeeUrl);
         return this.http.get<EmployeeRecord[]>(`${this.apiUrl}/employees`).pipe(
             catchError(() => of(this.readEmployees()))
         );
@@ -57,7 +62,11 @@ export class HrAssetsService {
         );
     }
 
-    addEmployee(payload: Omit<EmployeeRecord, 'id' | 'employeeCode'>): Observable<EmployeeRecord> {
+    addEmployee(payload: Omit<EmployeeRecord, 'id' | 'employeeCode'> & { employeeCode?: string }): Observable<EmployeeRecord> {
+        if (!this.isDemo()) {
+            const { employeeCode, fullName, department, title, phone, branchId } = payload;
+            return this.http.post<EmployeeRecord>(this.employeeUrl, { employeeCode, fullName, department, title, phone, branchId });
+        }
         const current = this.readEmployees();
         const created: EmployeeRecord = {
             ...payload,
@@ -81,6 +90,10 @@ export class HrAssetsService {
                 return of(updated.find(e => e.id === id) ?? null);
             })
         );
+    }
+
+    updateEmployeeStatus(id: string, status: EmployeeStatus): Observable<EmployeeRecord> {
+        return this.http.patch<EmployeeRecord>(this.employeeUrl + '/' + id + '/status', { status });
     }
 
     addAsset(payload: Omit<AssetAssignment, 'id' | 'assetCode'>): Observable<AssetAssignment> {

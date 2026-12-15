@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HrAssetsService } from '../../core/services/hr-assets.service';
 import { ToastService } from '../../core/services/toast.service';
-import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/hr-assets.model';
+import { AssetAssignment, AssetStatus, EmployeeRecord, EmployeeStatus } from '../../core/models/hr-assets.model';
+import { BranchService } from '../../core/services/branch.service';
+import { Branch } from '../../core/models/branch.model';
 
 @Component({
     selector: 'app-hr-assets',
@@ -13,18 +15,20 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
     <div class="erp-page">
       <div class="erp-head">
         <div>
-          <h1 class="erp-title">Personel, Avans &amp; Zimmet<span class="curly">{{ '{' }}{{ employees().length }}{{ '}' }}</span></h1>
-          <p class="erp-sub">KOBİ personel kartları, yıllık izin, maaş/avans onayı ve demirbaş zimmet tutanakları</p>
+          <h1 class="erp-title">{{ isDemo() ? 'Personel, Avans ve Zimmet' : 'Personel Sicili' }}</h1>
+          <p class="erp-sub">{{ isDemo() ? 'Personel, avans ve zimmet kayıtları' : 'Şube bazında personel sicil kayıtları' }}</p>
         </div>
         <div class="erp-actions">
+          @if (isDemo()) {
           <div class="tab-pills">
             <button type="button" class="tab-pill" [class.active]="tab() === 'employees'" (click)="tab.set('employees')">
-              Personel &amp; Avans ({{ employees().length }})
+              Personel ({{ employees().length }})
             </button>
             <button type="button" class="tab-pill" [class.active]="tab() === 'assets'" (click)="tab.set('assets')">
               Demirbaş &amp; Zimmet ({{ assets().length }})
             </button>
           </div>
+          }
           <button type="button" class="btn btn-primary" (click)="tab() === 'employees' ? showEmpModal.set(true) : showAssetModal.set(true)">
             <span class="material-icons-outlined">add</span>
             <span>{{ tab() === 'employees' ? 'Yeni Personel' : 'Yeni Zimmet' }}</span>
@@ -36,9 +40,10 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
       <div class="kpi-strip">
         <div class="kpi-box" style="--accent: var(--cat-blue)">
           <span class="kpi-lbl">Aktif Personel</span>
-          <strong class="kpi-num">{{ employees().length }}</strong>
+          <strong class="kpi-num">{{ activeEmployees() }}</strong>
           <small>Kayıtlı ekip üyesi</small>
         </div>
+        @if (isDemo()) {
         <div class="kpi-box" style="--accent: var(--cat-purple)">
           <span class="kpi-lbl">Aylık Toplam Bordro</span>
           <strong class="kpi-num">₺{{ totalPayroll().toLocaleString('tr-TR') }}</strong>
@@ -54,6 +59,7 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
           <strong class="kpi-num">{{ assignedAssetsCount() }}</strong>
           <small>El terminali, araç, PC</small>
         </div>
+        }
       </div>
 
       <!-- EMPLOYEES TAB -->
@@ -66,9 +72,11 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
                 <th>Sicil No</th>
                 <th>Ad Soyad &amp; Görev</th>
                 <th>Departman</th>
+                @if (isDemo()) {
                 <th>Aylık Maaş</th>
                 <th>Kalan İzin</th>
                 <th>Bekleyen Avans</th>
+                } @else { <th>Şube</th> }
                 <th>Durum</th>
                 <th style="text-align:right">İşlem</th>
               </tr>
@@ -82,6 +90,7 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
                   <div class="muted-txt">{{ e.title }} · {{ e.phone }}</div>
                 </td>
                 <td><span class="pill-chip">{{ e.department }}</span></td>
+                @if (isDemo()) {
                 <td class="strong-txt">₺{{ e.monthlySalary.toLocaleString('tr-TR') }}</td>
                 <td>{{ e.remainingLeaveDays }} gün</td>
                 <td>
@@ -91,13 +100,18 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
                   <span class="muted-txt">—</span>
                   }
                 </td>
+                } @else { <td>{{ e.branchName }}</td> }
                 <td>
                   <span class="badge" [ngClass]="e.status === 'Active' ? 'badge-success' : 'badge-warning'">
-                    {{ e.status === 'Active' ? 'Aktif' : 'İzinli' }}
+                    {{ statusLabels[e.status] }}
                   </span>
                 </td>
                 <td style="text-align:right">
-                  @if (e.pendingAdvance > 0) {
+                  @if (!isDemo()) {
+                    <select aria-label="Personel durumu" [ngModel]="e.status" (ngModelChange)="setStatus(e, $event)">
+                      <option value="Active">Aktif</option><option value="OnLeave">İzinli</option><option value="Inactive">Pasif</option>
+                    </select>
+                  } @else if (e.pendingAdvance > 0) {
                   <button type="button" class="btn btn-primary btn-sm" (click)="approveAdvance(e)">Avansı Öde</button>
                   } @else {
                   <span class="muted-txt">Güncel</span>
@@ -172,8 +186,16 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
           <div class="form-group"><label class="form-label">Departman</label><input class="form-input" [(ngModel)]="empDraft.department" /></div>
           <div class="form-group"><label class="form-label">Ünvan</label><input class="form-input" [(ngModel)]="empDraft.title" /></div>
           <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" [(ngModel)]="empDraft.phone" /></div>
+          @if (!isDemo()) {
+            <div class="form-group"><label class="form-label">Sicil No</label><input class="form-input" [(ngModel)]="empDraft.employeeCode" /></div>
+            <label>Şube <select class="form-input" [(ngModel)]="empDraft.branchId">
+              <option value="">Şube seçin</option>
+              @for (branch of branches(); track branch.id) { <option [value]="branch.id">{{ branch.name }}</option> }
+            </select></label>
+          } @else {
           <div class="form-group"><label class="form-label">Aylık Maaş (₺)</label><input type="number" class="form-input" [(ngModel)]="empDraft.monthlySalary" /></div>
           <div class="form-group"><label class="form-label">Yıllık İzin (Gün)</label><input type="number" class="form-input" [(ngModel)]="empDraft.remainingLeaveDays" /></div>
+          }
         </div>
         <div class="modal-foot">
           <button type="button" class="btn btn-secondary" (click)="showEmpModal.set(false)">İptal</button>
@@ -247,6 +269,10 @@ import { AssetAssignment, AssetStatus, EmployeeRecord } from '../../core/models/
 })
 export class HrAssetsComponent implements OnInit {
     private hrService = inject(HrAssetsService);
+    private branchService = inject(BranchService);
+    readonly isDemo = this.hrService.isDemo;
+    branches = signal<Branch[]>([]);
+    readonly statusLabels = { Active: 'Aktif', OnLeave: 'İzinli', Inactive: 'Pasif' };
     private toast = inject(ToastService);
 
     tab = signal<'employees' | 'assets'>('employees');
@@ -255,16 +281,31 @@ export class HrAssetsComponent implements OnInit {
     showEmpModal = signal(false);
     showAssetModal = signal(false);
 
-    empDraft = { fullName: '', department: 'Depo & Üretim', title: '', phone: '', monthlySalary: 40000, remainingLeaveDays: 14, pendingAdvance: 0, status: 'Active' as const };
+    empDraft = { employeeCode: '', branchId: '', fullName: '', department: '', title: '', phone: '', monthlySalary: 40000, remainingLeaveDays: 14, pendingAdvance: 0, status: 'Active' as const };
     assetDraft = { assetName: '', category: 'El Terminali' as AssetAssignment['category'], serialNo: '', assignedTo: '', assignedDate: new Date().toISOString().split('T')[0], status: 'Assigned' as const };
 
     readonly totalPayroll = computed(() => this.employees().reduce((s, e) => s + e.monthlySalary, 0));
     readonly totalAdvances = computed(() => this.employees().reduce((s, e) => s + e.pendingAdvance, 0));
     readonly assignedAssetsCount = computed(() => this.assets().filter(a => a.status === 'Assigned').length);
+    readonly activeEmployees = computed(() => this.employees().filter(e => e.status === 'Active').length);
 
     ngOnInit(): void {
-        this.hrService.getEmployees().subscribe(e => this.employees.set(e));
-        this.hrService.getAssets().subscribe(a => this.assets.set(a));
+        this.hrService.getEmployees().subscribe({
+            next: e => this.employees.set(e),
+            error: () => this.toast.error('Personel', 'Sicil kayıtları yüklenemedi.')
+        });
+        if (this.isDemo()) this.hrService.getAssets().subscribe(a => this.assets.set(a));
+        else this.branchService.getAll().subscribe({
+            next: rows => this.branches.set(rows),
+            error: () => this.toast.error('Personel', 'Şubeler yüklenemedi.')
+        });
+    }
+
+    setStatus(employee: EmployeeRecord, status: EmployeeStatus): void {
+        this.hrService.updateEmployeeStatus(employee.id, status).subscribe({
+            next: updated => this.employees.update(list => list.map(row => row.id === updated.id ? updated : row)),
+            error: () => this.toast.error('Personel', 'Durum güncellenemedi.')
+        });
     }
 
     approveAdvance(e: EmployeeRecord): void {
@@ -281,11 +322,11 @@ export class HrAssetsComponent implements OnInit {
             this.toast.warning('Eksik Bilgi', 'Personel adını girin.');
             return;
         }
-        this.hrService.addEmployee({ ...this.empDraft, fullName: this.empDraft.fullName.trim() }).subscribe(created => {
+        this.hrService.addEmployee({ ...this.empDraft, fullName: this.empDraft.fullName.trim() }).subscribe({ next: created => {
             this.employees.update(list => [created, ...list]);
             this.showEmpModal.set(false);
             this.toast.success('Personel Eklendi', `${created.employeeCode} — ${created.fullName}`);
-        });
+        }, error: err => this.toast.error('Personel kaydedilemedi', typeof err.error === 'string' ? err.error : 'Sicil bilgilerini kontrol edin.') });
     }
 
     saveAsset(): void {

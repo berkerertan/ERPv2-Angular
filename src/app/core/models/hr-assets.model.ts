@@ -12,6 +12,8 @@ export interface EmployeeRecord {
     remainingLeaveDays: number;
     pendingAdvance: number;
     status: EmployeeStatus;
+    branchId?: string;
+    branchName?: string;
 }
 
 export interface AssetAssignment {
