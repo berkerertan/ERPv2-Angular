@@ -146,17 +146,23 @@ export class LabelPrintComponent implements AfterViewChecked, OnInit {
     onDragLeave(): void { this.isDragging.set(false); }
 
     parseExcel(file: File): void {
+        const MAX_EXCEL_BYTES = 5 * 1024 * 1024; // 5 MB DoS/Zip-bomb sınırı
+        const MAX_ROWS = 5000;
         if (!file.name.match(/\.(xlsx|xls|csv)$/i)) {
             this.toast.error('Hata', 'Sadece .xlsx, .xls veya .csv dosyaları desteklenir.');
+            return;
+        }
+        if (file.size > MAX_EXCEL_BYTES) {
+            this.toast.error('Dosya Çok Büyük', 'Maksimum 5 MB boyutunda Excel/CSV dosyası yüklenebilir.');
             return;
         }
         this.isLoading.set(true);
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
-                const wb   = XLSX.read(e.target!.result, { type: 'binary' });
+                const wb   = XLSX.read(e.target!.result, { type: 'binary', sheetRows: MAX_ROWS + 1 });
                 const ws   = wb.Sheets[wb.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: '' });
+                const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: '' }).slice(0, MAX_ROWS + 1);
 
                 if (rows.length === 0) {
                     this.toast.error('Hata', 'Dosya boş.');
@@ -309,6 +315,7 @@ export class LabelPrintComponent implements AfterViewChecked, OnInit {
         const WIN_H = size.h + 2;
         const pw    = window.open('', '_blank', `width=${WIN_W * 4},height=${WIN_H * 4 + 60}`);
         if (!pw) { this.toast.error('Hata', 'Açılır pencere engellendi.'); return; }
+        pw.opener = null;
 
         const labelsHtml = labels.map(item => this.buildLabelHtml(item, size)).join('\n');
 
@@ -316,7 +323,7 @@ export class LabelPrintComponent implements AfterViewChecked, OnInit {
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<title>Etiket Yazdır — ${size.label}</title>
+<title>Etiket Yazdır — ${this.esc(size.label)}</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { background:#fff; }
@@ -413,7 +420,12 @@ ${labelsHtml}
 
     // ── HTML escape ───────────────────────────────────────────────────────────
     private esc(s: string): string {
-        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        return String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     // ── Örnek Şablon İndir ────────────────────────────────────────────────────

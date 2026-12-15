@@ -261,6 +261,7 @@ export class QuotesComponent {
     printA4(quote: Quote): void {
         const w = window.open('', '_blank', 'width=960,height=700');
         if (!w) return;
+        w.opener = null;
         w.document.write(this.buildA4Html(quote));
         w.document.close();
         w.focus();
@@ -270,6 +271,7 @@ export class QuotesComponent {
     printReceipt(quote: Quote): void {
         const w = window.open('', '_blank', 'width=380,height=620');
         if (!w) return;
+        w.opener = null;
         w.document.write(this.buildReceiptHtml(quote));
         w.document.close();
         w.focus();
@@ -312,7 +314,7 @@ export class QuotesComponent {
         }).join('');
 
         return `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none';">
 <title>Teklif ${esc(q.quoteNumber)}</title>
 <style>
   @page { size: A4 portrait; margin: 14mm 16mm 20mm 16mm; }
@@ -425,7 +427,7 @@ ${q.notes ? `<div class="notes"><strong>Notlar</strong>${esc(q.notes)}</div>` : 
         }).join('<div class="sep-dash"></div>');
 
         return `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none';">
 <title>Fiş ${esc(q.quoteNumber)}</title>
 <style>
   @page{size:80mm auto;margin:2mm}

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { SocialAuthService } from '../../../core/services/social-auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
     selector: 'app-login',
@@ -47,7 +48,7 @@ export class LoginComponent implements OnInit {
                 this.showResendButton.set(!!email);
             }
 
-            if (demo === '1' && !this.demoTriggered) {
+            if (!environment.production && demo === '1' && !this.demoTriggered) {
                 this.demoTriggered = true;
                 this.demoLogin();
             }
@@ -96,6 +97,10 @@ export class LoginComponent implements OnInit {
     }
 
     demoLogin(): void {
+        if (environment.production) {
+            this.errorMessage.set('Demo modu üretim ortamında devre dışıdır.');
+            return;
+        }
         this.infoMessage.set('Demo ortami aciliyor...');
         this.submitLogin('demo', 'Test123!');
     }

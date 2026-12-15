@@ -140,3 +140,43 @@ export function isSensitiveTenantStorageKey(key: string): boolean {
     if (!key || !key.startsWith('stoknet_')) return false;
     return !UI_PREFERENCE_KEYS.has(key);
 }
+
+/**
+ * Gerçek bir 3 parçalı JWT içindeki role claim'ini okur.
+ * localStorage['stoknet_user'] manipülasyonuyla yetki yükseltmeyi (role spoofing) engellemek için kullanılır.
+ */
+export function extractJwtRole(token: string | null | undefined): string | null {
+    if (!token) return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    try {
+        const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const payload = JSON.parse(atob(padded)) as Record<string, unknown>;
+        const raw =
+            payload['role'] ??
+            payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ??
+            payload['roles'];
+        if (typeof raw === 'string' && raw.trim()) return raw.trim();
+        if (Array.isArray(raw) && typeof raw[0] === 'string') return raw[0].trim();
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+/** Zamanlama saldırılarına (timing side-channel) karşı sabit zamanlı string karşılaştırması. */
+export function constantTimeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+    if (!a || !b || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) {
+        diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return diff === 0;
+}
+
+/** OWASP ASVS uyumlu şifre karmaşıklık kontrolü: en az 8 karakter, büyük/küçük harf ve rakam. */
+export function isStrongPassword(password: string | null | undefined): boolean {
+    if (!password || password.length < 8) return false;
+    return /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password);
+}

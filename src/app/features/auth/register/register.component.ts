@@ -1,10 +1,11 @@
-import { Component, signal, OnInit, inject } from '@angular/core';
+import { Component, signal, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { SocialAuthService } from '../../../core/services/social-auth.service';
 import { SubscriptionPlan } from '../../../core/models/user.model';
+import { isStrongPassword } from '../../../core/security/security.util';
 
 interface RegisterForm {
     fullName: string;
@@ -29,7 +30,7 @@ interface RegisterForm {
     templateUrl: './register.component.html',
     styleUrl: './register.component.css'
 })
-export class RegisterComponent implements OnInit {
+export class RegisterComponent implements OnInit, OnDestroy {
     currentStep = signal(1);
     isLoading = signal(false);
     errorMessage = signal('');
@@ -120,8 +121,8 @@ export class RegisterComponent implements OnInit {
                 this.errorMessage.set('İşletme adını girin.');
                 return;
             }
-            if (!this.form.password || this.form.password.length < 6) {
-                this.errorMessage.set('Şifre en az 6 karakter olmalıdır.');
+            if (!isStrongPassword(this.form.password)) {
+                this.errorMessage.set('Şifre en az 8 karakter olmalı ve en az bir büyük harf, bir küçük harf ve bir rakam içermelidir.');
                 return;
             }
             if (this.form.password !== this.form.passwordConfirm) {
@@ -192,6 +193,16 @@ export class RegisterComponent implements OnInit {
                 this.errorMessage.set(err.error?.detail || err.error?.message || 'Kayıt başarısız. Lütfen bilgilerinizi kontrol edin.');
             }
         });
+    }
+
+    ngOnDestroy(): void {
+        // Bileşen kapanırken şifre ve kart verilerini bellekten temizle
+        this.form.password = '';
+        this.form.passwordConfirm = '';
+        this.form.cardName = '';
+        this.form.cardNumber = '';
+        this.form.cardExpiry = '';
+        this.form.cardCvc = '';
     }
 
     private isValidEmail(email: string): boolean {

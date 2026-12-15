@@ -5,10 +5,13 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
     buildSafeCsv,
+    constantTimeEqual,
     escapeHtml,
+    extractJwtRole,
     isSafeBackupKey,
     isSameApiOrigin,
     isSensitiveTenantStorageKey,
+    isStrongPassword,
     sanitizeCsvCell,
     sanitizeCsvDocument,
     sanitizeHtmlFragment,
@@ -16,6 +19,7 @@ import {
 } from './security.util';
 import { authInterceptor } from '../interceptors/auth.interceptor';
 import { AuthService } from '../services/auth.service';
+import { SocialAuthService } from '../services/social-auth.service';
 import { adminGuard } from '../guards/admin.guard';
 
 describe('StokNet Güvenlik & Veri Sızıntısı Koruma Testleri', () => {
@@ -175,5 +179,72 @@ describe('StokNet Güvenlik & Veri Sızıntısı Koruma Testleri', () => {
         mockAuth.currentUser = () => ({ userName: 'super', role: 'SuperAdmin' });
         const allowedAdmin = TestBed.runInInjectionContext(() => adminGuard({} as any, {} as any));
         expect(allowedAdmin).toBe(true);
+    });
+
+    it('AuthService blocks localStorage role tampering by deriving authoritative role from JWT claims', () => {
+        const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+        const payload = btoa(JSON.stringify({
+            sub: 'u-1',
+            role: 'User',
+            exp: Math.floor(Date.now() / 1000) + 3600
+        }));
+        const jwt = `${header}.${payload}.fakesig`;
+
+        expect(extractJwtRole(jwt)).toBe('User');
+
+        // Saldırgan localStorage['stoknet_user'] içindeki rolü SuperAdmin olarak değiştiriyor
+        localStorage.setItem('stoknet_token', jwt);
+        localStorage.setItem('stoknet_user', JSON.stringify({
+            userName: 'attacker',
+            role: 'SuperAdmin',
+            isPlatformAdmin: true,
+            accessTokenExpiresAtUtc: new Date(Date.now() + 3600_000).toISOString()
+        }));
+
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting(),
+                { provide: Router, useValue: { navigate: () => Promise.resolve(true) } }
+            ]
+        });
+        const auth = TestBed.inject(AuthService);
+
+        expect(auth.currentUser()?.role).toBe('User');
+        expect(auth.isPlatformAdmin()).toBe(false);
+    });
+
+    it('SocialAuthService enforces OAuth state TTL, constant-time match, and single-use anti-replay', () => {
+        sessionStorage.clear();
+        expect(constantTimeEqual('abc123', 'abc123')).toBe(true);
+        expect(constantTimeEqual('abc123', 'abc124')).toBe(false);
+        expect(constantTimeEqual('', '')).toBe(false);
+
+        const social = new SocialAuthService();
+        // Geçerli taze state
+        sessionStorage.setItem('oauth_state', 'state-xyz-123');
+        sessionStorage.setItem('oauth_state_ts', String(Date.now()));
+        sessionStorage.setItem('oauth_provider', 'google');
+        sessionStorage.setItem('oauth_code_verifier', 'verifier-1');
+
+        const first = social.consumeCallback('code-1', 'state-xyz-123');
+        expect(first?.provider).toBe('google');
+        // İkinci kez aynı state kullanılırsa (replay) reddedilir
+        expect(social.consumeCallback('code-1', 'state-xyz-123')).toBeNull();
+
+        // 15 dakika önce oluşturulmuş süresi dolmuş state reddedilir
+        sessionStorage.setItem('oauth_state', 'old-state');
+        sessionStorage.setItem('oauth_state_ts', String(Date.now() - 15 * 60 * 1000));
+        sessionStorage.setItem('oauth_provider', 'github');
+        expect(social.consumeCallback('code-2', 'old-state')).toBeNull();
+    });
+
+    it('isStrongPassword enforces OWASP minimum length and mixed character classes', () => {
+        expect(isStrongPassword('123456')).toBe(false);
+        expect(isStrongPassword('alllowercase1')).toBe(false);
+        expect(isStrongPassword('ALLUPPERCASE1')).toBe(false);
+        expect(isStrongPassword('NoDigitsHere')).toBe(false);
+        expect(isStrongPassword('Short1A')).toBe(false);
+        expect(isStrongPassword('StokNet2026!')).toBe(true);
     });
 });

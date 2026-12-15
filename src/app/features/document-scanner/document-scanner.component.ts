@@ -163,9 +163,14 @@ export class DocumentScannerComponent {
     }
 
     private loadFile(file: File): void {
-        const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        const maxImageBytes = 15 * 1024 * 1024; // 15 MB bellek/DoS sınırı
         if (!validTypes.includes(file.type)) {
             this.toast.warning('Desteklenmeyen Format', 'Lutfen JPEG, PNG veya WebP bir gorsel yukleyin.');
+            return;
+        }
+        if (file.size > maxImageBytes) {
+            this.toast.warning('Dosya Cok Buyuk', 'Maksimum 15 MB boyutunda belge gorseli yuklenebilir.');
             return;
         }
 

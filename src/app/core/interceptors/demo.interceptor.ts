@@ -29,6 +29,7 @@ import {
     DEMO_POS_CARTS,
 } from '../mock/demo-data';
 import { InvoiceType } from '../models/invoice.model';
+import { environment } from '../../../environments/environment';
 
 // ── Demo kullanıcı kontrolü ───────────────────────────────────────────────────
 function isDemoUser(): boolean {
@@ -60,7 +61,8 @@ function getPath(url: string): string {
 // ANA INTERCEPTOR
 // ═════════════════════════════════════════════════════════════════════════════
 export const demoInterceptor: HttpInterceptorFn = (req, next) => {
-    if (!isDemoUser()) return next(req);
+    // Üretim derlemesinde yerel mock interceptor asla devreye girmez
+    if (environment.production || !isDemoUser()) return next(req);
 
     // Auth endpoint'leri geçir (login/logout/refresh backend'e gitmeli)
     const url = req.url;

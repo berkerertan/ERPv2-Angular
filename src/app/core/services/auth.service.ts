@@ -30,7 +30,7 @@ import {
     User
 } from '../models/user.model';
 import { SocialProvider } from './social-auth.service';
-import { isSensitiveTenantStorageKey } from '../security/security.util';
+import { extractJwtRole, isSensitiveTenantStorageKey } from '../security/security.util';
 
 @Injectable({
     providedIn: 'root'
@@ -62,6 +62,17 @@ export class AuthService {
     constructor(private http: HttpClient, private router: Router) {
         this.loadFromStorage();
         setInterval(() => this.ensureSessionValidity(), this.sessionCheckIntervalMs);
+        // Çoklu sekme oturum senkronizasyonu: başka sekmede çıkış yapıldığında bu sekmeyi de kapat
+        if (typeof window !== 'undefined') {
+            window.addEventListener('storage', (event: StorageEvent) => {
+                if (event.key === null || (event.key === 'stoknet_token' && !event.newValue)) {
+                    this.tokenSignal.set(null);
+                    this.currentUserSignal.set(null);
+                    this.sessionTickSignal.set(Date.now());
+                    this.router.navigate(['/auth/login']);
+                }
+            });
+        }
     }
 
     login(request: LoginRequest): Observable<AuthResponse> {
@@ -95,7 +106,7 @@ export class AuthService {
     register(request: RegisterRequest): Observable<UserRegistrationResponse> {
         return this.http.post<UserRegistrationResponse>(`${this.apiUrl}/register`, request).pipe(
             catchError(error => {
-                console.error('Registration failed:', error);
+                if (!environment.production) console.error('Registration failed:', error?.status ?? 'network');
                 return throwError(() => error);
             })
         );
@@ -105,7 +116,7 @@ export class AuthService {
     registerSaas(request: RegisterSaasRequest): Observable<UserRegistrationResponse> {
         return this.http.post<UserRegistrationResponse>(`${this.apiUrl}/register-saas`, request).pipe(
             catchError(error => {
-                console.error('SaaS registration failed:', error);
+                if (!environment.production) console.error('SaaS registration failed:', error?.status ?? 'network');
                 return throwError(() => error);
             })
         );
@@ -123,7 +134,7 @@ export class AuthService {
         return this.http.post<AuthResponse>(`${this.apiUrl}/bootstrap-admin`, request).pipe(
             tap(response => this.handleAuthResponse(response)),
             catchError(error => {
-                console.error('Bootstrap admin failed:', error);
+                if (!environment.production) console.error('Bootstrap admin failed:', error?.status ?? 'network');
                 return throwError(() => error);
             })
         );
@@ -164,7 +175,7 @@ export class AuthService {
         return this.http.post<AuthResponse>(`${this.apiUrl}/SocialLogin`, payload).pipe(
             tap(response => this.handleAuthResponse(response)),
             catchError(error => {
-                console.error('Social login failed:', error);
+                if (!environment.production) console.error('Social login failed:', error?.status ?? 'network');
                 return throwError(() => error);
             })
         );
@@ -338,8 +349,18 @@ export class AuthService {
                     return;
                 }
 
+                // Gerçek JWT mevcutsa rol bilgisini localStorage yerine JWT claim'inden doğrula (rol manipülasyonunu önle)
+                const jwtRole = extractJwtRole(token);
+                const verifiedUser: User = jwtRole
+                    ? {
+                        ...parsedUser,
+                        role: jwtRole,
+                        isPlatformAdmin: jwtRole === 'SuperAdmin' || jwtRole === 'Admin'
+                    }
+                    : parsedUser;
+
                 this.tokenSignal.set(token);
-                this.currentUserSignal.set(parsedUser);
+                this.currentUserSignal.set(verifiedUser);
             } catch {
                 this.clearAuth();
             }
