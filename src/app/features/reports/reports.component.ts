@@ -13,6 +13,7 @@ import {
     DashboardSummaryDto,
 } from '../../core/services/report.service';
 import { AuthService } from '../../core/services/auth.service';
+import { escapeHtml } from '../../core/security/security.util';
 
 type PeriodType = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom';
 type ReportType = 'summary' | 'sales' | 'purchases' | 'stock' | 'cari-balances' | 'cari-aging' | 'income-expense';
@@ -162,6 +163,7 @@ export class ReportsComponent implements OnInit {
         const html = this.buildPdfHtml();
         const win  = window.open('', '_blank', 'width=900,height=700');
         if (!win) { this.isExporting.set(false); return; }
+        win.opener = null;
 
         win.document.write(html);
         win.document.close();
@@ -239,6 +241,7 @@ export class ReportsComponent implements OnInit {
 
     // ── PDF HTML Builder ─────────────────────────────────────────────────────
     private buildPdfHtml(): string {
+        const esc    = escapeHtml;
         const type   = this.activeReport();
         const range  = this.dateRange();
         const titled = this.getReportLabel();
@@ -247,7 +250,8 @@ export class ReportsComponent implements OnInit {
 
         const header = `
 <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8">
-<title>${titled} — ${comp}</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
+<title>${esc(titled)} — ${esc(comp)}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Segoe UI',Arial,sans-serif;font-size:11px;color:#1e293b;padding:20px 28px;background:#fff}
@@ -278,17 +282,17 @@ export class ReportsComponent implements OnInit {
 </style></head><body>
 <div class="page-header">
   <div>
-    <div class="co-name">${comp}</div>
+    <div class="co-name">${esc(comp)}</div>
     <div class="co-sub">ERP Yönetim Sistemi</div>
   </div>
   <div>
-    <div class="rpt-title">${titled.toUpperCase()}</div>
-    <div class="rpt-sub">${range.label}</div>
-    <div class="rpt-sub" style="margin-top:2px">Oluşturma: ${now}</div>
+    <div class="rpt-title">${esc(titled.toUpperCase())}</div>
+    <div class="rpt-sub">${esc(range.label)}</div>
+    <div class="rpt-sub" style="margin-top:2px">Oluşturma: ${esc(now)}</div>
   </div>
 </div>`;
 
-        const footer = `<div class="footer"><span>${comp} — Gizlilik Dereceli</span><span>Sayfa 1</span></div></body></html>`;
+        const footer = `<div class="footer"><span>${esc(comp)} — Gizlilik Dereceli</span><span>Sayfa 1</span></div></body></html>`;
 
         let body = '';
 
@@ -296,68 +300,68 @@ export class ReportsComponent implements OnInit {
             const s = this.summaryData();
             if (s) {
                 body = `<div class="kpi-grid">
-  <div class="kpi-card"><div class="kpi-label">Toplam Satış</div><div class="kpi-val">${this.fc(s.totalSalesAmount)}</div><div class="kpi-sub">${this.num(s.totalOrderCount)} sipariş</div></div>
-  <div class="kpi-card"><div class="kpi-label">Banka Bakiyesi</div><div class="kpi-val">${this.fc(s.totalBankBalance)}</div><div class="kpi-sub">Konsolide banka</div></div>
-  <div class="kpi-card"><div class="kpi-label">Kasa Bakiyesi</div><div class="kpi-val">${this.fc(s.totalCashBalance)}</div><div class="kpi-sub">Toplam nakit</div></div>
-  <div class="kpi-card"><div class="kpi-label">Vadesi Geç. Alacak</div><div class="kpi-val">${this.fc(s.overdueReceivables)}</div><div class="kpi-sub" style="color:#dc2626">Tahsil edilmemiş</div></div>
-  <div class="kpi-card"><div class="kpi-label">Bekleyen Teklif</div><div class="kpi-val">${this.num(s.pendingQuoteCount)}</div><div class="kpi-sub">Onay bekliyor</div></div>
-  <div class="kpi-card"><div class="kpi-label">Aktif Cari</div><div class="kpi-val">${this.num(s.totalActiveCariCount)}</div><div class="kpi-sub">${this.num(s.totalProductCount)} ürün</div></div>
+  <div class="kpi-card"><div class="kpi-label">Toplam Satış</div><div class="kpi-val">${esc(this.fc(s.totalSalesAmount))}</div><div class="kpi-sub">${esc(this.num(s.totalOrderCount))} sipariş</div></div>
+  <div class="kpi-card"><div class="kpi-label">Banka Bakiyesi</div><div class="kpi-val">${esc(this.fc(s.totalBankBalance))}</div><div class="kpi-sub">Konsolide banka</div></div>
+  <div class="kpi-card"><div class="kpi-label">Kasa Bakiyesi</div><div class="kpi-val">${esc(this.fc(s.totalCashBalance))}</div><div class="kpi-sub">Toplam nakit</div></div>
+  <div class="kpi-card"><div class="kpi-label">Vadesi Geç. Alacak</div><div class="kpi-val">${esc(this.fc(s.overdueReceivables))}</div><div class="kpi-sub" style="color:#dc2626">Tahsil edilmemiş</div></div>
+  <div class="kpi-card"><div class="kpi-label">Bekleyen Teklif</div><div class="kpi-val">${esc(this.num(s.pendingQuoteCount))}</div><div class="kpi-sub">Onay bekliyor</div></div>
+  <div class="kpi-card"><div class="kpi-label">Aktif Cari</div><div class="kpi-val">${esc(this.num(s.totalActiveCariCount))}</div><div class="kpi-sub">${esc(this.num(s.totalProductCount))} ürün</div></div>
 </div>`;
             }
         }
 
         else if (type === 'sales') {
             const rows = this.salesData().map(r => `<tr>
-  <td>${r.date}</td><td class="text-right">${this.num(r.orderCount)}</td>
-  <td class="text-right">${this.fc(r.totalAmount)}</td><td>${r.topProduct ?? '—'}</td>
+  <td>${esc(r.date)}</td><td class="text-right">${esc(this.num(r.orderCount))}</td>
+  <td class="text-right">${esc(this.fc(r.totalAmount))}</td><td>${esc(r.topProduct ?? '—')}</td>
 </tr>`).join('');
             body = `<table><thead><tr><th>Tarih</th><th class="text-right">Sipariş</th><th class="text-right">Tutar</th><th>Öne Çıkan Ürün</th></tr></thead>
 <tbody>${rows}
-<tr class="total-row"><td>TOPLAM</td><td class="text-right">${this.num(this.salesTotalOrders)}</td><td class="text-right">${this.fc(this.salesTotalAmount)}</td><td></td></tr>
+<tr class="total-row"><td>TOPLAM</td><td class="text-right">${esc(this.num(this.salesTotalOrders))}</td><td class="text-right">${esc(this.fc(this.salesTotalAmount))}</td><td></td></tr>
 </tbody></table>`;
         }
 
         else if (type === 'purchases') {
             const rows = this.purchasesData().map(r => `<tr>
-  <td>${r.date}</td><td class="text-right">${this.num(r.orderCount)}</td>
-  <td class="text-right">${this.fc(r.totalAmount)}</td><td>${r.topSupplier ?? '—'}</td>
+  <td>${esc(r.date)}</td><td class="text-right">${esc(this.num(r.orderCount))}</td>
+  <td class="text-right">${esc(this.fc(r.totalAmount))}</td><td>${esc(r.topSupplier ?? '—')}</td>
 </tr>`).join('');
             body = `<table><thead><tr><th>Tarih</th><th class="text-right">Sipariş</th><th class="text-right">Tutar</th><th>Öne Çıkan Tedarikçi</th></tr></thead>
 <tbody>${rows}
-<tr class="total-row"><td>TOPLAM</td><td class="text-right">${this.num(this.purchasesTotalOrders)}</td><td class="text-right">${this.fc(this.purchasesTotalAmount)}</td><td></td></tr>
+<tr class="total-row"><td>TOPLAM</td><td class="text-right">${esc(this.num(this.purchasesTotalOrders))}</td><td class="text-right">${esc(this.fc(this.purchasesTotalAmount))}</td><td></td></tr>
 </tbody></table>`;
         }
 
         else if (type === 'stock') {
             const rows = this.stockData().map(r => `<tr>
-  <td>${r.productName}</td><td>${r.barcode ?? '—'}</td><td>${r.warehouseName}</td>
-  <td class="text-right">${this.num(r.balance)}</td><td>${r.unit}</td>
-  <td class="text-right">${this.fc(r.totalValue)}</td>
+  <td>${esc(r.productName)}</td><td>${esc(r.barcode ?? '—')}</td><td>${esc(r.warehouseName)}</td>
+  <td class="text-right">${esc(this.num(r.balance))}</td><td>${esc(r.unit)}</td>
+  <td class="text-right">${esc(this.fc(r.totalValue))}</td>
 </tr>`).join('');
             body = `<table><thead><tr><th>Ürün</th><th>Barkod</th><th>Depo</th><th class="text-right">Miktar</th><th>Birim</th><th class="text-right">Değer</th></tr></thead>
 <tbody>${rows}
-<tr class="total-row"><td colspan="3">TOPLAM</td><td class="text-right">${this.num(this.stockTotalUnits)}</td><td></td><td class="text-right">${this.fc(this.stockTotalValue)}</td></tr>
+<tr class="total-row"><td colspan="3">TOPLAM</td><td class="text-right">${esc(this.num(this.stockTotalUnits))}</td><td></td><td class="text-right">${esc(this.fc(this.stockTotalValue))}</td></tr>
 </tbody></table>`;
         }
 
         else if (type === 'cari-balances') {
             const rows = this.cariBalancesData().map(r => `<tr>
-  <td>${r.name}</td><td>${r.type}</td>
-  <td class="text-right"><span class="badge ${r.balance >= 0 ? 'badge-neg' : 'badge-pos'}">${this.fc(r.balance)}</span></td>
-  <td>${r.lastTransaction ?? '—'}</td>
+  <td>${esc(r.name)}</td><td>${esc(r.type)}</td>
+  <td class="text-right"><span class="badge ${r.balance >= 0 ? 'badge-neg' : 'badge-pos'}">${esc(this.fc(r.balance))}</span></td>
+  <td>${esc(r.lastTransaction ?? '—')}</td>
 </tr>`).join('');
             body = `<table><thead><tr><th>Cari Ad</th><th>Tür</th><th class="text-right">Bakiye</th><th>Son İşlem</th></tr></thead>
 <tbody>${rows}
-<tr class="total-row"><td colspan="2">TOPLAM</td><td class="text-right">${this.fc(this.cariTotalBalance)}</td><td></td></tr>
+<tr class="total-row"><td colspan="2">TOPLAM</td><td class="text-right">${esc(this.fc(this.cariTotalBalance))}</td><td></td></tr>
 </tbody></table>`;
         }
 
         else if (type === 'cari-aging') {
             const rows = this.cariAgingData().map(r => `<tr>
-  <td>${r.name}</td>
-  <td class="text-right">${this.fc(r.current)}</td><td class="text-right">${this.fc(r.days30)}</td>
-  <td class="text-right">${this.fc(r.days60)}</td><td class="text-right">${this.fc(r.days90)}</td>
-  <td class="text-right">${this.fc(r.over90)}</td><td class="text-right"><b>${this.fc(r.total)}</b></td>
+  <td>${esc(r.name)}</td>
+  <td class="text-right">${esc(this.fc(r.current))}</td><td class="text-right">${esc(this.fc(r.days30))}</td>
+  <td class="text-right">${esc(this.fc(r.days60))}</td><td class="text-right">${esc(this.fc(r.days90))}</td>
+  <td class="text-right">${esc(this.fc(r.over90))}</td><td class="text-right"><b>${esc(this.fc(r.total))}</b></td>
 </tr>`).join('');
             body = `<table><thead><tr><th>Cari</th><th class="text-right">Cari</th><th class="text-right">0-30 Gün</th><th class="text-right">31-60 Gün</th><th class="text-right">61-90 Gün</th><th class="text-right">>90 Gün</th><th class="text-right">Toplam</th></tr></thead>
 <tbody>${rows}</tbody></table>`;
@@ -367,14 +371,14 @@ export class ReportsComponent implements OnInit {
             const ie = this.incomeExpenseData();
             if (ie) {
                 const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
-  <div class="kpi-card"><div class="kpi-label">Toplam Gelir</div><div class="kpi-val" style="color:#16a34a">${this.fc(ie.totalIncome)}</div></div>
-  <div class="kpi-card"><div class="kpi-label">Toplam Gider</div><div class="kpi-val" style="color:#dc2626">${this.fc(ie.totalExpense)}</div></div>
-  <div class="kpi-card"><div class="kpi-label">Net Kâr</div><div class="kpi-val" style="color:${ie.netProfit >= 0 ? '#16a34a' : '#dc2626'}">${this.fc(ie.netProfit)}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Toplam Gelir</div><div class="kpi-val" style="color:#16a34a">${esc(this.fc(ie.totalIncome))}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Toplam Gider</div><div class="kpi-val" style="color:#dc2626">${esc(this.fc(ie.totalExpense))}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Net Kâr</div><div class="kpi-val" style="color:${ie.netProfit >= 0 ? '#16a34a' : '#dc2626'}">${esc(this.fc(ie.netProfit))}</div></div>
 </div>`;
                 const detailRows = (ie.items ?? []).map(i => `<tr>
-  <td>${i.date}</td><td class="text-right" style="color:#16a34a">${this.fc(i.income)}</td>
-  <td class="text-right" style="color:#dc2626">${this.fc(i.expense)}</td>
-  <td class="text-right"><b>${this.fc(i.income - i.expense)}</b></td>
+  <td>${esc(i.date)}</td><td class="text-right" style="color:#16a34a">${esc(this.fc(i.income))}</td>
+  <td class="text-right" style="color:#dc2626">${esc(this.fc(i.expense))}</td>
+  <td class="text-right"><b>${esc(this.fc(i.income - i.expense))}</b></td>
 </tr>`).join('');
                 const detail = detailRows ? `<div class="section-title">Dönem Detayı</div>
 <table><thead><tr><th>Dönem</th><th class="text-right">Gelir</th><th class="text-right">Gider</th><th class="text-right">Net</th></tr></thead>

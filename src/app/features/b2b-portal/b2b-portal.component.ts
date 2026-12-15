@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -330,7 +331,7 @@ export class B2bPortalComponent {
         const headers = ['Sipariş No', 'Tarih', 'Adet', 'Bayi Tasarrufu (₺)', 'Tutar (₺)', 'Durum'];
         const rows = this.orderHistory().map(h => [h.orderNo, h.date, h.itemCount, h.savings, h.totalAmount, h.status]);
         const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument(csv)], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

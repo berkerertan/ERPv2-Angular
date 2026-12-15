@@ -296,8 +296,9 @@ export class InvoicesEFaturaComponent implements OnInit {
         this.invoiceService.getPreviewHtml(id).subscribe(html => {
             const w = window.open('about:blank', '_blank');
             if (w) {
+                w.opener = null;
                 w.document.open();
-                w.document.write('<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"></head><body>' + html + '</body></html>');
+                w.document.write('<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: https:; font-src data: https:; script-src \'none\'; object-src \'none\'; base-uri \'none\';"></head><body>' + html + '</body></html>');
                 w.document.close();
             }
         });

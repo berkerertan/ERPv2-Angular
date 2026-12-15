@@ -167,7 +167,7 @@
                       <small class="reason-note-text">{{ m.reasonNote }}</small>
                     }
                     @if (m.proofImageUrl) {
-                      <a class="proof-link-inline" [href]="m.proofImageUrl" target="_blank" rel="noopener">
+                      <a class="proof-link-inline" [href]="safeProofUrl(m.proofImageUrl)" target="_blank" rel="noopener noreferrer">
                         Kanit Dosyasi
                       </a>
                     }
@@ -411,7 +411,7 @@
                 }
               </button>
               @if (formData.proofImageUrl) {
-                <a class="btn btn-sm btn-primary" [href]="formData.proofImageUrl" target="_blank" rel="noopener">
+                <a class="btn btn-sm btn-primary" [href]="safeProofUrl(formData.proofImageUrl)" target="_blank" rel="noopener noreferrer">
                   <span class="material-icons-outlined">open_in_new</span>
                   Goruntule
                 </a>

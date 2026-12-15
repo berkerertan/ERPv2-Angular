@@ -5,6 +5,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { PlatformAdminService } from '../../../core/services/platform-admin.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { sanitizeHtmlFragment } from '../../../core/security/security.util';
 import {
     EmailTemplateDto,
     UpdateEmailTemplateRequest,
@@ -288,7 +289,7 @@ export class EmailTemplatesComponent implements OnInit, OnDestroy {
     /** Değişkenleri çözer, tam email HTML'i sarmalayarak SafeHtml üretir */
     private buildPreview(subject: string, body: string): void {
         this.previewSubject.set(this.resolveVars(subject));
-        const resolvedBody  = this.resolveVars(body);
+        const resolvedBody  = sanitizeHtmlFragment(this.resolveVars(body));
         const key           = this.previewTemplate()?.key ?? '';
         const fullHtml      = this.generateFullEmailHtml(key, resolvedBody);
         this.previewBodySafe.set(this.sanitizer.bypassSecurityTrustHtml(fullHtml));

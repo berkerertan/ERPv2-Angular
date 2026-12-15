@@ -1,6 +1,7 @@
 import { Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ToastService } from '../../core/services/toast.service';
+import { isSafeBackupKey } from '../../core/security/security.util';
 
 @Component({
     selector: 'app-backup-kvkk',
@@ -63,7 +64,7 @@ export class BackupKvkkComponent {
         const mods: Record<string, unknown> = {};
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (!key || !key.startsWith('stoknet_') || key.includes('token')) continue;
+            if (!key || !isSafeBackupKey(key)) continue;
             try {
                 mods[key] = JSON.parse(localStorage.getItem(key) || 'null');
             } catch {

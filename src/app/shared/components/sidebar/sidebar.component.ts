@@ -131,16 +131,17 @@ export class SidebarComponent {
         return results;
     });
 
-    /** Eşleşen kısmı <mark> ile wrap'ler */
+    /** Eşleşen kısmı güvenli HTML kaçışıyla <mark> içine sarar */
     highlight(text: string): string {
+        const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         const q = this.searchQuery().trim();
-        if (!q) return text;
+        if (!q) return esc(text);
         const idx = text.toLowerCase().indexOf(q.toLowerCase());
-        if (idx === -1) return text;
+        if (idx === -1) return esc(text);
         return (
-            text.slice(0, idx) +
-            `<mark class="nav-highlight">${text.slice(idx, idx + q.length)}</mark>` +
-            text.slice(idx + q.length)
+            esc(text.slice(0, idx)) +
+            `<mark class="nav-highlight">${esc(text.slice(idx, idx + q.length))}</mark>` +
+            esc(text.slice(idx + q.length))
         );
     }
 

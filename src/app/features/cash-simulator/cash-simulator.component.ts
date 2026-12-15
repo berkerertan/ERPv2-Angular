@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, signal, computed, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -279,7 +280,7 @@ export class CashSimulatorComponent {
         const headers = ['Dönem', 'Tahmini Ciro (₺)', 'Tahsil Edilen Brüt (₺)', 'Sabit Gider (₺)', 'Aylık Net Akış (₺)', 'Kümülatif Nakit (₺)'];
         const rows = this.projections().map(m => [m.label, m.sales, m.grossCollected, m.fixedCost, m.monthlyNet, m.netCash]);
         const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v)}"`).join(';')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument(csv)], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

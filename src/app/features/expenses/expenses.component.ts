@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -395,7 +396,7 @@ export class ExpensesComponent implements OnInit {
         const lines = this.filtered().map(e =>
             `${e.expenseNo};${e.title};${e.category};${e.costCenter};${e.vendorName};${e.expenseDate};${e.amountNet};${e.vatRate};${e.amountGross};${this.statusLabel(e.status)}`
         );
-        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument([header, ...lines].join('\n'))], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

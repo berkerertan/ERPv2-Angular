@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -350,7 +351,7 @@ export class PosSettlementComponent implements OnInit {
         const lines = this.filtered().map(r =>
             `${r.batchNo};${r.bankName};${r.terminalNo};${r.txDate};${r.valueDate};${r.installments};${r.grossAmount};${r.commissionRate};${r.commissionAmount};${r.netAmount};${this.statusLabel(r.status)}`
         );
-        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument([header, ...lines].join('\n'))], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

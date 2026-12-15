@@ -10,6 +10,7 @@ import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-d
 import { ToastService } from '../../core/services/toast.service';
 import { Warehouse } from '../../core/models/warehouse.model';
 import { ProductSuggestionDto } from '../../core/models/product.model';
+import { sanitizeUrl } from '../../core/security/security.util';
 
 type TabType = 'movements' | 'balances' | 'alerts' | 'transfer';
 
@@ -129,6 +130,10 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
         this.loadAlerts();
         this.initProductSearch();
         this.initTransferSearch();
+    }
+
+    safeProofUrl(url?: string | null): string {
+        return sanitizeUrl(url);
     }
 
     ngOnDestroy(): void {

@@ -465,6 +465,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
 
         const printWindow = window.open('', '_blank', 'width=320,height=600');
         if (!printWindow) return;
+        printWindow.opener = null;
 
         let itemsHtml = '';
         data.items.forEach(item => {
@@ -480,7 +481,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Fiş - ${data.receiptNo}</title>
+    <title>Fiş - ${this.escapeHtml(data.receiptNo)}</title>
     <style>
         @page { margin: 0; size: 80mm auto; }
         * { margin: 0; padding: 0; box-sizing: border-box; }

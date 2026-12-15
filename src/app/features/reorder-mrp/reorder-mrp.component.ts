@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -311,7 +312,7 @@ export class ReorderMrpComponent implements OnInit {
         const lines = needOrder.map(e =>
             `${e.row.sku};${e.row.productName};${e.row.supplierName};${e.row.currentStock};${e.row.minStock};${e.calc.suggestedOrderQty};${e.row.unit};${e.calc.estimatedOrderCost};${this.urgencyLabel(e.calc.urgency)}`
         );
-        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument([header, ...lines].join('\n'))], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

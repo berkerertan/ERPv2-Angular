@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -156,7 +157,7 @@ export class ShiftOvertimeComponent implements OnInit {
         const lines = this.computedRows().map(x =>
             `${x.row.employeeCode};${x.row.fullName};${x.row.department};${x.row.shift};${x.row.regularHours};${x.row.weekdayOvertimeHours};${x.row.weekendOvertimeHours};${x.calc.overtimePay}`
         );
-        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument([header, ...lines].join('\n'))], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

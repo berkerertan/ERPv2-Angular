@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -200,7 +201,7 @@ export class FxAdvisorComponent implements OnInit {
             v.period, v.invoiceCount, v.salesVat, v.purchaseVat, v.carryOverVat, v.payableVat, v.withholdingTax, v.status
         ].join(';'));
         const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument(csv)], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

@@ -1,3 +1,4 @@
+import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MonthlyPnlPeriod, PnlStatementService, computePnlMetrics } from '../../core/services/pnl-statement.service';
@@ -233,7 +234,7 @@ export class PnlStatementComponent implements OnInit {
         const lines = this.allMetrics().map(x =>
             `${x.p.label};${x.p.grossSales};${x.p.salesReturnsAndDiscounts};${x.m.netSales};${x.p.cogs};${x.m.grossProfit};${x.m.totalOpex};${x.m.ebitda};${x.p.depreciationAndFinance};${x.m.netIncome}`
         );
-        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([sanitizeCsvDocument([header, ...lines].join('\n'))], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

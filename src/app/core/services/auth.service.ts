@@ -30,6 +30,7 @@ import {
     User
 } from '../models/user.model';
 import { SocialProvider } from './social-auth.service';
+import { isSensitiveTenantStorageKey } from '../security/security.util';
 
 @Injectable({
     providedIn: 'root'
@@ -67,7 +68,7 @@ export class AuthService {
         return this.http.post<AuthResponse>(`${this.apiUrl}/login`, request).pipe(
             tap(response => this.handleAuthResponse(response)),
             catchError(error => {
-                if ((request.userName || '').trim().toLowerCase() === 'demo') {
+                if (!environment.production && (request.userName || '').trim().toLowerCase() === 'demo') {
                     const demoResponse: AuthResponse = {
                         accessToken: 'demo-local-jwt-token',
                         refreshToken: 'demo-local-refresh-token',
@@ -83,7 +84,9 @@ export class AuthService {
                     this.handleAuthResponse(demoResponse);
                     return of(demoResponse);
                 }
-                console.error('Login failed:', error);
+                if (!environment.production) {
+                    console.error('Login failed:', error?.status ?? 'network');
+                }
                 return throwError(() => error);
             })
         );
@@ -313,6 +316,15 @@ export class AuthService {
         localStorage.removeItem('stoknet_token');
         localStorage.removeItem('stoknet_refresh_token');
         localStorage.removeItem('stoknet_user');
+        // Ortak bilgisayarda kiracılar/kullanıcılar arası yerel ERP verisi sızıntısını önle
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && isSensitiveTenantStorageKey(key)) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
     }
 
     private loadFromStorage(): void {
