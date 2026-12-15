@@ -1,5 +1,6 @@
 import { Component, Type, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, NgComponentOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 export interface HubTab {
@@ -66,15 +67,17 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
     },
     enterprise: {
         title: 'Kurumsal Yönetim & Kaynaklar',
-        subtitle: 'Yönetici brifingi, onay/RBAC, evrak kasası, otomasyon, personel/bordro/zimmet, proje maliyeti, sabit kıymet, filo ve KVKK',
+        subtitle: 'Yönetici brifingi, şube performans, bakım CMMS, onay/RBAC, evrak kasası, otomasyon, İK, sabit kıymet, filo ve KVKK',
         tabs: [
             { id: 'executive-brief', label: 'Yönetici Brifingi', icon: 'summarize', loadComponent: () => import('../executive-brief/executive-brief.component').then(m => m.ExecutiveBriefComponent) },
+            { id: 'branch-benchmark', label: 'Şube Performans', icon: 'leaderboard', loadComponent: () => import('../branch-benchmark/branch-benchmark.component').then(m => m.BranchBenchmarkComponent) },
             { id: 'approvals', label: 'Onay & Yetki (RBAC)', icon: 'rule', loadComponent: () => import('../approvals-rbac/approvals-rbac.component').then(m => m.ApprovalsRbacComponent) },
             { id: 'document-vault', label: 'Evrak Kasası (DMS)', icon: 'folder_special', loadComponent: () => import('../document-vault/document-vault.component').then(m => m.DocumentVaultComponent) },
             { id: 'automation', label: 'Otomasyon Kuralları', icon: 'auto_awesome', loadComponent: () => import('../automation-rules/automation-rules.component').then(m => m.AutomationRulesComponent) },
             { id: 'hr-assets', label: 'Personel & Zimmet', icon: 'badge', loadComponent: () => import('../hr-assets/hr-assets.component').then(m => m.HrAssetsComponent) },
             { id: 'projects', label: 'Proje & İş Maliyeti', icon: 'assignment', loadComponent: () => import('../projects-costing/projects-costing.component').then(m => m.ProjectsCostingComponent) },
             { id: 'fixed-assets', label: 'Sabit Kıymetler', icon: 'domain', loadComponent: () => import('../fixed-assets/fixed-assets.component').then(m => m.FixedAssetsComponent) },
+            { id: 'maintenance-cmms', label: 'Makine Bakım (CMMS)', icon: 'engineering', loadComponent: () => import('../maintenance-cmms/maintenance-cmms.component').then(m => m.MaintenanceCmmsComponent) },
             { id: 'fleet', label: 'Araç Filosu', icon: 'directions_car', loadComponent: () => import('../fleet-management/fleet-management.component').then(m => m.FleetManagementComponent) },
             { id: 'backup-kvkk', label: 'Yedekleme & KVKK', icon: 'verified_user', loadComponent: () => import('../backup-kvkk/backup-kvkk.component').then(m => m.BackupKvkkComponent) }
         ]
@@ -95,17 +98,25 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
 @Component({
     selector: 'app-erp-hub',
     standalone: true,
-    imports: [CommonModule, NgComponentOutlet],
+    imports: [CommonModule, NgComponentOutlet, FormsModule],
     template: `
     <div class="hub-shell">
       <div class="hub-bar">
         <div class="hub-bar-copy">
-          <span class="hub-eyebrow">{{ config().title }}</span>
-          <span class="hub-sub">{{ config().subtitle }}</span>
+          <div>
+            <span class="hub-eyebrow">{{ config().title }}</span>
+            <span class="hub-sub"> · {{ config().subtitle }}</span>
+          </div>
+          @if (config().tabs.length > 5) {
+            <div class="hub-search">
+              <span class="material-icons-outlined">search</span>
+              <input type="text" placeholder="Sekme ara..." [ngModel]="tabQuery()" (ngModelChange)="tabQuery.set($event)" />
+            </div>
+          }
         </div>
 
         <nav class="hub-tabs" role="tablist">
-          @for (tab of config().tabs; track tab.id) {
+          @for (tab of visibleTabs(); track tab.id) {
           <button
             type="button"
             role="tab"
@@ -169,6 +180,30 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
       .hub-sub {
         font-size: 0.76rem;
         color: var(--text-muted);
+      }
+
+      .hub-search {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 9999px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-color);
+      }
+
+      .hub-search .material-icons-outlined {
+        font-size: 16px;
+        color: var(--text-muted);
+      }
+
+      .hub-search input {
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text-primary);
+        font-size: 0.78rem;
+        width: 140px;
       }
 
       .hub-tabs {
@@ -245,9 +280,16 @@ export class ErpHubComponent implements OnInit {
 
     hubKey = signal('operations');
     activeTabId = signal('');
+    tabQuery = signal('');
     activeComponent = signal<Type<unknown> | null>(null);
 
     readonly config = computed(() => HUB_CONFIGS[this.hubKey()] ?? HUB_CONFIGS['operations']);
+    readonly visibleTabs = computed(() => {
+        const q = this.tabQuery().toLowerCase().trim();
+        const tabs = this.config().tabs;
+        if (!q) return tabs;
+        return tabs.filter(t => t.label.toLowerCase().includes(q) || t.id.toLowerCase().includes(q));
+    });
     readonly activeTab = computed(() => {
         const tabs = this.config().tabs;
         return tabs.find(t => t.id === this.activeTabId()) ?? tabs[0];
@@ -257,6 +299,7 @@ export class ErpHubComponent implements OnInit {
         this.route.paramMap.subscribe(params => {
             const key = params.get('hubId') || this.route.snapshot.data['hubId'] || 'operations';
             this.hubKey.set(HUB_CONFIGS[key] ? key : 'operations');
+            this.tabQuery.set('');
             const qp = this.route.snapshot.queryParamMap.get('tab');
             const validTab = this.config().tabs.find(t => t.id === qp);
             this.activateTab(validTab ? validTab.id : this.config().tabs[0].id);

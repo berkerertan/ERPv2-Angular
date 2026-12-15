@@ -29,6 +29,8 @@ import { SubcontractingService } from './subcontracting.service';
 import { classifyAbcStock } from './abc-stock.service';
 import { ImportExportService, calculateLandedCost } from './import-export.service';
 import { CorporateCardsService } from './corporate-cards.service';
+import { scoreBranchPerformance } from './branch-benchmark.service';
+import { MaintenanceCmmsService } from './maintenance-cmms.service';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -594,5 +596,32 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         const matched = await matchPromise;
         expect(matched?.receiptMatched).toBe(true);
         expect(matched?.receiptNo).toBe('FIS-77777');
+    });
+
+    it('BranchBenchmark computes net margin, revenue per head, and A+ performance grade', () => {
+        const res = scoreBranchPerformance({
+            id: 'b1', branchCode: 'SB-01', branchName: 'Merkez', city: 'İstanbul',
+            headcount: 10, monthlyRevenue: 2000000, grossProfit: 600000,
+            operatingExpense: 300000, rentExpense: 80000, monthlyTarget: 1800000
+        });
+        expect(res.netProfit).toBe(300000);
+        expect(res.netMarginPct).toBe(15);
+        expect(res.revenuePerHead).toBe(200000);
+        expect(res.rentToRevenuePct).toBe(4);
+        expect(res.grade).toBe('A+');
+    });
+
+    it('MaintenanceCmmsService completes a task and reschedules next due date by intervalDays', async () => {
+        const service = TestBed.inject(MaintenanceCmmsService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/maintenance-cmms')).error(new ProgressEvent('error'));
+        const tasks = await listPromise;
+        const overdue = tasks[1];
+
+        const donePromise = firstValueFrom(service.completeAndReschedule(overdue.id));
+        httpMock.expectOne(r => r.url.includes('/complete') && r.method === 'POST').error(new ProgressEvent('error'));
+        const updated = await donePromise;
+        expect(updated?.lastDoneDate).toBe(new Date().toISOString().split('T')[0]);
+        expect(new Date(updated!.nextDueDate).getTime()).toBeGreaterThan(Date.now());
     });
 });

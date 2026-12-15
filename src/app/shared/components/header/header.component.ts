@@ -100,7 +100,7 @@ export class HeaderComponent {
             label: 'Yönetim',
             prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hub/enterprise', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management', '/automation-rules'],
             items: [
-                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & DMS (9 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
+                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & CMMS (11 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports', color: 'var(--cat-blue)' },
                 { icon: 'business', label: 'Şirket, Şube & Depolar', route: '/companies', color: 'var(--cat-orange)' },
                 { icon: 'document_scanner', label: 'Evrak Tarayıcı', route: '/document-scanner', color: 'var(--cat-cyan)' },
@@ -144,6 +144,8 @@ export class HeaderComponent {
             { group: 'Finans & Uyum', icon: 'trending_up', label: '90 Günlük Nakit Simülatörü', route: '/hub/finance-ops?tab=cash-simulator', color: 'var(--cat-green)' },
             { group: 'Finans & Uyum', icon: 'hourglass_bottom', label: 'Alacak Yaşlandırma Radarı', route: '/hub/finance-ops?tab=aging-radar', color: 'var(--cat-red)' },
             { group: 'Kurumsal Yönetim', icon: 'summarize', label: 'Yönetici Haftalık Özet Brifingi', route: '/hub/enterprise?tab=executive-brief', color: 'var(--cat-lime)' },
+            { group: 'Kurumsal Yönetim', icon: 'leaderboard', label: 'Şube Performans & Kârlılık Kıyaslama', route: '/hub/enterprise?tab=branch-benchmark', color: 'var(--cat-green)' },
+            { group: 'Kurumsal Yönetim', icon: 'engineering', label: 'Makine Bakım, Kalibrasyon & CMMS', route: '/hub/enterprise?tab=maintenance-cmms', color: 'var(--cat-orange)' },
             { group: 'Kurumsal Yönetim', icon: 'rule', label: 'Onay Akışları & RBAC', route: '/hub/enterprise?tab=approvals', color: 'var(--cat-orange)' },
             { group: 'Kurumsal Yönetim', icon: 'folder_special', label: 'Dijital Evrak & Belge Kasası (DMS)', route: '/hub/enterprise?tab=document-vault', color: 'var(--cat-purple)' },
             { group: 'Kurumsal Yönetim', icon: 'verified_user', label: 'Veri Yedekleme & KVKK', route: '/hub/enterprise?tab=backup-kvkk', color: 'var(--cat-blue)' },
