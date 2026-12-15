@@ -189,6 +189,14 @@ export class AccountingService {
         return this.http.get<BankMatchCandidate[]>(this.apiUrl + '/bank-transactions/' + id + '/match-candidates');
     }
 
+    importBankStatement(accountId: string, file: File): Observable<{ imported: number; skipped: number }> {
+        const data = new FormData();
+        data.append('file', file);
+        return this.http.post<{ imported: number; skipped: number }>(
+            this.apiUrl + '/bank-accounts/' + accountId + '/statement-import', data
+        );
+    }
+
     unmatchBankTransaction(id: string): Observable<void> {
         return this.http.delete<void>(this.apiUrl + '/bank-transactions/' + id + '/match-finance-movement');
     }

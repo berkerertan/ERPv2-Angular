@@ -32,6 +32,27 @@ export class TreasuryComponent implements OnInit {
     bankAccounts = signal<BankAccountDto[]>([]);
     bankTransactions = signal<BankTransactionDto[]>([]);
     bankTransactionsLoaded = signal(false);
+    importingStatement = signal(false);
+
+    importStatement(input: HTMLInputElement): void {
+        const account = this.selectedBankAccount();
+        const file = input.files?.[0];
+        if (!account || !file || this.importingStatement()) return;
+        input.value = '';
+        this.importingStatement.set(true);
+        this.accountingService.importBankStatement(account.id, file).subscribe({
+            next: result => {
+                this.importingStatement.set(false);
+                this.loadBankAccounts();
+                if (this.selectedBankAccount()?.id === account.id) this.selectBankAccount(account);
+                this.toastService.success('Ekstre aktarıldı', `${result.imported} yeni hareket, ${result.skipped} önceden kayıtlı hareket.`);
+            },
+            error: err => {
+                this.importingStatement.set(false);
+                this.toastService.error('Ekstre aktarılamadı', typeof err.error === 'string' ? err.error : 'Dosya biçimini kontrol edin.');
+            }
+        });
+    }
     onlyUnmatched = signal(false);
     private readonly unmatchedBankTransactions = computed(() => this.bankTransactions().filter(tx =>
         !tx.financeMovementId && (tx.type === BankTransactionType.Deposit || tx.type === BankTransactionType.Withdrawal)

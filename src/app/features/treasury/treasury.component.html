@@ -134,6 +134,10 @@
                 <span class="material-icons-outlined">add</span> Yeni Hareket
             </button>
         </div>
+        <div>
+            <label>CSV banka ekstresi <input #statementInput type="file" accept=".csv,text/csv" [disabled]="importingStatement()" (change)="importStatement(statementInput)"></label>
+            <p class="text-muted">Başlıklar Tarih;Referans;Tutar;Açıklama olmalı. Tarihi YYYY-AA-GG biçiminde, tutarı virgüllü yazın. Girişler pozitif, çıkışlar negatif olmalı.</p>
+        </div>
         @if (bankTransactionsLoaded() && selectedBankAccount()?.currency === 'TRY') {
             <div class="text-muted">
                 {{ unmatchedSummary().count }} açık hareket · Tahsilat {{ unmatchedSummary().collections | currency:'TRY' }} · Ödeme {{ unmatchedSummary().payments | currency:'TRY' }}
