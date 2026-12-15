@@ -113,6 +113,16 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
                       <input class="form-input" type="number" aria-label="Parti miktarı" min="0.001" step="0.001"
                         [max]="wo.plannedQty - wo.completedQty" [(ngModel)]="batchQuantities[wo.id]"
                         [placeholder]="(wo.plannedQty - wo.completedQty).toString()" />
+                      <details>
+                        <summary>Fiilî fire</summary>
+                        <small>Boş alanlarda reçetedeki fire oranı uygulanır.</small>
+                        @for (material of workOrderMaterials(wo); track material.sku) {
+                          <label>{{ material.materialName }} ({{ material.unit }})
+                            <input class="form-input" type="number" min="0" step="0.001"
+                              [(ngModel)]="batchWaste[wo.id + ':' + material.productId]" />
+                          </label>
+                        }
+                      </details>
                     }
                     <button type="button" class="act-btn act-btn--lime" title="Mamul girişini kaydet" [disabled]="postingBatch()" (click)="advance(wo, 'Completed')">
                       <span class="material-icons-outlined">check</span>
@@ -331,6 +341,7 @@ export class ProductionComponent implements OnInit {
     readonly isDemo = this.productionService.isDemo;
     private warehouseService = inject(WarehouseService);
     batchQuantities: Record<string, number | null> = {};
+    batchWaste: Record<string, number | null> = {};
     postingBatch = signal(false);
     private batchKeys = new Map<string, string>();
     warehouses = signal<Warehouse[]>([]);
@@ -449,8 +460,12 @@ export class ProductionComponent implements OnInit {
         });
     }
 
+    workOrderMaterials(wo: WorkOrder): BomIngredient[] {
+        return this.boms().find(bom => bom.id === wo.bomId)?.ingredients.filter(material => material.productId) ?? [];
+    }
+
     advance(wo: WorkOrder, status: WorkOrderStatus): void {
-        let batch: { quantity: number; requestId: string } | undefined;
+        let batch: { quantity: number; requestId: string; actualWaste: Record<string, number> } | undefined;
         let key: string | undefined;
         if (status === 'Completed' && !this.isDemo()) {
             if (this.postingBatch()) return;
@@ -459,16 +474,22 @@ export class ProductionComponent implements OnInit {
                 this.toast.error('Parti miktarı', 'Kalan üretim miktarı içinde bir değer girin.');
                 return;
             }
-            key = JSON.stringify([wo.id, quantity]);
+            const actualWaste: Record<string, number> = {};
+            for (const material of this.workOrderMaterials(wo)) {
+                const amount = this.batchWaste[wo.id + ':' + material.productId];
+                if (amount != null) actualWaste[material.productId!] = amount;
+            }
+            key = JSON.stringify([wo.id, quantity, actualWaste]);
             const requestId = this.batchKeys.get(key) ?? crypto.randomUUID();
             this.batchKeys.set(key, requestId);
-            batch = { quantity, requestId };
+            batch = { quantity, requestId, actualWaste };
             this.postingBatch.set(true);
         }
         this.productionService.updateWorkOrderStatus(wo.id, status, batch).subscribe({ next: updated => {
             if (key) {
                 this.batchKeys.delete(key);
                 delete this.batchQuantities[wo.id];
+                for (const material of this.workOrderMaterials(wo)) delete this.batchWaste[wo.id + ':' + material.productId];
                 this.postingBatch.set(false);
             }
             if (!updated) return;

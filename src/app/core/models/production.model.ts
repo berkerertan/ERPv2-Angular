@@ -1,6 +1,7 @@
 export type WorkOrderStatus = 'Planned' | 'InProgress' | 'QualityCheck' | 'Completed' | 'Cancelled';
 
 export interface BomIngredient {
+    productId?: string;
     sku: string;
     materialName: string;
     quantityPerUnit: number;
