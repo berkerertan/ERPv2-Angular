@@ -25,6 +25,10 @@ import { LotBatch, LotStatus, ProductVariantRow } from '../../core/models/lot-tr
               Varyant Matrisi ({{ variants().length }})
             </button>
           </div>
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV</span>
+          </button>
           <button type="button" class="btn btn-primary" (click)="openLotModal()">
             <span class="material-icons-outlined">add</span>
             <span>Yeni Parti (Lot)</span>
@@ -57,9 +61,20 @@ import { LotBatch, LotStatus, ProductVariantRow } from '../../core/models/lot-tr
       </div>
 
       @if (tab() === 'lots') {
-      <div class="search-wrap">
-        <span class="material-icons-outlined">qr_code_scanner</span>
-        <input type="text" placeholder="Lot no, seri aralığı, ürün adı veya raf kodu ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <div class="lot-toolbar">
+        <div class="search-wrap">
+          <span class="material-icons-outlined">qr_code_scanner</span>
+          <input type="text" placeholder="Lot no, seri aralığı, ürün adı veya raf kodu ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+        <div class="tab-pills">
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">Tümü</button>
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'Active'" (click)="statusFilter.set('Active')">Sağlıklı</button>
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'ExpiringSoon'" (click)="statusFilter.set('ExpiringSoon')">SKT Yakın</button>
+          <button type="button" class="tab-pill" [class.active]="statusFilter() === 'RISK'" (click)="statusFilter.set('RISK')">Dolmuş / Karantina</button>
+        </div>
+        <button type="button" class="btn btn-sm" [ngClass]="fefoSort() ? 'btn-primary' : 'btn-secondary'" (click)="fefoSort.set(!fefoSort())">
+          FEFO Sırala {{ fefoSort() ? '(Aktif)' : '' }}
+        </button>
       </div>
 
       <div class="table-card">
@@ -223,7 +238,8 @@ import { LotBatch, LotStatus, ProductVariantRow } from '../../core/models/lot-tr
       .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
       .kpi-num { font-size: 1.48rem; font-weight: 700; color: var(--text-primary); }
       .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
-      .search-wrap { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); max-width: 440px; }
+      .lot-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+      .search-wrap { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); min-width: 240px; flex: 1; max-width: 380px; }
       .search-wrap input { flex: 1; color: var(--text-primary); font-size: 0.84rem; }
       .search-wrap .material-icons-outlined { font-size: 18px; color: var(--text-muted); }
       .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; overflow: hidden; }
@@ -252,20 +268,45 @@ export class LotTrackingComponent implements OnInit {
     lots = signal<LotBatch[]>([]);
     variants = signal<ProductVariantRow[]>([]);
     search = signal('');
+    statusFilter = signal<'ALL' | 'Active' | 'ExpiringSoon' | 'RISK'>('ALL');
+    fefoSort = signal(true);
     showLotModal = signal(false);
 
     draft = this.emptyDraft();
 
     readonly filteredLots = computed(() => {
         const q = this.search().toLowerCase().trim();
-        if (!q) return this.lots();
-        return this.lots().filter(l =>
-            l.lotNo.toLowerCase().includes(q) ||
-            l.productName.toLowerCase().includes(q) ||
-            l.sku.toLowerCase().includes(q) ||
-            l.shelfCode.toLowerCase().includes(q)
-        );
+        const st = this.statusFilter();
+        const list = this.lots().filter(l => {
+            if (st === 'Active' && l.status !== 'Active') return false;
+            if (st === 'ExpiringSoon' && l.status !== 'ExpiringSoon') return false;
+            if (st === 'RISK' && l.status !== 'Expired' && l.status !== 'Quarantine') return false;
+            if (!q) return true;
+            return (
+                l.lotNo.toLowerCase().includes(q) ||
+                l.productName.toLowerCase().includes(q) ||
+                l.sku.toLowerCase().includes(q) ||
+                l.shelfCode.toLowerCase().includes(q)
+            );
+        });
+        if (!this.fefoSort()) return list;
+        return [...list].sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
     });
+
+    exportCsv(): void {
+        const header = 'LotNo;SeriAraligi;SKU;Urun;Depo;Raf;Miktar;Birim;Uretim;SKT;Durum';
+        const lines = this.filteredLots().map(l =>
+            `${l.lotNo};${l.serialRange};${l.sku};${l.productName};${l.warehouseName};${l.shelfCode};${l.quantity};${l.unit};${l.productionDate};${l.expiryDate};${this.lotLabel(l.status)}`
+        );
+        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stoknet-lot-skt-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${this.filteredLots().length} parti kaydı dışa aktarıldı.`);
+    }
 
     ngOnInit(): void {
         this.lotService.getLots().subscribe(list => this.lots.set(list));

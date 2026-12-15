@@ -15,6 +15,10 @@ import { ToastService } from '../../core/services/toast.service';
           <p class="erp-sub">Net satış, SMM, brüt kâr, faaliyet giderleri, FAVÖK (EBITDA) ve net dönem kârı karşılaştırması</p>
         </div>
         <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV</span>
+          </button>
           <button type="button" class="btn btn-secondary" (click)="copySummary()">
             <span class="material-icons-outlined">content_copy</span>
             <span>P&amp;L Özeti Kopyala</span>
@@ -39,7 +43,7 @@ import { ToastService } from '../../core/services/toast.service';
         <div class="kpi-box" style="--accent: var(--cat-blue)">
           <span class="kpi-lbl">Net Satışlar</span>
           <strong class="kpi-num">₺{{ cur.m.netSales.toLocaleString('tr-TR') }}</strong>
-          <small>Brüt ₺{{ cur.p.grossSales.toLocaleString('tr-TR') }}</small>
+          <small>Brüt ₺{{ cur.p.grossSales.toLocaleString('tr-TR') }}{{ momSalesGrowth() !== null ? ' · MoM ' + (momSalesGrowth()! >= 0 ? '+' : '') + momSalesGrowth() + '%' : '' }}</small>
         </div>
         <div class="kpi-box" style="--accent: var(--cat-green)">
           <span class="kpi-lbl">Brüt Kâr</span>
@@ -54,9 +58,37 @@ import { ToastService } from '../../core/services/toast.service';
         <div class="kpi-box" style="--accent: var(--cat-lime)">
           <span class="kpi-lbl">Net Dönem Kârı</span>
           <strong class="kpi-num" style="color: var(--primary-400)">₺{{ cur.m.netIncome.toLocaleString('tr-TR') }}</strong>
-          <small>Net Kâr Marjı: %{{ cur.m.netMarginPct }}</small>
+          <small>Net Marj: %{{ cur.m.netMarginPct }}{{ momProfitGrowth() !== null ? ' · MoM ' + (momProfitGrowth()! >= 0 ? '+' : '') + momProfitGrowth() + '%' : '' }}</small>
         </div>
       </div>
+
+      <!-- Visual Monthly P&L Trend Chart -->
+      <section class="table-card chart-panel">
+        <div class="chart-head">
+          <div>
+            <h3>Dönemler Arası Gelir, FAVÖK &amp; Net Kâr Trendi</h3>
+            <span class="muted-txt">Tıklayarak dönemi seçebilirsiniz</span>
+          </div>
+          <div class="chart-legend">
+            <span><i style="background: var(--cat-blue)"></i> Net Satış</span>
+            <span><i style="background: var(--cat-purple)"></i> FAVÖK</span>
+            <span><i style="background: var(--cat-lime)"></i> Net Kâr</span>
+          </div>
+        </div>
+        <div class="chart-bars">
+          @for (col of allMetrics(); track col.p.id) {
+          <button type="button" class="chart-col" [class.chart-col--active]="selectedId() === col.p.id" (click)="selectedId.set(col.p.id)">
+            <div class="bar-group">
+              <div class="bar-track"><div class="bar-fill" style="background: var(--cat-blue)" [style.height.%]="barHeight(col.m.netSales)"></div></div>
+              <div class="bar-track"><div class="bar-fill" style="background: var(--cat-purple)" [style.height.%]="barHeight(col.m.ebitda)"></div></div>
+              <div class="bar-track"><div class="bar-fill" style="background: var(--cat-lime)" [style.height.%]="barHeight(col.m.netIncome)"></div></div>
+            </div>
+            <span class="chart-lbl">{{ col.p.label }}</span>
+            <small class="muted-txt">Net ₺{{ (col.m.netIncome / 1000).toFixed(0) }}K</small>
+          </button>
+          }
+        </div>
+      </section>
 
       <div class="table-card">
         <div class="table-responsive">
@@ -145,6 +177,18 @@ import { ToastService } from '../../core/services/toast.service';
       .muted-txt { color: var(--text-muted); font-size: 0.78rem; }
       .subtotal-row { background: var(--bg-elevated); }
       .total-row { background: rgba(var(--primary-rgb), 0.08); }
+      .chart-panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+      .chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+      .chart-head h3 { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+      .chart-legend { display: flex; gap: 14px; font-size: 0.76rem; color: var(--text-secondary); }
+      .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+      .chart-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+      .chart-col { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 18px; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: border-color 150ms; }
+      .chart-col--active { border-color: var(--cat-lime); box-shadow: 0 0 0 1px rgba(185, 255, 102, 0.3); }
+      .bar-group { display: flex; gap: 8px; align-items: flex-end; height: 110px; }
+      .bar-track { width: 18px; height: 100%; border-radius: 999px; background: var(--bg-card); display: flex; align-items: flex-end; overflow: hidden; }
+      .bar-fill { width: 100%; border-radius: 999px; transition: height 300ms ease; min-height: 6px; }
+      .chart-lbl { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); }
       @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
     `]
 })
@@ -157,12 +201,46 @@ export class PnlStatementComponent implements OnInit {
 
     readonly allMetrics = computed(() => this.periods().map(p => ({ p, m: computePnlMetrics(p) })));
     readonly active = computed(() => this.allMetrics().find(x => x.p.id === this.selectedId()) ?? this.allMetrics()[this.allMetrics().length - 1] ?? null);
+    readonly maxBarValue = computed(() => Math.max(1, ...this.allMetrics().map(x => x.m.netSales)));
+
+    readonly momSalesGrowth = computed<number | null>(() => {
+        const list = this.allMetrics();
+        const idx = list.findIndex(x => x.p.id === this.active()?.p.id);
+        if (idx <= 0 || list[idx - 1].m.netSales <= 0) return null;
+        return Number((((list[idx].m.netSales - list[idx - 1].m.netSales) / list[idx - 1].m.netSales) * 100).toFixed(1));
+    });
+
+    readonly momProfitGrowth = computed<number | null>(() => {
+        const list = this.allMetrics();
+        const idx = list.findIndex(x => x.p.id === this.active()?.p.id);
+        if (idx <= 0 || list[idx - 1].m.netIncome <= 0) return null;
+        return Number((((list[idx].m.netIncome - list[idx - 1].m.netIncome) / list[idx - 1].m.netIncome) * 100).toFixed(1));
+    });
 
     ngOnInit(): void {
         this.srv.getPeriods().subscribe(rows => {
             this.periods.set(rows);
             if (rows.length) this.selectedId.set(rows[rows.length - 1].id);
         });
+    }
+
+    barHeight(val: number): number {
+        return Math.min(100, Math.max(6, Math.round((Math.max(0, val) / this.maxBarValue()) * 100)));
+    }
+
+    exportCsv(): void {
+        const header = 'Donem;BrutSatis;IadeIskonto;NetSatis;SMM;BrutKar;FaaliyetGiderleri;FAVOK;FinansmanAmortisman;NetKar';
+        const lines = this.allMetrics().map(x =>
+            `${x.p.label};${x.p.grossSales};${x.p.salesReturnsAndDiscounts};${x.m.netSales};${x.p.cogs};${x.m.grossProfit};${x.m.totalOpex};${x.m.ebitda};${x.p.depreciationAndFinance};${x.m.netIncome}`
+        );
+        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stoknet-gelir-tablosu-pnl-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('P&L CSV İndirildi', 'Gelir tablosu dönem verileri dışa aktarıldı.');
     }
 
     copySummary(): void {

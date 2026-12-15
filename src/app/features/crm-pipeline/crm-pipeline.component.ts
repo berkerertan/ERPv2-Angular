@@ -13,13 +13,19 @@ import { CrmDeal, DealStage } from '../../core/models/crm.model';
     <div class="erp-page">
       <div class="erp-head">
         <div>
-          <h1 class="erp-title">CRM &amp; Satış Hunisi<span class="curly">{{ '{' }}{{ deals().length }}{{ '}' }}</span></h1>
-          <p class="erp-sub">B2B fırsat yönetimi, ağırlıklı ciro tahmini ve aşamalı satış Kanban panosu</p>
+          <h1 class="erp-title">CRM &amp; Satış Hunisi<span class="curly">{{ '{' }}{{ filteredDeals().length }}{{ '}' }}</span></h1>
+          <p class="erp-sub">B2B fırsat yönetimi, ağırlıklı ciro tahmini ve aşamalı satış Kanban panosu · Kazanım oranı: %{{ winRatePct() }}</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Fırsat Ekle</span>
-        </button>
+        <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Fırsat Ekle</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -27,7 +33,7 @@ import { CrmDeal, DealStage } from '../../core/models/crm.model';
         <div class="kpi-box" style="--accent: var(--cat-blue)">
           <span class="kpi-lbl">Toplam Huni Hacmi</span>
           <strong class="kpi-num">₺{{ totalPipeline().toLocaleString('tr-TR') }}</strong>
-          <small>{{ deals().length }} aktif fırsat</small>
+          <small>{{ filteredDeals().length }} filtrelenmiş fırsat</small>
         </div>
         <div class="kpi-box" style="--accent: var(--cat-lime)">
           <span class="kpi-lbl">Ağırlıklı Ciro Tahmini</span>
@@ -37,12 +43,34 @@ import { CrmDeal, DealStage } from '../../core/models/crm.model';
         <div class="kpi-box" style="--accent: var(--cat-green)">
           <span class="kpi-lbl">Kazanılan Fırsatlar</span>
           <strong class="kpi-num">₺{{ wonTotal().toLocaleString('tr-TR') }}</strong>
-          <small>{{ wonCount() }} satışa dönüştü</small>
+          <small>{{ wonCount() }} satışa dönüştü (%{{ winRatePct() }})</small>
         </div>
         <div class="kpi-box" style="--accent: var(--cat-purple)">
           <span class="kpi-lbl">Ortalama Kapanış Olasılığı</span>
           <strong class="kpi-num">%{{ avgProb() }}</strong>
           <small>Aktif fırsatlar ortalaması</small>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <span class="material-icons-outlined">search</span>
+          <input type="text" placeholder="Fırsat adı, firma veya yetkili ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </div>
+        <div class="filter-selects">
+          <select class="form-input f-sel" [ngModel]="ownerFilter()" (ngModelChange)="ownerFilter.set($event)">
+            <option value="">Tüm Temsilciler</option>
+            @for (o of owners(); track o) { <option [value]="o">{{ o }}</option> }
+          </select>
+          <select class="form-input f-sel" [ngModel]="sourceFilter()" (ngModelChange)="sourceFilter.set($event)">
+            <option value="">Tüm Kaynaklar</option>
+            <option value="Saha Satış">Saha Satış</option>
+            <option value="Web Sitesi">Web Sitesi</option>
+            <option value="Referans">Referans</option>
+            <option value="Pazaryeri">Pazaryeri</option>
+            <option value="Fuar">Fuar</option>
+          </select>
         </div>
       </div>
 
@@ -74,12 +102,19 @@ import { CrmDeal, DealStage } from '../../core/models/crm.model';
               }
               <div class="deal-foot">
                 <span class="deal-owner">{{ d.ownerName }}</span>
-                @if (nextStageOf(d.stage); as nxt) {
-                <button type="button" class="move-btn" (click)="move(d, nxt)">
-                  <span>İlerlet</span>
-                  <span class="material-icons-outlined">arrow_forward</span>
-                </button>
-                }
+                <div class="deal-btns">
+                  @if (prevStageOf(d.stage); as prv) {
+                  <button type="button" class="move-btn move-btn--back" title="Önceki Aşamaya Al" (click)="move(d, prv)">
+                    <span class="material-icons-outlined">arrow_back</span>
+                  </button>
+                  }
+                  @if (nextStageOf(d.stage); as nxt) {
+                  <button type="button" class="move-btn" (click)="move(d, nxt)">
+                    <span>İlerlet</span>
+                    <span class="material-icons-outlined">arrow_forward</span>
+                  </button>
+                  }
+                </div>
               </div>
             </div>
             }
@@ -128,6 +163,15 @@ import { CrmDeal, DealStage } from '../../core/models/crm.model';
     styles: [`
       .erp-page { max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
       .erp-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+      .erp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+      .search-wrap { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); min-width: 240px; flex: 1; max-width: 380px; }
+      .search-wrap input { flex: 1; color: var(--text-primary); font-size: 0.84rem; background: transparent; border: none; outline: none; }
+      .search-wrap .material-icons-outlined { font-size: 18px; color: var(--text-muted); }
+      .filter-selects { display: flex; gap: 8px; flex-wrap: wrap; }
+      .f-sel { width: auto; min-width: 150px; border-radius: 999px; padding: 7px 12px; font-size: 0.8rem; }
+      .deal-btns { display: inline-flex; gap: 4px; align-items: center; }
+      .move-btn--back { background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color); padding: 4px 6px; }
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
@@ -171,6 +215,9 @@ export class CrmPipelineComponent implements OnInit {
     private toast = inject(ToastService);
 
     deals = signal<CrmDeal[]>([]);
+    search = signal('');
+    ownerFilter = signal('');
+    sourceFilter = signal('');
     showModal = signal(false);
 
     readonly columns: { stage: DealStage; label: string; color: string }[] = [
@@ -192,12 +239,29 @@ export class CrmPipelineComponent implements OnInit {
         source: 'Saha Satış' as CrmDeal['source']
     };
 
-    readonly totalPipeline = computed(() => this.deals().reduce((s, d) => s + d.value, 0));
-    readonly weightedForecast = computed(() => Math.round(this.deals().reduce((s, d) => s + (d.value * d.probability / 100), 0)));
-    readonly wonTotal = computed(() => this.deals().filter(d => d.stage === 'Won').reduce((s, d) => s + d.value, 0));
-    readonly wonCount = computed(() => this.deals().filter(d => d.stage === 'Won').length);
+    readonly owners = computed(() => Array.from(new Set(this.deals().map(d => d.ownerName))).sort());
+    readonly filteredDeals = computed(() => {
+        const q = this.search().toLowerCase().trim();
+        const owner = this.ownerFilter();
+        const src = this.sourceFilter();
+        return this.deals().filter(d => {
+            if (owner && d.ownerName !== owner) return false;
+            if (src && d.source !== src) return false;
+            if (!q) return true;
+            return d.title.toLowerCase().includes(q) || d.companyName.toLowerCase().includes(q) || d.contactPerson.toLowerCase().includes(q) || d.dealCode.toLowerCase().includes(q);
+        });
+    });
+
+    readonly totalPipeline = computed(() => this.filteredDeals().reduce((s, d) => s + d.value, 0));
+    readonly weightedForecast = computed(() => Math.round(this.filteredDeals().reduce((s, d) => s + (d.value * d.probability / 100), 0)));
+    readonly wonTotal = computed(() => this.filteredDeals().filter(d => d.stage === 'Won').reduce((s, d) => s + d.value, 0));
+    readonly wonCount = computed(() => this.filteredDeals().filter(d => d.stage === 'Won').length);
+    readonly winRatePct = computed(() => {
+        const list = this.filteredDeals();
+        return list.length ? Math.round((this.wonCount() / list.length) * 100) : 0;
+    });
     readonly avgProb = computed(() => {
-        const list = this.deals();
+        const list = this.filteredDeals();
         return list.length ? Math.round(list.reduce((s, d) => s + d.probability, 0) / list.length) : 0;
     });
 
@@ -206,17 +270,38 @@ export class CrmPipelineComponent implements OnInit {
     }
 
     dealsByStage(stage: DealStage): CrmDeal[] {
-        return this.deals().filter(d => d.stage === stage);
+        return this.filteredDeals().filter(d => d.stage === stage);
     }
 
     stageSum(stage: DealStage): number {
         return this.dealsByStage(stage).reduce((s, d) => s + d.value, 0);
     }
 
+    prevStageOf(stage: DealStage): DealStage | null {
+        const order: DealStage[] = ['Lead', 'Contacted', 'Proposal', 'Negotiation', 'Won'];
+        const idx = order.indexOf(stage);
+        return idx > 0 ? order[idx - 1] : null;
+    }
+
     nextStageOf(stage: DealStage): DealStage | null {
         const order: DealStage[] = ['Lead', 'Contacted', 'Proposal', 'Negotiation', 'Won'];
         const idx = order.indexOf(stage);
         return idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null;
+    }
+
+    exportCsv(): void {
+        const header = 'Kod;Baslik;Firma;Yetkili;Asama;Tutar;Olasilik;Temsilci;Kaynak;Kapanis';
+        const lines = this.filteredDeals().map(d =>
+            `${d.dealCode};${d.title};${d.companyName};${d.contactPerson};${d.stage};${d.value};${d.probability};${d.ownerName};${d.source};${d.expectedCloseDate}`
+        );
+        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stoknet-crm-firsatlar-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CRM CSV İndirildi', `${this.filteredDeals().length} fırsat dışa aktarıldı.`);
     }
 
     move(d: CrmDeal, next: DealStage): void {

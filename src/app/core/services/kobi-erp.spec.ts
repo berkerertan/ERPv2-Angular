@@ -32,7 +32,7 @@ import { CorporateCardsService } from './corporate-cards.service';
 import { scoreBranchPerformance } from './branch-benchmark.service';
 import { MaintenanceCmmsService } from './maintenance-cmms.service';
 import { ShiftOvertimeService, calculateOvertimePay } from './shift-overtime.service';
-import { computeBundleCapacity } from './product-bundles.service';
+import { ProductBundlesService, computeBundleCapacity } from './product-bundles.service';
 import { computePnlMetrics } from './pnl-statement.service';
 import { AssetQrLabelsComponent } from '../../features/asset-qr-labels/asset-qr-labels.component';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
@@ -695,5 +695,40 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         comp.kindFilter.set('Demirbaş');
         expect(comp.filtered().every(l => l.kind === 'Demirbaş')).toBe(true);
         expect(comp.filtered().length).toBeGreaterThan(0);
+    });
+
+    it('ProductBundlesService creates new bundle with sequential SET-XXX code and persists locally', async () => {
+        const service = TestBed.inject(ProductBundlesService);
+        const createPromise = firstValueFrom(service.create({
+            title: 'Özel İmalat Başlangıç Kiti',
+            channel: 'B2B Bayi',
+            salePrice: 5200,
+            components: [
+                { sku: 'STK-10', name: 'Ana Gövde', qtyPerBundle: 1, availableStock: 12, unitCost: 3000 },
+                { sku: 'STK-20', name: 'Bağlantı Kiti', qtyPerBundle: 2, availableStock: 10, unitCost: 400 }
+            ]
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/product-bundles') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+        expect(created.bundleSku).toMatch(/^SET-\d{3}$/);
+        expect(created.isActive).toBe(true);
+        const metrics = computeBundleCapacity(created);
+        expect(metrics.buildableSets).toBe(5);
+        expect(metrics.bundleCost).toBe(3800);
+        expect(metrics.grossProfit).toBe(1400);
+    });
+
+    it('ReconciliationService records Disputed status with disputeNote and respondedAt', async () => {
+        const service = TestBed.inject(ReconciliationService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/reconciliations')).error(new ProgressEvent('error'));
+        const rows = await listPromise;
+
+        const dispPromise = firstValueFrom(service.updateStatus(rows[0].id, 'Disputed', 'Fatura #412 eksik işlenmiş'));
+        httpMock.expectOne(r => r.url.includes('/reconciliations/') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const disputed = await dispPromise;
+        expect(disputed?.status).toBe('Disputed');
+        expect(disputed?.disputeNote).toBe('Fatura #412 eksik işlenmiş');
+        expect(disputed?.respondedAt).toBeTruthy();
     });
 });

@@ -17,10 +17,22 @@ import { ExpenseRecord, ExpenseRecurrence, ExpenseStatus } from '../../core/mode
           <h1 class="erp-title">Masraf &amp; Gider Yönetimi<span class="curly">{{ '{' }}{{ filtered().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Masraf merkezleri, tekrarlayan sabit giderler, KDV takibi ve ödeme onay akışı</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="openCreate()">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Masraf Gir</span>
-        </button>
+        <div class="erp-actions">
+          @if (draftPendingCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="approveAllPending()">
+            <span class="material-icons-outlined">done_all</span>
+            <span>Bekleyenleri Onayla ({{ draftPendingCount() }})</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Masraf Gir</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -28,7 +40,7 @@ import { ExpenseRecord, ExpenseRecurrence, ExpenseStatus } from '../../core/mode
         <div class="kpi-box" style="--accent: var(--cat-purple)">
           <span class="kpi-lbl">Toplam Brüt Gider</span>
           <strong class="kpi-num">₺{{ totalGross().toLocaleString('tr-TR') }}</strong>
-          <small>KDV Dahil · {{ expenses().length }} kayıt</small>
+          <small>İndirilecek KDV: ₺{{ totalVat().toLocaleString('tr-TR', { maximumFractionDigits: 0 }) }} · {{ expenses().length }} kayıt</small>
         </div>
         <div class="kpi-box" style="--accent: var(--cat-orange)">
           <span class="kpi-lbl">Onay / Ödeme Bekleyen</span>
@@ -75,6 +87,12 @@ import { ExpenseRecord, ExpenseRecurrence, ExpenseStatus } from '../../core/mode
           <input type="text" placeholder="Masraf adı, tedarikçi, fiş no ara..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </div>
         <div class="pill-filters">
+          <select class="form-input status-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+            <option value="All">Tüm Durumlar</option>
+            <option value="Pending">Bekliyor</option>
+            <option value="Approved">Onaylı</option>
+            <option value="Paid">Ödendi</option>
+          </select>
           @for (cc of costCenters; track cc) {
           <button type="button" class="filter-pill" [class.active]="selectedCenter() === cc" (click)="selectedCenter.set(cc)">
             {{ cc }}
@@ -223,6 +241,8 @@ import { ExpenseRecord, ExpenseRecurrence, ExpenseStatus } from '../../core/mode
     styles: [`
       .erp-page { max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
       .erp-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+      .erp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .status-select { width: auto; min-width: 135px; padding: 6px 12px; font-size: 0.78rem; border-radius: 999px; }
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
@@ -276,6 +296,7 @@ export class ExpensesComponent implements OnInit {
     expenses = signal<ExpenseRecord[]>([]);
     search = signal('');
     selectedCenter = signal('Tümü');
+    statusFilter = signal<'All' | ExpenseStatus>('All');
     showCreate = signal(false);
 
     readonly costCenters = ['Tümü', 'Depo & Lojistik', 'Merkez Ofis', 'Satış & Pazarlama', 'BT & Yazılım', 'Üretim'];
@@ -286,8 +307,10 @@ export class ExpensesComponent implements OnInit {
     readonly filtered = computed(() => {
         const q = this.search().toLowerCase().trim();
         const cc = this.selectedCenter();
+        const st = this.statusFilter();
         return this.expenses().filter(e => {
             if (cc !== 'Tümü' && e.costCenter !== cc) return false;
+            if (st !== 'All' && e.status !== st) return false;
             if (!q) return true;
             return (
                 e.title.toLowerCase().includes(q) ||
@@ -299,6 +322,8 @@ export class ExpensesComponent implements OnInit {
     });
 
     readonly totalGross = computed(() => this.expenses().reduce((s, e) => s + e.amountGross, 0));
+    readonly totalVat = computed(() => this.expenses().reduce((s, e) => s + Math.max(0, e.amountGross - e.amountNet), 0));
+    readonly draftPendingCount = computed(() => this.expenses().filter(e => e.status === 'Pending').length);
     readonly pendingCount = computed(() => this.expenses().filter(e => e.status === 'Pending' || e.status === 'Approved').length);
     readonly pendingTotal = computed(() => this.expenses().filter(e => e.status === 'Pending' || e.status === 'Approved').reduce((s, e) => s + e.amountGross, 0));
     readonly recurringTotal = computed(() => this.expenses().filter(e => e.recurrence === 'Monthly').reduce((s, e) => s + e.amountGross, 0));
@@ -352,6 +377,32 @@ export class ExpensesComponent implements OnInit {
             this.expenses.update(list => list.map(x => x.id === e.id ? { ...x, status } : x));
             this.toast.success('Durum Güncellendi', `${e.expenseNo} → ${this.statusLabel(status)}`);
         });
+    }
+
+    approveAllPending(): void {
+        const pending = this.expenses().filter(e => e.status === 'Pending');
+        if (!pending.length) return;
+        for (const e of pending) {
+            this.expenseService.updateStatus(e.id, 'Approved').subscribe(() => {
+                this.expenses.update(list => list.map(x => x.id === e.id ? { ...x, status: 'Approved' } : x));
+            });
+        }
+        this.toast.success('Toplu Onay', `${pending.length} masraf kaydı onaylandı.`);
+    }
+
+    exportCsv(): void {
+        const header = 'MasrafNo;Baslik;Kategori;MasrafMerkezi;Tedarikci;Tarih;Net;KDVOran;Brut;Durum';
+        const lines = this.filtered().map(e =>
+            `${e.expenseNo};${e.title};${e.category};${e.costCenter};${e.vendorName};${e.expenseDate};${e.amountNet};${e.vatRate};${e.amountGross};${this.statusLabel(e.status)}`
+        );
+        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stoknet-masraflar-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${this.filtered().length} masraf kaydı dışa aktarıldı.`);
     }
 
     async remove(e: ExpenseRecord): Promise<void> {

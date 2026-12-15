@@ -23,6 +23,16 @@ import { Waybill, WaybillDirection, WaybillItem, WaybillStatus } from '../../cor
             <span class="material-icons-outlined">receipt_long</span>
             <span>Faturasız Havuz ({{ uninvoicedCount() }})</span>
           </button>
+          @if (uninvoicedCount() > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkInvoiceAll()">
+            <span class="material-icons-outlined">done_all</span>
+            <span>Havuzu Toplu Faturalaştır</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV</span>
+          </button>
           <button type="button" class="btn btn-primary" (click)="openCreateModal()">
             <span class="material-icons-outlined">add</span>
             <span>Yeni İrsaliye</span>
@@ -186,6 +196,16 @@ import { Waybill, WaybillDirection, WaybillItem, WaybillStatus } from '../../cor
         @if (wb.notes) {
         <div class="note-box">{{ wb.notes }}</div>
         }
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="copyWaybillText(wb)">
+            <span class="material-icons-outlined">content_copy</span>
+            <span>Sevk Özeti Kopyala</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="printWaybill()">
+            <span class="material-icons-outlined">print</span>
+            <span>Yazdır</span>
+          </button>
+        </div>
       </div>
       }
 
@@ -256,6 +276,7 @@ import { Waybill, WaybillDirection, WaybillItem, WaybillStatus } from '../../cor
         </div>
 
         <div class="modal-foot">
+          <span class="strong-txt" style="margin-right:auto; color: var(--primary-400);">Toplam: ₺{{ draftTotal().toLocaleString('tr-TR') }}</span>
           <button type="button" class="btn btn-secondary" (click)="showCreateModal.set(false)">İptal</button>
           <button type="button" class="btn btn-primary" (click)="saveWaybill()">İrsaliyeyi Kaydet</button>
         </div>
@@ -440,6 +461,56 @@ export class WaybillsComponent implements OnInit {
             this.waybills.update(list => list.map(x => x.id === w.id ? { ...x, status: 'Invoiced', linkedInvoiceNo: res.invoiceNo } : x));
             this.toast.success('Faturaya Dönüştürüldü', `${w.waybillNo} için ${res.invoiceNo} oluşturuldu.`);
         });
+    }
+
+    draftTotal(): number {
+        return this.draft.items.reduce((s, i) => s + (Number(i.quantity) || 0) * (Number(i.unitPrice) || 0), 0);
+    }
+
+    async bulkInvoiceAll(): Promise<void> {
+        const targets = this.waybills().filter(w => w.direction !== 'Transfer' && (w.status === 'Delivered' || w.status === 'Dispatched'));
+        if (targets.length === 0) {
+            this.toast.info('Bilgi', 'Sevk veya teslim edilmiş faturasız irsaliye bulunmuyor.');
+            return;
+        }
+        const ok = await this.confirm.confirm({
+            title: 'Toplu Faturalaştırma',
+            message: `${targets.length} adet sevk/teslim edilmiş irsaliye tek seferde e-Faturaya dönüştürülsün mü?`,
+            confirmText: 'Tümünü Faturalaştır',
+            type: 'warning'
+        });
+        if (!ok) return;
+        for (const w of targets) {
+            this.waybillService.convertToInvoice(w.id).subscribe(res => {
+                this.waybills.update(list => list.map(x => x.id === w.id ? { ...x, status: 'Invoiced', linkedInvoiceNo: res.invoiceNo } : x));
+            });
+        }
+        this.toast.success('Toplu Faturalandı', `${targets.length} irsaliye faturaya dönüştürüldü.`);
+    }
+
+    copyWaybillText(wb: Waybill): void {
+        const items = wb.items.map(i => `• ${i.productName} (${i.quantity} ${i.unit}) — ₺${(i.quantity * i.unitPrice).toLocaleString('tr-TR')}`).join('\n');
+        const text = `İRSALİYE SEVK ÖZETİ\nNo: ${wb.waybillNo} (${wb.dispatchDate})\nCari: ${wb.cariName}\nDepo: ${wb.warehouseName}\nTaşıyıcı: ${wb.carrierName} / ${wb.vehiclePlate || '—'}\n${items}\nToplam: ₺${wb.totalAmount.toLocaleString('tr-TR')}`;
+        navigator.clipboard?.writeText(text).then(() => this.toast.success('Kopyalandı', 'İrsaliye sevk özeti panoya kopyalandı.'));
+    }
+
+    printWaybill(): void {
+        window.print();
+    }
+
+    exportCsv(): void {
+        const header = 'IrsaliyeNo;Yon;Cari;Depo;Tarih;Plaka;Tutar;Durum;FaturaNo';
+        const lines = this.filtered().map(w =>
+            `${w.waybillNo};${this.dirLabel(w.direction)};${w.cariName};${w.warehouseName};${w.dispatchDate};${w.vehiclePlate || ''};${w.totalAmount};${this.statusLabel(w.status)};${w.linkedInvoiceNo || ''}`
+        );
+        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stoknet-irsaliyeler-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${this.filtered().length} irsaliye kaydı dışa aktarıldı.`);
     }
 
     async remove(w: Waybill): Promise<void> {

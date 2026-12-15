@@ -16,10 +16,22 @@ import { CariReconciliation, ReconciliationStatus, ReconciliationType } from '..
           <h1 class="erp-title">e-Mutabakat &amp; BA/BS<span class="curly">{{ '{' }}{{ filtered().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Cari bakiye, BA (alış) ve BS (satış) mutabakat mektupları, itiraz ve onay takibi</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="openCreate()">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Mutabakat</span>
-        </button>
+        <div class="erp-actions">
+          @if (countBy('Draft') > 0) {
+          <button type="button" class="btn btn-secondary" (click)="bulkSendDrafts()">
+            <span class="material-icons-outlined">send</span>
+            <span>Taslakları Gönder ({{ countBy('Draft') }})</span>
+          </button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>BA/BS CSV</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="openCreate()">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Mutabakat</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -113,6 +125,9 @@ import { CariReconciliation, ReconciliationStatus, ReconciliationType } from '..
                     <button type="button" class="act-btn" title="Mutabık Onayla" (click)="updateStatus(r, 'Confirmed')">
                       <span class="material-icons-outlined">check_circle</span>
                     </button>
+                    <button type="button" class="act-btn" title="İtiraz / Fark Notu Gir" (click)="openDispute(r)">
+                      <span class="material-icons-outlined">report_problem</span>
+                    </button>
                     }
                   </div>
                 </td>
@@ -143,6 +158,27 @@ import { CariReconciliation, ReconciliationStatus, ReconciliationType } from '..
             <span class="material-icons-outlined">content_copy</span>
             <span>Panoya Kopyala (E-Posta / WhatsApp)</span>
           </button>
+        </div>
+      </div>
+      }
+
+      <!-- Dispute Modal -->
+      @if (disputeTarget(); as disp) {
+      <div class="overlay" (click)="disputeTarget.set(null)"></div>
+      <div class="modal erp-modal">
+        <div class="modal-head">
+          <h3>İtiraz / Bakiye Farkı Kaydet — {{ disp.cariName }}</h3>
+          <button type="button" class="act-btn" (click)="disputeTarget.set(null)">
+            <span class="material-icons-outlined">close</span>
+          </button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fark / İtiraz Açıklaması</label>
+          <input class="form-input" [(ngModel)]="disputeNoteInput" placeholder="Örn: 2 nolu fatura karşı tarafta işlenmemiş (₺14.500 fark)" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="disputeTarget.set(null)">İptal</button>
+          <button type="button" class="btn btn-primary" (click)="saveDispute(disp)">İtirazı Kaydet</button>
         </div>
       </div>
       }
@@ -206,6 +242,7 @@ import { CariReconciliation, ReconciliationStatus, ReconciliationType } from '..
     styles: [`
       .erp-page { max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
       .erp-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+      .erp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
@@ -251,6 +288,8 @@ export class ReconciliationsComponent implements OnInit {
     search = signal('');
     typeFilter = signal<'All' | ReconciliationType>('All');
     previewLetter = signal<CariReconciliation | null>(null);
+    disputeTarget = signal<CariReconciliation | null>(null);
+    disputeNoteInput = '';
     showCreate = signal(false);
 
     readonly typeOptions: { key: 'All' | ReconciliationType; label: string }[] = [
@@ -314,6 +353,48 @@ export class ReconciliationsComponent implements OnInit {
                 this.toast.success('Durum Güncellendi', `${r.cariName} → ${this.statusLabel(status)}`);
             }
         });
+    }
+
+    openDispute(r: CariReconciliation): void {
+        this.disputeNoteInput = r.disputeNote || '';
+        this.disputeTarget.set(r);
+    }
+
+    saveDispute(r: CariReconciliation): void {
+        const note = this.disputeNoteInput.trim() || 'Cari ekstre farkı bildirildi.';
+        this.recService.updateStatus(r.id, 'Disputed', note).subscribe(updated => {
+            if (updated) {
+                this.items.update(list => list.map(x => x.id === r.id ? updated : x));
+                this.disputeTarget.set(null);
+                this.toast.warning('İtiraz Kaydedildi', `${r.cariName} için fark notu işlendi.`);
+            }
+        });
+    }
+
+    bulkSendDrafts(): void {
+        const drafts = this.items().filter(r => r.status === 'Draft');
+        if (!drafts.length) return;
+        for (const r of drafts) {
+            this.recService.updateStatus(r.id, 'Sent').subscribe(updated => {
+                if (updated) this.items.update(list => list.map(x => x.id === r.id ? updated : x));
+            });
+        }
+        this.toast.success('Toplu Gönderim', `${drafts.length} mutabakat taslağı gönderildi olarak işaretlendi.`);
+    }
+
+    exportCsv(): void {
+        const header = 'Donem;Tur;CariUnvan;VKN;Eposta;BelgeAdedi;Tutar;Durum;ItirazNotu';
+        const lines = this.filtered().map(r =>
+            `${r.period};${this.typeLabel(r.type)};${r.cariName};${r.taxNumber};${r.contactEmail};${r.documentCount};${r.amount};${this.statusLabel(r.status)};${r.disputeNote || ''}`
+        );
+        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stoknet-mutabakat-babs-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${this.filtered().length} mutabakat kaydı dışa aktarıldı.`);
     }
 
     buildLetterText(r: CariReconciliation): string {

@@ -105,4 +105,21 @@ export class ProductBundlesService {
             })
         );
     }
+
+    create(payload: Omit<ProductBundle, 'id' | 'bundleSku' | 'isActive'>): Observable<ProductBundle> {
+        const current = this.readLocal();
+        const created: ProductBundle = {
+            ...payload,
+            id: `bnd-${Date.now()}`,
+            bundleSku: `SET-${String(current.length + 1).padStart(3, '0')}`,
+            isActive: true
+        };
+        return this.http.post<ProductBundle>(this.apiUrl, created).pipe(
+            catchError(() => {
+                const next = [created, ...current];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+                return of(created);
+            })
+        );
+    }
 }

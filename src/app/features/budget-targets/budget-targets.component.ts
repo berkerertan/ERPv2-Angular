@@ -16,10 +16,16 @@ import { BudgetKind, BudgetTarget } from '../../core/models/budget-target.model'
           <h1 class="erp-title">Bütçe &amp; Hedef Planlama<span class="curly">{{ '{' }}{{ items().length }}{{ '}' }}</span></h1>
           <p class="erp-sub">Departman gelir hedefleri, gider bütçe limitleri, gerçekleşme oranı ve aşım uyarıları</p>
         </div>
-        <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
-          <span class="material-icons-outlined">add</span>
-          <span>Yeni Bütçe / Hedef</span>
-        </button>
+        <div class="erp-actions">
+          <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+            <span class="material-icons-outlined">download</span>
+            <span>CSV</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="showModal.set(true)">
+            <span class="material-icons-outlined">add</span>
+            <span>Yeni Bütçe / Hedef</span>
+          </button>
+        </div>
       </div>
 
       <!-- KPI Strip -->
@@ -46,9 +52,17 @@ import { BudgetKind, BudgetTarget } from '../../core/models/budget-target.model'
         </div>
       </div>
 
+      <!-- Filter Pills -->
+      <div class="tab-pills">
+        <button type="button" class="tab-pill" [class.active]="kindFilter() === 'ALL'" (click)="kindFilter.set('ALL')">Tümü ({{ items().length }})</button>
+        <button type="button" class="tab-pill" [class.active]="kindFilter() === 'RevenueTarget'" (click)="kindFilter.set('RevenueTarget')">Gelir Hedefleri</button>
+        <button type="button" class="tab-pill" [class.active]="kindFilter() === 'ExpenseBudget'" (click)="kindFilter.set('ExpenseBudget')">Gider Bütçeleri</button>
+        <button type="button" class="tab-pill" [class.active]="kindFilter() === 'OVERRUN'" (click)="kindFilter.set('OVERRUN')">Bütçe Aşımı ({{ overrunCount() }})</button>
+      </div>
+
       <!-- Budget & Target Cards -->
       <div class="budget-grid">
-        @for (b of items(); track b.id) {
+        @for (b of filteredItems(); track b.id) {
         <div class="budget-card" [class.overrun]="isOverrun(b)">
           <div class="budget-top">
             <div>
@@ -62,6 +76,12 @@ import { BudgetKind, BudgetTarget } from '../../core/models/budget-target.model'
           <div class="budget-nums">
             <div><small>Planlanan</small><strong>₺{{ b.plannedAmount.toLocaleString('tr-TR') }}</strong></div>
             <div><small>Gerçekleşen</small><strong style="color:var(--primary-400)">₺{{ b.actualAmount.toLocaleString('tr-TR') }}</strong></div>
+            <div>
+              <small>Sapma (Kalan)</small>
+              <strong [style.color]="isOverrun(b) ? 'var(--danger)' : 'var(--text-primary)'">
+                {{ variance(b) >= 0 ? '+' : '−' }}₺{{ Math.abs(variance(b)).toLocaleString('tr-TR') }}
+              </strong>
+            </div>
           </div>
 
           <div class="prog-track">
@@ -73,11 +93,32 @@ import { BudgetKind, BudgetTarget } from '../../core/models/budget-target.model'
 
           <div class="budget-foot">
             <span class="muted-txt">{{ isOverrun(b) ? '⚠ Bütçe limiti aşıldı' : 'Plan dahilinde ilerliyor' }}</span>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="quickAddActual(b)">+ ₺10.000 İşle</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="openEditActual(b)">Tutar Gir</button>
+              <button type="button" class="btn btn-primary btn-sm" (click)="quickAddActual(b)">+₺10K</button>
+            </div>
           </div>
         </div>
         }
       </div>
+
+      @if (editingTarget(); as ed) {
+      <div class="overlay" (click)="editingTarget.set(null)"></div>
+      <div class="modal erp-modal" style="width:440px;">
+        <div class="modal-head">
+          <h3>Gerçekleşme Güncelle — {{ ed.title }}</h3>
+          <button type="button" class="act-btn" (click)="editingTarget.set(null)"><span class="material-icons-outlined">close</span></button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Güncel Gerçekleşen Tutar (₺)</label>
+          <input type="number" min="0" class="form-input" [(ngModel)]="editActualValue" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="editingTarget.set(null)">İptal</button>
+          <button type="button" class="btn btn-primary" (click)="saveEditActual(ed)">Güncelle</button>
+        </div>
+      </div>
+      }
 
       @if (showModal()) {
       <div class="overlay" (click)="showModal.set(false)"></div>
@@ -111,6 +152,10 @@ import { BudgetKind, BudgetTarget } from '../../core/models/budget-target.model'
     styles: [`
       .erp-page { max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
       .erp-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+      .erp-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+      .tab-pills { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); flex-wrap: wrap; align-self: flex-start; }
+      .tab-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+      .tab-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
       .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
       .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
       .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
@@ -129,7 +174,7 @@ import { BudgetKind, BudgetTarget } from '../../core/models/budget-target.model'
       .kind-chip[data-kind="ExpenseBudget"] { background: var(--cat-purple); }
       .pct-pill { padding: 4px 11px; border-radius: 999px; background: rgba(185,255,102,0.14); color: var(--primary-400); font-weight: 700; font-size: 0.84rem; }
       .pct-pill.danger { background: var(--danger-bg); color: var(--danger); }
-      .budget-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--bg-elevated); padding: 12px; border-radius: 14px; }
+      .budget-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: var(--bg-elevated); padding: 12px; border-radius: 14px; }
       .budget-nums small { display: block; font-size: 0.7rem; color: var(--text-muted); }
       .budget-nums strong { font-size: 1.1rem; color: var(--text-primary); }
       .prog-track { height: 9px; border-radius: 999px; background: var(--bg-elevated); overflow: hidden; }
@@ -150,7 +195,17 @@ export class BudgetTargetComponent implements OnInit {
 
     readonly Math = Math;
     items = signal<BudgetTarget[]>([]);
+    kindFilter = signal<'ALL' | BudgetKind | 'OVERRUN'>('ALL');
+    editingTarget = signal<BudgetTarget | null>(null);
+    editActualValue = 0;
     showModal = signal(false);
+
+    readonly filteredItems = computed(() => {
+        const f = this.kindFilter();
+        if (f === 'ALL') return this.items();
+        if (f === 'OVERRUN') return this.items().filter(b => this.isOverrun(b));
+        return this.items().filter(b => b.kind === f);
+    });
 
     draft = {
         period: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
@@ -180,6 +235,41 @@ export class BudgetTargetComponent implements OnInit {
 
     isOverrun(b: BudgetTarget): boolean {
         return b.kind === 'ExpenseBudget' && b.actualAmount > b.plannedAmount;
+    }
+
+    variance(b: BudgetTarget): number {
+        return b.kind === 'RevenueTarget' ? b.actualAmount - b.plannedAmount : b.plannedAmount - b.actualAmount;
+    }
+
+    openEditActual(b: BudgetTarget): void {
+        this.editActualValue = b.actualAmount;
+        this.editingTarget.set(b);
+    }
+
+    saveEditActual(b: BudgetTarget): void {
+        const nextVal = Math.max(0, Number(this.editActualValue) || 0);
+        this.budgetService.updateActual(b.id, nextVal).subscribe(updated => {
+            if (updated) {
+                this.items.update(list => list.map(x => x.id === b.id ? updated : x));
+                this.editingTarget.set(null);
+                this.toast.success('Gerçekleşme Güncellendi', `${b.title}: ₺${nextVal.toLocaleString('tr-TR')}`);
+            }
+        });
+    }
+
+    exportCsv(): void {
+        const header = 'Donem;Baslik;Departman;Tur;Planlanan;Gerceklesen;GerceklesmePct;Sorumlu';
+        const lines = this.filteredItems().map(b =>
+            `${b.period};${b.title};${b.department};${b.kind};${b.plannedAmount};${b.actualAmount};${this.pct(b)};${b.ownerName}`
+        );
+        const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stoknet-butce-hedef-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV İndirildi', `${this.filteredItems().length} bütçe kaydı dışa aktarıldı.`);
     }
 
     quickAddActual(b: BudgetTarget): void {
