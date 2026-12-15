@@ -6,6 +6,18 @@ import { environment } from '../../../environments/environment';
 import { AssetAssignment, AssetStatus, EmployeeRecord, EmployeeStatus } from '../models/hr-assets.model';
 import { AuthService } from './auth.service';
 
+export interface EmployeeLeaveOverview {
+    balance: number;
+    entries: {
+        id: string;
+        grantYear: number | null;
+        startDate: string | null;
+        endDate: string | null;
+        days: number;
+        status: 'Granted' | 'Pending' | 'Approved' | 'Rejected';
+    }[];
+}
+
 const EMP_KEY = 'stoknet_employees_v1';
 const ASSET_KEY = 'stoknet_assets_v1';
 
@@ -95,6 +107,22 @@ export class HrAssetsService {
 
     updateEmployeeStatus(id: string, status: EmployeeStatus): Observable<EmployeeRecord> {
         return this.http.patch<EmployeeRecord>(this.employeeUrl + '/' + id + '/status', { status });
+    }
+
+    getLeave(id: string): Observable<EmployeeLeaveOverview> {
+        return this.http.get<EmployeeLeaveOverview>(this.employeeUrl + '/' + id + '/leave');
+    }
+
+    grantLeave(id: string, year: number, days: number): Observable<unknown> {
+        return this.http.post(this.employeeUrl + '/' + id + '/leave/grants', { year, days });
+    }
+
+    requestLeave(id: string, startDate: string, endDate: string, days: number): Observable<unknown> {
+        return this.http.post(this.employeeUrl + '/' + id + '/leave/requests', { startDate, endDate, days });
+    }
+
+    decideLeave(employeeId: string, id: string, status: 'Approved' | 'Rejected'): Observable<unknown> {
+        return this.http.patch(this.employeeUrl + '/' + employeeId + '/leave/requests/' + id, { status });
     }
 
     addAsset(payload: Omit<AssetAssignment, 'id' | 'assetCode'>): Observable<AssetAssignment> {

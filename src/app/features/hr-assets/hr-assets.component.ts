@@ -1,7 +1,8 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HrAssetsService } from '../../core/services/hr-assets.service';
+import { EmployeeLeaveOverview, HrAssetsService } from '../../core/services/hr-assets.service';
+import { Observable, finalize } from 'rxjs';
 import { ToastService } from '../../core/services/toast.service';
 import { AssetAssignment, AssetStatus, EmployeeRecord, EmployeeStatus } from '../../core/models/hr-assets.model';
 import { BranchService } from '../../core/services/branch.service';
@@ -111,6 +112,7 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
                     <select aria-label="Personel durumu" [ngModel]="e.status" (ngModelChange)="setStatus(e, $event)">
                       <option value="Active">Aktif</option><option value="OnLeave">İzinli</option><option value="Inactive">Pasif</option>
                     </select>
+                    <button class="btn btn-secondary btn-sm" (click)="openLeave(e)">İzin kayıtları</button>
                   } @else if (e.pendingAdvance > 0) {
                   <button type="button" class="btn btn-primary btn-sm" (click)="approveAdvance(e)">Avansı Öde</button>
                   } @else {
@@ -125,6 +127,39 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
       </div>
       }
 
+      @if (leaveEmployee(); as employee) {
+        <section class="table-card" aria-label="Personel izin kayıtları">
+          <h3>{{ employee.fullName }} · İzin kayıtları</h3>
+          <button class="btn btn-secondary btn-sm" (click)="leaveEmployee.set(null)">Kapat</button>
+          @if (leaveOverview(); as overview) {
+            <p>Kalan izin {{ overview.balance | number:'1.0-2' }} gün</p>
+            <div>
+              <label>Hak ediş yılı <input type="number" [(ngModel)]="grantYear"></label>
+              <label>Hak ediş günü <input type="number" min="0.01" step="0.01" [(ngModel)]="grantDays"></label>
+              <button class="btn btn-secondary btn-sm" [disabled]="savingLeave() || !grantDays" (click)="saveLeave(employee, hrService.grantLeave(employee.id, grantYear, grantDays))">Hak ediş kaydet</button>
+            </div>
+            @if (employee.status !== 'Inactive') {
+              <div>
+                <label>Başlangıç <input type="date" [(ngModel)]="leaveStart"></label>
+                <label>Bitiş <input type="date" [(ngModel)]="leaveEnd"></label>
+                <label>Bakiyeden düşülecek gün <input type="number" min="0.01" step="0.01" [(ngModel)]="leaveDays"></label>
+                <button class="btn btn-secondary btn-sm" [disabled]="savingLeave() || !leaveStart || !leaveEnd || !leaveDays" (click)="saveLeave(employee, hrService.requestLeave(employee.id, leaveStart, leaveEnd, leaveDays))">Talep oluştur</button>
+              </div>
+            }
+            <ul>
+              @for (entry of overview.entries; track entry.id) {
+                <li>
+                  {{ entry.grantYear || (entry.startDate + ' – ' + entry.endDate) }} · {{ entry.days }} gün · {{ leaveLabels[entry.status] }}
+                  @if (entry.status === 'Pending') {
+                    <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Approved'))">Onayla</button>
+                    <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Rejected'))">Reddet</button>
+                  }
+                </li>
+              } @empty { <li>İzin kaydı bulunmuyor.</li> }
+            </ul>
+          } @else { <p role="status">İzin kayıtları yükleniyor…</p> }
+        </section>
+      }
       <!-- ASSETS TAB -->
       @if (tab() === 'assets') {
       <div class="table-card">
@@ -281,7 +316,43 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
     `]
 })
 export class HrAssetsComponent implements OnInit {
-    private hrService = inject(HrAssetsService);
+    protected hrService = inject(HrAssetsService);
+    leaveEmployee = signal<EmployeeRecord | null>(null);
+    leaveOverview = signal<EmployeeLeaveOverview | null>(null);
+    savingLeave = signal(false);
+    grantYear = new Date().getFullYear();
+    grantDays = 0;
+    leaveStart = '';
+    leaveEnd = '';
+    leaveDays = 0;
+    readonly leaveLabels = { Granted: 'Hak ediş', Pending: 'Bekliyor', Approved: 'Onaylandı', Rejected: 'Reddedildi' };
+
+    openLeave(employee: EmployeeRecord): void {
+        this.leaveEmployee.set(employee);
+        this.leaveOverview.set(null);
+        this.grantDays = 0;
+        this.leaveStart = '';
+        this.leaveEnd = '';
+        this.leaveDays = 0;
+        this.hrService.getLeave(employee.id).subscribe({
+            next: overview => {
+                if (this.leaveEmployee()?.id === employee.id) this.leaveOverview.set(overview);
+            },
+            error: () => {
+                if (this.leaveEmployee()?.id === employee.id) this.leaveEmployee.set(null);
+                this.toast.error('İzin kayıtları', 'İzin bilgileri yüklenemedi.');
+            }
+        });
+    }
+
+    saveLeave(employee: EmployeeRecord, request: Observable<unknown>): void {
+        if (this.savingLeave()) return;
+        this.savingLeave.set(true);
+        request.pipe(finalize(() => this.savingLeave.set(false))).subscribe({
+            next: () => { if (this.leaveEmployee()?.id === employee.id) this.openLeave(employee); },
+            error: err => this.toast.error('İzin kaydedilemedi', typeof err.error === 'string' ? err.error : 'İzin bilgilerini kontrol edin.')
+        });
+    }
     private branchService = inject(BranchService);
     private fixedAssetService = inject(FixedAssetService);
     fixedAssets = signal<FixedAsset[]>([]);
