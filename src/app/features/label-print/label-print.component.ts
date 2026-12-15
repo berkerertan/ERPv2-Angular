@@ -4,9 +4,10 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import * as XLSX from 'xlsx';
+import { readSheet } from 'read-excel-file/browser';
 import JsBarcode from 'jsbarcode';
 import { ToastService } from '../../core/services/toast.service';
+import { buildSafeCsv } from '../../core/security/security.util';
 
 // ── Sabitler ──────────────────────────────────────────────────────────────────
 
@@ -145,11 +146,12 @@ export class LabelPrintComponent implements AfterViewChecked, OnInit {
     onDragOver(e: DragEvent): void { e.preventDefault(); this.isDragging.set(true); }
     onDragLeave(): void { this.isDragging.set(false); }
 
-    parseExcel(file: File): void {
+    async parseExcel(file: File): Promise<void> {
         const MAX_EXCEL_BYTES = 5 * 1024 * 1024; // 5 MB DoS/Zip-bomb sınırı
         const MAX_ROWS = 5000;
-        if (!file.name.match(/\.(xlsx|xls|csv)$/i)) {
-            this.toast.error('Hata', 'Sadece .xlsx, .xls veya .csv dosyaları desteklenir.');
+        const lowerName = file.name.toLowerCase();
+        if (!lowerName.endsWith('.xlsx') && !lowerName.endsWith('.csv')) {
+            this.toast.error('Hata', 'Güvenlik gereği yalnızca .xlsx veya .csv dosyaları desteklenir.');
             return;
         }
         if (file.size > MAX_EXCEL_BYTES) {
@@ -157,44 +159,67 @@ export class LabelPrintComponent implements AfterViewChecked, OnInit {
             return;
         }
         this.isLoading.set(true);
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const wb   = XLSX.read(e.target!.result, { type: 'binary', sheetRows: MAX_ROWS + 1 });
-                const ws   = wb.Sheets[wb.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: '' }).slice(0, MAX_ROWS + 1);
-
-                if (rows.length === 0) {
-                    this.toast.error('Hata', 'Dosya boş.');
-                    return;
-                }
-
-                // Otomatik sütun tespiti — ilk satır başlık mı?
-                const firstRow = (rows[0] as string[]).map(c => String(c ?? '').toLowerCase());
-                const hasHeaders = firstRow.some(c =>
-                    /barkod|barcode|ürün|urun|isim|name|ambalaj|paket|boyut/.test(c)
-                );
-
-                if (hasHeaders) {
-                    // Başlık satırı bulundu → sütun eşleme panelini göster,
-                    // ham satırları sakla, parsing'i kullanıcı onayına bırak
-                    this.detectedHeaders = rows[0] as string[];
-                    this.pendingRows     = rows.slice(1) as any[][];
-                    this.autoDetectColumns(firstRow);
-                    this.colMapApplied.set(false);
-                    this.showColMap.set(true);
-                    this.toast.success('Dosya Yüklendi', `${this.pendingRows.length} satır bulundu. Sütunları doğrulayıp "Uygula"ya basın.`);
-                } else {
-                    // Başlık yok → direkt parse et
-                    this.parsePendingRows(rows as any[][]);
-                }
-            } catch (err) {
-                this.toast.error('Hata', 'Excel dosyası okunamadı.');
-            } finally {
-                this.isLoading.set(false);
+        try {
+            let rows: any[][] = [];
+            if (lowerName.endsWith('.csv')) {
+                const text = await file.text();
+                rows = this.parseCsvRows(text, MAX_ROWS + 1);
+            } else {
+                const sheetRows = await readSheet(file);
+                rows = sheetRows.slice(0, MAX_ROWS + 1).map(r => r.map(c => c ?? ''));
             }
-        };
-        reader.readAsBinaryString(file);
+
+            if (rows.length === 0) {
+                this.toast.error('Hata', 'Dosya boş.');
+                return;
+            }
+
+            // Otomatik sütun tespiti — ilk satır başlık mı?
+            const firstRow = (rows[0] as string[]).map(c => String(c ?? '').toLowerCase());
+            const hasHeaders = firstRow.some(c =>
+                /barkod|barcode|ürün|urun|isim|name|ambalaj|paket|boyut/.test(c)
+            );
+
+            if (hasHeaders) {
+                this.detectedHeaders = rows[0].map(c => String(c ?? ''));
+                this.pendingRows     = rows.slice(1) as any[][];
+                this.autoDetectColumns(firstRow);
+                this.colMapApplied.set(false);
+                this.showColMap.set(true);
+                this.toast.success('Dosya Yüklendi', `${this.pendingRows.length} satır bulundu. Sütunları doğrulayıp "Uygula"ya basın.`);
+            } else {
+                this.parsePendingRows(rows as any[][]);
+            }
+        } catch {
+            this.toast.error('Hata', 'Excel/CSV dosyası okunamadı.');
+        } finally {
+            this.isLoading.set(false);
+        }
+    }
+
+    private parseCsvRows(text: string, maxRows: number): string[][] {
+        const cleaned = text.replace(/^\uFEFF/, '');
+        const lines = cleaned.split(/\r?\n/).filter(l => l.trim().length > 0).slice(0, maxRows);
+        const delimiter = (lines[0] ?? '').includes(';') ? ';' : ',';
+        return lines.map(line => {
+            const cells: string[] = [];
+            let cur = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                    else { inQuotes = !inQuotes; }
+                } else if (ch === delimiter && !inQuotes) {
+                    cells.push(cur.trim());
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            cells.push(cur.trim());
+            return cells;
+        });
     }
 
     private autoDetectColumns(headers: string[]): void {
@@ -428,17 +453,22 @@ ${labelsHtml}
             .replace(/'/g, '&#39;');
     }
 
-    // ── Örnek Şablon İndir ────────────────────────────────────────────────────
+    // ── Örnek Şablon İndir (CSV — Excel UTF-8 uyumlu & formül enjeksiyonuna karşı korumalı)
     downloadTemplate(): void {
-        const ws = XLSX.utils.aoa_to_sheet([
+        const csv = buildSafeCsv(
             ['Ürün Adı', 'Barkod'],
-            ['MB ENAMEL PARLAK ANTRASİT 0,75 L', '8692070832814'],
-            ['MB ASTAR AHŞAP KORUYUCU 1 L',      '8692070123456'],
-            ['MB MAT İÇ CEPHE BOYASI 2,5 L',     '8692070789012'],
-        ]);
-        ws['!cols'] = [{ wch: 40 }, { wch: 18 }];
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Etiketler');
-        XLSX.writeFile(wb, 'etiket-sablonu.xlsx');
+            [
+                ['MB ENAMEL PARLAK ANTRASİT 0,75 L', '8692070832814'],
+                ['MB ASTAR AHŞAP KORUYUCU 1 L',      '8692070123456'],
+                ['MB MAT İÇ CEPHE BOYASI 2,5 L',     '8692070789012'],
+            ]
+        );
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'etiket-sablonu.csv';
+        a.click();
+        URL.revokeObjectURL(url);
     }
 }

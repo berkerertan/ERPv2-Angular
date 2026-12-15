@@ -200,82 +200,38 @@
             </div>
             }
 
-            <!-- STEP 3: Ödeme Bilgileri -->
+            <!-- STEP 3: Ödeme & PCI-DSS Güvenli Ödeme Oturumu -->
             @if (currentStep() === 3) {
             <div class="form-step animate-fadeInUp">
                 <div class="step-header">
-                    <h2 class="step-title">Ödeme Bilgileri</h2>
-                    <p class="step-subtitle">Kart bilgilerinizi girin veya bu adımı atlayabilirsiniz</p>
+                    <h2 class="step-title">Güvenli Ödeme &amp; Deneme Süreci</h2>
+                    <p class="step-subtitle">14 günlük ücretsiz deneme için kart bilgisi gerekmez — ödeme yalnızca PCI-DSS sertifikalı sağlayıcı üzerinden alınır</p>
                 </div>
 
                 <div class="payment-card-preview">
                     <div class="card-chip"></div>
-                    <div class="card-number">{{ form.cardNumber || '•••• •••• •••• ••••' }}</div>
+                    <div class="card-number">PCI-DSS • 3D SECURE</div>
                     <div class="card-bottom">
                         <div class="card-holder">
-                            <span class="card-label-small">KART SAHİBİ</span>
-                            <span class="card-value-small">{{ form.cardName || 'AD SOYAD' }}</span>
+                            <span class="card-label-small">ÖDEME ALTYAPISI</span>
+                            <span class="card-value-small">İYZİCO / STRİPE HOSTED CHECKOUT</span>
                         </div>
                         <div class="card-expiry-preview">
-                            <span class="card-label-small">SON KUL.</span>
-                            <span class="card-value-small">{{ form.cardExpiry || 'MM/YY' }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Kart Üzerindeki İsim</label>
-                    <div class="input-wrapper">
-                        <span class="input-icon material-icons-outlined">person</span>
-                        <input type="text" class="form-input has-icon" placeholder="AHMET YILMAZ"
-                            [(ngModel)]="form.cardName" name="cardName" autocomplete="cc-name" />
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Kart Numarası</label>
-                    <div class="input-wrapper">
-                        <span class="input-icon material-icons-outlined">credit_card</span>
-                        <input type="text" class="form-input has-icon" placeholder="1234 5678 9012 3456"
-                            [(ngModel)]="form.cardNumber" name="cardNumber" autocomplete="cc-number"
-                            (input)="formatCardNumber()" maxlength="19" />
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label class="form-label">Son Kullanma Tarihi</label>
-                        <div class="input-wrapper">
-                            <span class="input-icon material-icons-outlined">date_range</span>
-                            <input type="text" class="form-input has-icon" placeholder="MM/YY"
-                                [(ngModel)]="form.cardExpiry" name="cardExpiry" autocomplete="cc-exp"
-                                (input)="formatExpiry()" maxlength="5" />
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">CVC</label>
-                        <div class="input-wrapper">
-                            <span class="input-icon material-icons-outlined">lock</span>
-                            <input type="text" class="form-input has-icon" placeholder="123"
-                                [(ngModel)]="form.cardCvc" name="cardCvc" autocomplete="cc-csc"
-                                maxlength="4" />
+                            <span class="card-label-small">DENEME</span>
+                            <span class="card-value-small">14 GÜN ÜCRETSİZ</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="payment-secure-note">
                     <span class="material-icons-outlined">verified_user</span>
-                    Ödemeleriniz 256-bit SSL ile şifrelenmektedir.
+                    Güvenliğiniz gereği kart numarası ve CVC bilgisi StokNet sunucularında veya tarayıcı formunda toplanmaz. Abonelik aktivasyonu sırasında şifreli 3D Secure ödeme sayfasına yönlendirilirsiniz.
                 </div>
 
                 <div class="step-actions">
                     <button type="button" class="btn btn-secondary step-btn-back" (click)="prevStep()">
                         <span class="material-icons-outlined">arrow_back</span>
                         Geri
-                    </button>
-                    <button type="button" class="btn btn-outline step-btn-skip" (click)="skipPayment()">
-                        <span class="material-icons-outlined">skip_next</span>
-                        Atla
                     </button>
                     <button type="button" class="btn btn-primary step-btn" (click)="nextStep()">
                         Devam Et

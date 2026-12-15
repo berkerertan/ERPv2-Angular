@@ -91,14 +91,14 @@
              (dragleave)="onDragLeave()"
              (drop)="onDrop($event)"
              (click)="fileInput.click()">
-          <input #fileInput type="file" accept=".xlsx,.xls,.csv" hidden (change)="onFileInput($event)" />
+          <input #fileInput type="file" accept=".xlsx,.csv" hidden (change)="onFileInput($event)" />
           @if (isLoading()) {
             <div class="spinner"></div>
             <p>Dosya okunuyor...</p>
           } @else {
             <span class="material-icons-outlined drop-icon">table_chart</span>
             <p class="drop-main">Dosyayı sürükle bırak veya tıkla</p>
-            <p class="drop-sub">.xlsx · .xls · .csv — Sütunlar: Ürün Adı | Ambalaj Boyutu | Barkod</p>
+            <p class="drop-sub">.xlsx · .csv (maks. 5 MB) — Sütunlar: Ürün Adı | Ambalaj Boyutu | Barkod</p>
           }
         </div>
       </div>

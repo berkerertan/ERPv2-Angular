@@ -16,11 +16,6 @@ interface RegisterForm {
     passwordConfirm: string;
     selectedPlan: string;
     agreeTerms: boolean;
-    // Payment fields
-    cardName: string;
-    cardNumber: string;
-    cardExpiry: string;
-    cardCvc: string;
 }
 
 @Component({
@@ -49,11 +44,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
         password: '',
         passwordConfirm: '',
         selectedPlan: 'pro',
-        agreeTerms: false,
-        cardName: '',
-        cardNumber: '',
-        cardExpiry: '',
-        cardCvc: ''
+        agreeTerms: false
     };
 
     plans = [
@@ -142,10 +133,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
     /** Skip payment step entirely */
     skipPayment(): void {
         this.errorMessage.set('');
-        this.form.cardName = '';
-        this.form.cardNumber = '';
-        this.form.cardExpiry = '';
-        this.form.cardCvc = '';
         this.currentStep.update(s => s + 1);
     }
 
@@ -163,12 +150,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
             pro: SubscriptionPlan.Pro,
             enterprise: SubscriptionPlan.Enterprise
         };
-
-        // Clear sensitive payment data before API call
-        this.form.cardNumber = '';
-        this.form.cardCvc = '';
-        this.form.cardExpiry = '';
-        this.form.cardName = '';
 
         this.authService.registerSaas({
             userName: this.form.email,
@@ -196,13 +177,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
-        // Bileşen kapanırken şifre ve kart verilerini bellekten temizle
+        // Bileşen kapanırken şifre verilerini bellekten temizle
         this.form.password = '';
         this.form.passwordConfirm = '';
-        this.form.cardName = '';
-        this.form.cardNumber = '';
-        this.form.cardExpiry = '';
-        this.form.cardCvc = '';
     }
 
     private isValidEmail(email: string): boolean {
@@ -210,30 +187,12 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
 
     getStepLabel(step: number): string {
-        const labels = ['Kişisel Bilgiler', 'İşletme & Şifre', 'Ödeme', 'Plan Seçimi'];
+        const labels = ['Kişisel Bilgiler', 'İşletme & Şifre', 'Güvenli Ödeme', 'Plan Seçimi'];
         return labels[step - 1];
     }
 
     getStepIcon(step: number): string {
-        const icons = ['person', 'business', 'credit_card', 'verified'];
+        const icons = ['person', 'business', 'verified_user', 'verified'];
         return icons[step - 1];
-    }
-
-    /** Format card number with spaces every 4 digits */
-    formatCardNumber(): void {
-        let val = this.form.cardNumber.replace(/\D/g, '');
-        if (val.length > 16) val = val.substring(0, 16);
-        this.form.cardNumber = val.replace(/(\d{4})(?=\d)/g, '$1 ');
-    }
-
-    /** Format expiry as MM/YY */
-    formatExpiry(): void {
-        let val = this.form.cardExpiry.replace(/\D/g, '');
-        if (val.length > 4) val = val.substring(0, 4);
-        if (val.length >= 2) {
-            this.form.cardExpiry = val.substring(0, 2) + '/' + val.substring(2);
-        } else {
-            this.form.cardExpiry = val;
-        }
     }
 }
