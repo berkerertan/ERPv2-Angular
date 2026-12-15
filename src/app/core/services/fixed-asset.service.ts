@@ -6,6 +6,22 @@ import { environment } from '../../../environments/environment';
 import { FixedAsset } from '../models/fixed-asset.model';
 import { AuthService } from './auth.service';
 
+export interface AssetReconciliation {
+    asOf: string;
+    recorded: number;
+    posted: number;
+    open: number;
+    rows: {
+        assetId: string;
+        assetName: string;
+        period: number;
+        periodDate: string;
+        amount: number;
+        voucherNo: string | null;
+        status: 'Posted' | 'Draft' | 'Reversed' | 'Missing';
+    }[];
+}
+
 const STORAGE_KEY = 'stoknet_fixed_assets_v1';
 
 const SEED_ASSETS: FixedAsset[] = [
@@ -74,5 +90,9 @@ export class FixedAssetService {
             `${environment.apiUrl}/api/fixed-assets/${id}/depreciations/${period}/journal`,
             { expenseAccountId, accumulatedAccountId }
         );
+    }
+
+    reconcile(asOf: string): Observable<AssetReconciliation> {
+        return this.http.get<AssetReconciliation>(`${environment.apiUrl}/api/fixed-assets/reconciliation`, { params: { asOf } });
     }
 }

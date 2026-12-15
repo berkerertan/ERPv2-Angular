@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { FixedAssetService } from '../../core/services/fixed-asset.service';
+import { AssetReconciliation, FixedAssetService } from '../../core/services/fixed-asset.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DepreciationMethod, FixedAsset } from '../../core/models/fixed-asset.model';
 import { AccountingService } from '../../core/services/accounting.service';
@@ -24,6 +24,27 @@ import { ChartOfAccountDto } from '../../core/models/accounting.model';
         </button>
       </div>
 
+      @if (!isDemo()) {
+        <section aria-label="Amortisman mutabakatı">
+          <label>Dönem bitiş tarihi <input type="date" [(ngModel)]="reconciliationDate"></label>
+          <button class="btn btn-secondary btn-sm" [disabled]="!reconciliationDate || loadingReconciliation()" (click)="loadReconciliation()">Mutabakatı göster</button>
+          @if (reconciliation(); as report) {
+            <p>{{ report.asOf | date:'shortDate' }} tarihine kadar olan dönemlerin güncel fiş durumu</p>
+            <p>Kayıtlı {{ report.recorded | currency:'TRY' }} · Muhasebeleşen {{ report.posted | currency:'TRY' }} · Açık {{ report.open | currency:'TRY' }}</p>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Demirbaş</th><th>Dönem</th><th>Tutar</th><th>Fiş</th><th>Durum</th></tr></thead>
+                <tbody>
+                  @for (row of report.rows; track row.assetId + ':' + row.period) {
+                    <tr><td>{{ row.assetName }}</td><td>{{ row.period }} · {{ row.periodDate | date:'shortDate' }}</td>
+                      <td>{{ row.amount | currency:'TRY' }}</td><td>{{ row.voucherNo || '—' }}</td><td>{{ reconciliationLabels[row.status] }}</td></tr>
+                  } @empty { <tr><td colspan="5">Seçilen tarihe kadar kayıtlı amortisman dönemi bulunmuyor.</td></tr> }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
       <div class="kpi-strip">
         <div class="kpi-box" style="--accent: var(--cat-blue)">
           <span class="kpi-lbl">Toplam Aktif Alış Bedeli</span>
@@ -190,6 +211,25 @@ export class FixedAssetsComponent implements OnInit {
     readonly isDemo = this.srv.isDemo;
     private toast = inject(ToastService);
     private accounting = inject(AccountingService);
+    reconciliationDate = new Date().toISOString().split('T')[0];
+    reconciliation = signal<AssetReconciliation | null>(null);
+    loadingReconciliation = signal(false);
+    readonly reconciliationLabels = { Posted: 'Muhasebeleşti', Draft: 'Taslak', Reversed: 'Ters kayıt', Missing: 'Fiş eksik' };
+
+    loadReconciliation(): void {
+        this.loadingReconciliation.set(true);
+        this.reconciliation.set(null);
+        this.srv.reconcile(this.reconciliationDate).subscribe({
+            next: report => {
+                this.reconciliation.set(report);
+                this.loadingReconciliation.set(false);
+            },
+            error: err => {
+                this.loadingReconciliation.set(false);
+                this.toast.error('Mutabakat yüklenemedi', typeof err.error === 'string' ? err.error : 'Rapor tarihini kontrol edin.');
+            }
+        });
+    }
     journalTarget = signal<{ assetId: string; period: number } | null>(null);
     accounts = signal<ChartOfAccountDto[]>([]);
     savingJournal = signal(false);
