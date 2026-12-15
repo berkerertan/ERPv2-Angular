@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ProductionBom, WorkOrder, WorkOrderStatus } from '../models/production.model';
+import { AuthService } from './auth.service';
 
 const BOM_KEY = 'stoknet_boms_v1';
 const WO_KEY = 'stoknet_work_orders_v1';
@@ -92,7 +93,10 @@ const SEED_WORK_ORDERS: WorkOrder[] = [
 @Injectable({ providedIn: 'root' })
 export class ProductionService {
     private http = inject(HttpClient);
+    private auth = inject(AuthService);
+    readonly isDemo = () => this.auth.currentUser()?.userName === 'demo';
     private apiUrl = `${environment.apiUrl}/production`;
+    private recipeUrl = `${environment.apiUrl}/api/production/boms`;
 
     private readBoms(): ProductionBom[] {
         try {
@@ -119,13 +123,15 @@ export class ProductionService {
     }
 
     getBoms(): Observable<ProductionBom[]> {
+        if (!this.isDemo()) return this.http.get<ProductionBom[]>(this.recipeUrl);
         return this.http.get<ProductionBom[]>(`${this.apiUrl}/boms`).pipe(
             tap(items => localStorage.setItem(BOM_KEY, JSON.stringify(items))),
             catchError(() => of(this.readBoms()))
         );
     }
 
-    createBom(payload: Omit<ProductionBom, 'id' | 'unitProductionCost'>): Observable<ProductionBom> {
+    createBom(payload: Omit<ProductionBom, 'id' | 'unitProductionCost'> & { outputProductCode?: string }): Observable<ProductionBom> {
+        if (!this.isDemo()) return this.http.post<ProductionBom>(this.recipeUrl, payload);
         const unitProductionCost = Math.round(
             payload.ingredients.reduce((sum, i) => sum + (i.quantityPerUnit * i.unitCost * (1 + i.wastePercent / 100)), 0) * 100
         ) / 100;
@@ -141,6 +147,7 @@ export class ProductionService {
     }
 
     getWorkOrders(): Observable<WorkOrder[]> {
+        if (!this.isDemo()) return of([]);
         return this.http.get<WorkOrder[]>(`${this.apiUrl}/work-orders`).pipe(
             tap(items => localStorage.setItem(WO_KEY, JSON.stringify(items))),
             catchError(() => of(this.readWorkOrders()))

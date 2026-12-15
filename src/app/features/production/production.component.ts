@@ -222,8 +222,8 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
             <input class="form-input" [(ngModel)]="bomDraft.code" placeholder="RCT-003" />
           </div>
           <div class="form-group">
-            <label class="form-label">Mamul Ürün Adı</label>
-            <input class="form-input" [(ngModel)]="bomDraft.productName" placeholder="Örn: Modüler Raf Sistemi" />
+            <label class="form-label">{{ isDemo() ? 'Mamul ürün adı' : 'Mamul stok kodu' }}</label>
+            <input class="form-input" [(ngModel)]="bomDraft.productName" />
           </div>
           <div class="form-group">
             <label class="form-label">Çıktı Birimi</label>
@@ -241,7 +241,11 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
           </div>
           @for (ing of bomDraft.ingredients; track $index) {
           <div class="ing-edit-row">
-            <input class="form-input" [(ngModel)]="ing.materialName" placeholder="Hammadde adı" />
+            @if (isDemo()) {
+              <input class="form-input" [(ngModel)]="ing.materialName" placeholder="Hammadde adı" />
+            } @else {
+              <input class="form-input" [(ngModel)]="ing.sku" placeholder="Hammadde stok kodu" />
+            }
             <input class="form-input" type="number" min="0.1" step="0.1" [(ngModel)]="ing.quantityPerUnit" placeholder="Miktar" />
             <input class="form-input" type="number" min="0" [(ngModel)]="ing.unitCost" placeholder="Birim ₺" />
             <input class="form-input" type="number" min="0" max="50" [(ngModel)]="ing.wastePercent" placeholder="Fire %" />
@@ -308,8 +312,9 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
 export class ProductionComponent implements OnInit {
     private productionService = inject(ProductionService);
     private toast = inject(ToastService);
+    readonly isDemo = this.productionService.isDemo;
 
-    activeTab = signal<'orders' | 'boms'>('orders');
+    activeTab = signal<'orders' | 'boms'>(this.isDemo() ? 'orders' : 'boms');
     boms = signal<ProductionBom[]>([]);
     workOrders = signal<WorkOrder[]>([]);
     showOrderModal = signal(false);
@@ -337,14 +342,21 @@ export class ProductionComponent implements OnInit {
     readonly totalPlannedCost = computed(() => this.workOrders().reduce((s, w) => s + w.estimatedTotalCost, 0));
 
     ngOnInit(): void {
-        this.productionService.getBoms().subscribe(list => {
-            this.boms.set(list);
-            if (list.length > 0 && !this.woDraft.bomId) this.woDraft.bomId = list[0].id;
+        this.productionService.getBoms().subscribe({
+            next: list => {
+                this.boms.set(list);
+                if (list.length > 0 && !this.woDraft.bomId) this.woDraft.bomId = list[0].id;
+            },
+            error: () => this.toast.error('Üretim reçeteleri', 'Reçeteler yüklenemedi.')
         });
         this.productionService.getWorkOrders().subscribe(list => this.workOrders.set(list));
     }
 
     openOrderModal(bomId?: string): void {
+        if (!this.isDemo()) {
+            this.toast.info('İş emirleri', 'Firma iş emri kaydı henüz kullanıma açık değil.');
+            return;
+        }
         this.woDraft.bomId = bomId || this.boms()[0]?.id || '';
         this.showOrderModal.set(true);
     }
@@ -387,22 +399,27 @@ export class ProductionComponent implements OnInit {
     }
 
     saveBom(): void {
-        const valid = this.bomDraft.ingredients.filter(i => i.materialName.trim() && i.quantityPerUnit > 0);
-        if (!this.bomDraft.code.trim() || !this.bomDraft.productName.trim() || valid.length === 0) {
-            this.toast.warning('Eksik Reçete', 'Reçete kodu, mamul adı ve en az 1 hammadde girin.');
+        const valid = this.bomDraft.ingredients.filter(i => (this.isDemo() ? i.materialName : i.sku).trim() && i.quantityPerUnit > 0);
+        if (!this.bomDraft.code.trim() || !this.bomDraft.productName.trim() ||
+            valid.length === 0 || (!this.isDemo() && valid.length !== this.bomDraft.ingredients.length)) {
+            this.toast.warning('Eksik Reçete', 'Reçete kodunu, mamulü ve hammadde satırlarını doldurun.');
             return;
         }
         this.productionService.createBom({
             code: this.bomDraft.code.trim().toUpperCase(),
             productName: this.bomDraft.productName.trim(),
+            outputProductCode: this.bomDraft.productName.trim(),
             outputUnit: this.bomDraft.outputUnit.trim() || 'Adet',
             estimatedMinutes: this.bomDraft.estimatedMinutes || 15,
             ingredients: valid,
             isActive: true
-        }).subscribe(created => {
-            this.boms.update(list => [created, ...list]);
-            this.showBomModal.set(false);
-            this.toast.success('Reçete Oluşturuldu', `${created.code} — Birim maliyet: ₺${created.unitProductionCost}`);
+        }).subscribe({
+            next: created => {
+                this.boms.update(list => [created, ...list]);
+                this.showBomModal.set(false);
+                this.toast.success('Reçete Oluşturuldu', `${created.code} — Birim maliyet: ₺${created.unitProductionCost}`);
+            },
+            error: err => this.toast.error('Reçete kaydedilemedi', typeof err.error === 'string' ? err.error : 'Stok kodlarını ve miktarları kontrol edin.')
         });
     }
 

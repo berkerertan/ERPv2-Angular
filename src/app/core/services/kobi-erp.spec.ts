@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { WaybillService } from './waybill.service';
 import { ExpenseService } from './expense.service';
 import { ProductionService } from './production.service';
+import { AuthService } from './auth.service';
 import { FixedAssetService } from './fixed-asset.service';
 import { EcommerceService } from './ecommerce.service';
 import { CrmService } from './crm.service';
@@ -20,7 +21,8 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(),
-                provideHttpClientTesting()
+                provideHttpClientTesting(),
+                { provide: AuthService, useValue: { currentUser: () => ({ userName: 'demo' }) } }
             ]
         });
         httpMock = TestBed.inject(HttpTestingController);
