@@ -30,7 +30,7 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
               Demirbaş &amp; Zimmet ({{ assets().length }})
             </button>
           </div>
-          <button type="button" class="btn btn-primary" (click)="tab() === 'employees' ? showEmpModal.set(true) : showAssetModal.set(true)">
+          <button type="button" class="btn btn-primary" (click)="tab() === 'employees' ? openEmployee() : showAssetModal.set(true)">
             <span class="material-icons-outlined">add</span>
             <span>{{ tab() === 'employees' ? 'Yeni Personel' : 'Yeni Zimmet' }}</span>
           </button>
@@ -113,6 +113,7 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
                       <option value="Active">Aktif</option><option value="OnLeave">İzinli</option><option value="Inactive">Pasif</option>
                     </select>
                     <button class="btn btn-secondary btn-sm" (click)="openLeave(e)">İzin kayıtları</button>
+                    <button class="btn btn-secondary btn-sm" (click)="openEmployee(e)">Kartı düzenle</button>
                   } @else if (e.pendingAdvance > 0) {
                   <button type="button" class="btn btn-primary btn-sm" (click)="approveAdvance(e)">Avansı Öde</button>
                   } @else {
@@ -153,6 +154,9 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
                   @if (entry.status === 'Pending') {
                     <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Approved'))">Onayla</button>
                     <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Rejected'))">Reddet</button>
+                  }
+                  @if (entry.status === 'Pending' || entry.status === 'Approved') {
+                    <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Cancelled'))">İptal et</button>
                   }
                 </li>
               } @empty { <li>İzin kaydı bulunmuyor.</li> }
@@ -215,7 +219,7 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
       <div class="overlay" (click)="showEmpModal.set(false)"></div>
       <div class="modal erp-modal">
         <div class="modal-head">
-          <h3>Yeni Personel Kartı</h3>
+          <h3>{{ editingEmployeeId() ? 'Personel kartını düzenle' : 'Yeni Personel Kartı' }}</h3>
           <button type="button" class="act-btn" (click)="showEmpModal.set(false)"><span class="material-icons-outlined">close</span></button>
         </div>
         <div class="form-grid">
@@ -325,7 +329,7 @@ export class HrAssetsComponent implements OnInit {
     leaveStart = '';
     leaveEnd = '';
     leaveDays = 0;
-    readonly leaveLabels = { Granted: 'Hak ediş', Pending: 'Bekliyor', Approved: 'Onaylandı', Rejected: 'Reddedildi' };
+    readonly leaveLabels = { Granted: 'Hak ediş', Pending: 'Bekliyor', Approved: 'Onaylandı', Rejected: 'Reddedildi', Cancelled: 'İptal edildi' };
 
     openLeave(employee: EmployeeRecord): void {
         this.leaveEmployee.set(employee);
@@ -370,9 +374,20 @@ export class HrAssetsComponent implements OnInit {
     employees = signal<EmployeeRecord[]>([]);
     assets = signal<AssetAssignment[]>([]);
     showEmpModal = signal(false);
+    editingEmployeeId = signal<string | null>(null);
     showAssetModal = signal(false);
 
     empDraft = { employeeCode: '', branchId: '', fullName: '', department: '', title: '', phone: '', monthlySalary: 40000, remainingLeaveDays: 14, pendingAdvance: 0, status: 'Active' as const };
+
+    openEmployee(employee?: EmployeeRecord): void {
+        this.editingEmployeeId.set(employee?.id ?? null);
+        this.empDraft = {
+            employeeCode: employee?.employeeCode ?? '', branchId: employee?.branchId ?? '',
+            fullName: employee?.fullName ?? '', department: employee?.department ?? '', title: employee?.title ?? '',
+            phone: employee?.phone ?? '', monthlySalary: 40000, remainingLeaveDays: 14, pendingAdvance: 0, status: 'Active'
+        };
+        this.showEmpModal.set(true);
+    }
     assetDraft = { fixedAssetId: '', employeeId: '', assetName: '', category: 'El Terminali' as AssetAssignment['category'], serialNo: '', assignedTo: '', assignedDate: new Date().toISOString().split('T')[0], status: 'Assigned' as const };
 
     readonly totalPayroll = computed(() => this.employees().reduce((s, e) => s + e.monthlySalary, 0));
@@ -421,10 +436,13 @@ export class HrAssetsComponent implements OnInit {
             this.toast.warning('Eksik Bilgi', 'Personel adını girin.');
             return;
         }
-        this.hrService.addEmployee({ ...this.empDraft, fullName: this.empDraft.fullName.trim() }).subscribe({ next: created => {
-            this.employees.update(list => [created, ...list]);
+        const id = this.editingEmployeeId();
+        const payload = { ...this.empDraft, fullName: this.empDraft.fullName.trim() };
+        const request = id ? this.hrService.updateEmployee(id, payload) : this.hrService.addEmployee(payload);
+        request.subscribe({ next: created => {
+            this.employees.update(list => id ? list.map(row => row.id === id ? created : row) : [created, ...list]);
             this.showEmpModal.set(false);
-            this.toast.success('Personel Eklendi', `${created.employeeCode} — ${created.fullName}`);
+            this.toast.success('Personel kaydedildi', `${created.employeeCode} — ${created.fullName}`);
         }, error: err => this.toast.error('Personel kaydedilemedi', typeof err.error === 'string' ? err.error : 'Sicil bilgilerini kontrol edin.') });
     }
 

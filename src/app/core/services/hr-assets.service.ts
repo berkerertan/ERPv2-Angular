@@ -14,7 +14,7 @@ export interface EmployeeLeaveOverview {
         startDate: string | null;
         endDate: string | null;
         days: number;
-        status: 'Granted' | 'Pending' | 'Approved' | 'Rejected';
+        status: 'Granted' | 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
     }[];
 }
 
@@ -109,6 +109,11 @@ export class HrAssetsService {
         return this.http.patch<EmployeeRecord>(this.employeeUrl + '/' + id + '/status', { status });
     }
 
+    updateEmployee(id: string, payload: Pick<EmployeeRecord, 'employeeCode' | 'fullName' | 'department' | 'title' | 'phone' | 'branchId'>): Observable<EmployeeRecord> {
+        const { employeeCode, fullName, department, title, phone, branchId } = payload;
+        return this.http.put<EmployeeRecord>(this.employeeUrl + '/' + id, { employeeCode, fullName, department, title, phone, branchId });
+    }
+
     getLeave(id: string): Observable<EmployeeLeaveOverview> {
         return this.http.get<EmployeeLeaveOverview>(this.employeeUrl + '/' + id + '/leave');
     }
@@ -121,7 +126,7 @@ export class HrAssetsService {
         return this.http.post(this.employeeUrl + '/' + id + '/leave/requests', { startDate, endDate, days });
     }
 
-    decideLeave(employeeId: string, id: string, status: 'Approved' | 'Rejected'): Observable<unknown> {
+    decideLeave(employeeId: string, id: string, status: 'Approved' | 'Rejected' | 'Cancelled'): Observable<unknown> {
         return this.http.patch(this.employeeUrl + '/' + employeeId + '/leave/requests/' + id, { status });
     }
 
