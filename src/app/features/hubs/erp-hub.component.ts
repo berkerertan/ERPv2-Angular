@@ -28,6 +28,9 @@ import { PrintCenterComponent } from '../print-center/print-center.component';
 import { AgingRadarComponent } from '../aging-radar/aging-radar.component';
 import { PosSettlementComponent } from '../pos-settlement/pos-settlement.component';
 import { ExecutiveBriefComponent } from '../executive-brief/executive-brief.component';
+import { ReorderMrpComponent } from '../reorder-mrp/reorder-mrp.component';
+import { SalesCommissionComponent } from '../sales-commission/sales-commission.component';
+import { TaxCalendarComponent } from '../tax-calendar/tax-calendar.component';
 
 interface HubTab {
     id: string;
@@ -45,9 +48,10 @@ interface HubConfig {
 const HUB_CONFIGS: Record<string, HubConfig> = {
     operations: {
         title: 'Depo, Lojistik & Üretim Merkezi',
-        subtitle: 'İrsaliye, 2D raf haritası, seri/lot/SKT ve KOBİ üretim reçeteleri tek ekranda',
+        subtitle: 'İrsaliye, 2D raf haritası, seri/lot/SKT, kritik stok MRP ve KOBİ üretim reçeteleri tek ekranda',
         tabs: [
             { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', component: WaybillsComponent },
+            { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', component: ReorderMrpComponent },
             { id: 'warehouse-map', label: '2D Raf Haritası', icon: 'grid_on', component: WarehouseMapComponent },
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', component: LotTrackingComponent },
             { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', component: ProductionComponent },
@@ -56,9 +60,10 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
     },
     commerce: {
         title: 'Satış, B2B & Büyüme Merkezi',
-        subtitle: 'CRM hunisi, e-ticaret iadeleri, B2B bayi portalı, fiyat listeleri ve sözleşmeler',
+        subtitle: 'CRM hunisi, plasiyer primleri, e-ticaret iadeleri, B2B bayi portalı, fiyat listeleri ve sözleşmeler',
         tabs: [
             { id: 'crm', label: 'CRM & Satış Hunisi', icon: 'view_kanban', component: CrmPipelineComponent },
+            { id: 'sales-commission', label: 'Plasiyer & Prim', icon: 'military_tech', component: SalesCommissionComponent },
             { id: 'ecommerce', label: 'E-Ticaret & İade', icon: 'storefront', component: EcommerceReturnsComponent },
             { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', component: B2bPortalComponent },
             { id: 'price-lists', label: 'Fiyat & Kampanya', icon: 'sell', component: PriceListsComponent },
@@ -67,10 +72,11 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
     },
     'finance-ops': {
         title: 'Finans, Gider & Uyum Merkezi',
-        subtitle: 'Masraf merkezleri, e-Mutabakat BA/BS, döviz/mali müşavir, bütçe, POS valör ve nakit simülatörü',
+        subtitle: 'Masraf merkezleri, e-Mutabakat BA/BS, vergi/SGK takvimi, döviz, bütçe, POS valör ve nakit simülatörü',
         tabs: [
             { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', component: ExpensesComponent },
             { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', component: ReconciliationsComponent },
+            { id: 'tax-calendar', label: 'Vergi & SGK Takvimi', icon: 'event_available', component: TaxCalendarComponent },
             { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', component: FxAdvisorComponent },
             { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', component: BudgetTargetComponent },
             { id: 'pos-settlement', label: 'POS Valör & Komisyon', icon: 'credit_score', component: PosSettlementComponent },

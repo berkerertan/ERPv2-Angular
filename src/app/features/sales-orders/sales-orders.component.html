@@ -9,7 +9,7 @@
 
     <div class="stats-row">
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(76,110,245,0.12); color: var(--primary-400);"><span class="material-icons-outlined">receipt_long</span></div>
+            <div class="stat-icon" style="background: rgba(var(--primary-rgb), 0.14); color: var(--primary-400);"><span class="material-icons-outlined">receipt_long</span></div>
             <div class="stat-info"><span class="stat-value">{{ orders().length }}</span><span class="stat-label">Toplam Siparis</span></div>
         </div>
         <div class="stat-card">
@@ -18,7 +18,7 @@
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: var(--success-bg); color: var(--success);"><span class="material-icons-outlined">check_circle</span></div>
-            <div class="stat-info"><span class="stat-value">?{{ orders().filter(o => o.status === 'Approved').reduce((s, o) => s + o.totalAmount, 0).toLocaleString('tr-TR') }}</span><span class="stat-label">Onayli Toplam</span></div>
+            <div class="stat-info"><span class="stat-value">₺{{ orders().filter(o => o.status === 'Approved').reduce((s, o) => s + o.totalAmount, 0).toLocaleString('tr-TR') }}</span><span class="stat-label">Onayli Toplam</span></div>
         </div>
     </div>
 

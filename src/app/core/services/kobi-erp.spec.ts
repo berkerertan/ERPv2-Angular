@@ -12,6 +12,9 @@ import { CrmService } from './crm.service';
 import { ContractService } from './contract.service';
 import { ReconciliationService } from './reconciliation.service';
 import { PosSettlementService, calculatePosNet } from './pos-settlement.service';
+import { ReorderMrpService, evaluateReorder } from './reorder-mrp.service';
+import { SalesCommissionService, computeCommission } from './sales-commission.service';
+import { TaxCalendarService, daysUntilDue } from './tax-calendar.service';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -235,5 +238,83 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         expect(jReq.request.body).toEqual({ expenseAccountId: 'acc-770', accumulatedAccountId: 'acc-257' });
         jReq.flush('je-99');
         expect(await journalPromise).toBe('je-99');
+    });
+
+    it('ReorderMrpService flags critical items and increases incoming stock on purchase order', async () => {
+        const calc = evaluateReorder({
+            id: 't1',
+            sku: 'SKU-X',
+            productName: 'Test Ürün',
+            warehouseName: 'Merkez',
+            supplierName: 'Tedarikçi',
+            currentStock: 4,
+            incomingQty: 0,
+            minStock: 12,
+            maxStock: 40,
+            dailySalesRate: 2,
+            leadTimeDays: 5,
+            unitCost: 100,
+            unit: 'Adet'
+        });
+        expect(calc.urgency).toBe('Critical');
+        expect(calc.daysOfCover).toBe(2);
+        expect(calc.suggestedOrderQty).toBe(46); // maxStock(40) + leadDemand(10) - available(4)
+        expect(calc.estimatedOrderCost).toBe(4600);
+
+        const service = TestBed.inject(ReorderMrpService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/reorder-mrp')).error(new ProgressEvent('error'));
+        const items = await listPromise;
+
+        const orderPromise = firstValueFrom(service.placePurchaseOrder(items[0].id, 30));
+        httpMock.expectOne(r => r.url.includes('/reorder-mrp/') && r.method === 'POST').error(new ProgressEvent('error'));
+        const updated = await orderPromise;
+        expect(updated?.incomingQty).toBe(items[0].incomingQty + 30);
+    });
+
+    it('SalesCommissionService applies 1.5x super-target tier above 120% quota and links payout to collection', async () => {
+        const res = computeCommission({
+            id: 'r1',
+            repCode: 'PLS-99',
+            fullName: 'Test Plasiyer',
+            region: 'Marmara',
+            period: '2026-12',
+            monthlyQuota: 100000,
+            billedSales: 125000,
+            collectedSales: 100000,
+            baseRatePct: 2,
+            activeClients: 15,
+            status: 'Accrued'
+        });
+        expect(res.attainmentPct).toBe(125);
+        expect(res.effectiveRatePct).toBe(3); // 2% * 1.5
+        expect(res.earnedCommission).toBe(3000);
+        expect(res.pendingCollectionCommission).toBe(750);
+
+        const service = TestBed.inject(SalesCommissionService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/sales-commission')).error(new ProgressEvent('error'));
+        const reps = await listPromise;
+
+        const updPromise = firstValueFrom(service.updateStatus(reps[0].id, 'Paid'));
+        httpMock.expectOne(r => r.url.includes('/sales-commission/') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const paid = await updPromise;
+        expect(paid?.status).toBe('Paid');
+    });
+
+    it('TaxCalendarService computes exact days until due and advances tax filing workflow', async () => {
+        const ref = new Date(2026, 11, 15); // 2026-12-15
+        expect(daysUntilDue('2026-12-20', ref)).toBe(5);
+        expect(daysUntilDue('2026-12-13', ref)).toBe(-2);
+
+        const service = TestBed.inject(TaxCalendarService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/tax-calendar')).error(new ProgressEvent('error'));
+        const rows = await listPromise;
+
+        const advPromise = firstValueFrom(service.advanceStatus(rows[0].id, 'Paid'));
+        httpMock.expectOne(r => r.url.includes('/tax-calendar/') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const paid = await advPromise;
+        expect(paid?.status).toBe('Paid');
     });
 });

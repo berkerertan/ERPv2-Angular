@@ -9,6 +9,8 @@ import { ApprovalsRbacService } from '../../core/services/approvals-rbac.service
 import { LotTrackingService } from '../../core/services/lot-tracking.service';
 import { BudgetTargetService } from '../../core/services/budget-target.service';
 import { PosSettlementService } from '../../core/services/pos-settlement.service';
+import { ReorderMrpService, evaluateReorder } from '../../core/services/reorder-mrp.service';
+import { TaxCalendarService, daysUntilDue } from '../../core/services/tax-calendar.service';
 import { ToastService } from '../../core/services/toast.service';
 
 interface BriefAlert {
@@ -153,6 +155,8 @@ export class ExecutiveBriefComponent implements OnInit {
     private lotSrv = inject(LotTrackingService);
     private budgetSrv = inject(BudgetTargetService);
     private posSrv = inject(PosSettlementService);
+    private mrpSrv = inject(ReorderMrpService);
+    private taxSrv = inject(TaxCalendarService);
     private toast = inject(ToastService);
 
     readonly todayLabel = new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -170,9 +174,30 @@ export class ExecutiveBriefComponent implements OnInit {
     overBudgetCount = signal(0);
     posDueToday = signal(0);
     posBlocked = signal(0);
+    criticalMrpCount = signal(0);
+    urgentTaxCount = signal(0);
+    urgentTaxLiability = signal(0);
 
     readonly alerts = computed<BriefAlert[]>(() => {
         const list: BriefAlert[] = [];
+        if (this.criticalMrpCount() > 0) {
+            list.push({
+                severity: 'critical',
+                module: 'Kritik Stok MRP',
+                title: `${this.criticalMrpCount()} ürün tedarik süresinden az stoka düştü`,
+                detail: 'Satış kaybını önlemek için MRP ekranından tek tıkla satın alma siparişi açın.',
+                route: '/hub/operations?tab=reorder-mrp'
+            });
+        }
+        if (this.urgentTaxCount() > 0) {
+            list.push({
+                severity: 'critical',
+                module: 'Vergi & SGK',
+                title: `${this.urgentTaxCount()} beyanname / SGK ödemesinin son günü 7 gün içinde`,
+                detail: `Yaklaşan tahmini yükümlülük ₺${this.urgentTaxLiability().toLocaleString('tr-TR')}`,
+                route: '/hub/finance-ops?tab=tax-calendar'
+            });
+        }
         if (this.pendingApprovals() > 0) {
             list.push({
                 severity: 'critical',
@@ -263,6 +288,14 @@ export class ExecutiveBriefComponent implements OnInit {
         this.posSrv.getAll().subscribe(rows => {
             this.posDueToday.set(rows.filter(r => r.status === 'DueToday').reduce((s, r) => s + r.netAmount, 0));
             this.posBlocked.set(rows.filter(r => r.status === 'Blocked').reduce((s, r) => s + r.netAmount, 0));
+        });
+        this.mrpSrv.getAll().subscribe(rows => {
+            this.criticalMrpCount.set(rows.filter(r => evaluateReorder(r).urgency === 'Critical').length);
+        });
+        this.taxSrv.getAll().subscribe(rows => {
+            const urgent = rows.filter(t => t.status !== 'Paid' && daysUntilDue(t.dueDate) <= 7);
+            this.urgentTaxCount.set(urgent.length);
+            this.urgentTaxLiability.set(urgent.reduce((s, t) => s + t.estimatedAmount, 0));
         });
     }
 

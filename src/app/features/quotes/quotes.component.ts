@@ -318,80 +318,59 @@ export class QuotesComponent {
   @page { size: A4 portrait; margin: 14mm 16mm 20mm 16mm; }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Arial,sans-serif;font-size:11pt;color:#1a1a2e;background:#fff}
-  .hdr{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:3px solid #ea580c;margin-bottom:18px}
-  .co-name{font-size:18pt;font-weight:900;color:#ea580c;letter-spacing:-0.5px}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:3px solid #191E2C;margin-bottom:18px}
+  .co-name{font-size:18pt;font-weight:900;color:#191E2C;letter-spacing:-0.5px}
   .co-info{font-size:8.5pt;color:#555;line-height:1.7;margin-top:4px}
-  .qt-label{font-size:24pt;font-weight:900;color:#1a1a2e;letter-spacing:3px;text-align:right}
-  .qt-num{font-size:11pt;color:#ea580c;font-weight:700;text-align:right;margin-top:3px}
+  .qt-label{font-size:24pt;font-weight:900;color:#191E2C;letter-spacing:3px;text-align:right}
+  .qt-num{font-size:11pt;color:#3D55B6;font-weight:700;text-align:right;margin-top:3px}
   .meta{display:flex;gap:14px;margin-bottom:18px}
-  .mbox{background:#f7f8ff;border:1px solid #dce4ff;border-radius:6px;padding:9px 13px;flex:1}
-  .mbox label{font-size:7.5pt;color:#888;text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:2px}
-  .mbox span{font-size:10pt;font-weight:600;color:#1a1a2e}
-  .sec{font-size:8pt;text-transform:uppercase;letter-spacing:1px;color:#888;font-weight:700;margin-bottom:6px}
-  .cust{background:#f7f8ff;border-left:4px solid #ea580c;padding:11px 15px;margin-bottom:18px;border-radius:0 6px 6px 0}
-  .cust-name{font-size:13pt;font-weight:700;color:#1a1a2e}
+  .mbox{background:#f5f7fb;border:1px solid #dfe5f0;border-radius:6px;padding:9px 13px;flex:1}
+  .mbox label{font-size:7.5pt;color:#64748b;text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:2px}
+  .mbox span{font-size:10pt;font-weight:600;color:#191E2C}
+  .sec{font-size:8pt;text-transform:uppercase;letter-spacing:1px;color:#64748b;font-weight:700;margin-bottom:6px}
+  .cust{background:#f5f7fb;border-left:4px solid #191E2C;padding:11px 15px;margin-bottom:18px;border-radius:0 6px 6px 0}
+  .cust-name{font-size:13pt;font-weight:700;color:#191E2C}
   .cust-info{font-size:9pt;color:#555;margin-top:3px}
   table{width:100%;border-collapse:collapse;margin-bottom:14px}
-  thead tr{background:#ea580c;color:#fff}
+  thead tr{background:#191E2C;color:#fff}
   thead th{padding:8px 10px;text-align:left;font-size:9pt;font-weight:700}
-  tbody tr:nth-child(even){background:#f7f8ff}
-  tbody tr{border-bottom:1px solid #e8ecff}
+  tbody tr:nth-child(even){background:#f8fafc}
+  tbody tr{border-bottom:1px solid #e2e8f0}
   tbody td{padding:7px 10px;font-size:10pt;vertical-align:middle}
   .tot-wrap{display:flex;justify-content:flex-end;margin-bottom:18px}
   .tot-box{width:290px}
   .tot-row{display:flex;justify-content:space-between;padding:5px 0;font-size:10pt;border-bottom:1px solid #eee;color:#444}
-  .tot-grand{background:#ea580c;color:#fff;padding:10px 13px;border-radius:6px;margin-top:8px;font-size:14pt;font-weight:900;border:none}
-  .tot-grand span:first-child{color:rgba(255,255,255,.85)}
+  .tot-grand{background:#191E2C;color:#B9FF66;padding:10px 13px;border-radius:6px;margin-top:8px;font-size:14pt;font-weight:900;border:none}
+  .tot-grand span:first-child{color:rgba(255,255,255,.9)}
   .notes{background:#fffbf0;border:1px solid #ffd96a;border-radius:6px;padding:10px 14px;margin-bottom:22px;font-size:9.5pt;color:#555}
-  .notes strong{color:#1a1a2e;display:block;margin-bottom:3px;font-size:8pt;text-transform:uppercase;letter-spacing:.8px}
+  .notes strong{color:#191E2C;display:block;margin-bottom:3px;font-size:8pt;text-transform:uppercase;letter-spacing:.8px}
   .sigs{display:flex;gap:40px;margin-top:32px}
   .sig{flex:1;border-top:1px solid #ccc;padding-top:8px;text-align:center;font-size:9pt;color:#555}
-  .foot{text-align:center;font-size:8pt;color:#aaa;margin-top:18px;border-top:1px solid #eee;padding-top:9px}
+  .foot{text-align:center;font-size:8pt;color:#888;margin-top:18px;border-top:1px solid #eee;padding-top:9px}
   @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <div class="hdr">
   <div>
-<<<<<<< HEAD
     <div class="co-name">${esc(this.companyName)}</div>
     <div class="co-info">${esc(this.companyAddress)}<br>Tel: ${esc(this.companyPhone)} &nbsp;·&nbsp; E-posta: ${esc(this.companyEmail)}<br>Vergi No: ${esc(this.companyTaxNo)}</div>
   </div>
   <div>
     <div class="qt-label">TEKLİF</div>
     <div class="qt-num">${esc(q.quoteNumber)}</div>
-=======
-    <div class="co-name">${this.companyName}</div>
-    <div class="co-info">${this.companyAddress}<br>Tel: ${this.companyPhone} &nbsp;·&nbsp; E-posta: ${this.companyEmail}<br>Vergi No: ${this.companyTaxNo}</div>
-  </div>
-  <div>
-    <div class="qt-label">TEKLİF</div>
-    <div class="qt-num">${q.quoteNumber}</div>
->>>>>>> 1a33f18e17d435247e7de2a69139e0d6bad344be
   </div>
 </div>
 
 <div class="meta">
-<<<<<<< HEAD
   <div class="mbox"><label>Teklif Tarihi</label><span>${esc(q.date)}</span></div>
   <div class="mbox"><label>Geçerlilik Tarihi</label><span>${esc(q.validUntil)}</span></div>
   <div class="mbox"><label>KDV Oranı</label><span>%${q.taxPercent}</span></div>
   <div class="mbox"><label>Durum</label><span>${esc(this.statusLabel(q.status))}</span></div>
-=======
-  <div class="mbox"><label>Teklif Tarihi</label><span>${q.date}</span></div>
-  <div class="mbox"><label>Geçerlilik Tarihi</label><span>${q.validUntil}</span></div>
-  <div class="mbox"><label>KDV Oranı</label><span>%${q.taxPercent}</span></div>
-  <div class="mbox"><label>Durum</label><span>${this.statusLabel(q.status)}</span></div>
->>>>>>> 1a33f18e17d435247e7de2a69139e0d6bad344be
 </div>
 
 <div class="sec">Müşteri Bilgileri</div>
 <div class="cust">
-<<<<<<< HEAD
   <div class="cust-name">${esc(q.customerName)}</div>
   <div class="cust-info">${[q.customerPhone ? 'Tel: ' + esc(q.customerPhone) : '', q.customerEmail ? 'E-posta: ' + esc(q.customerEmail) : ''].filter(Boolean).join(' &nbsp;·&nbsp; ')}</div>
-=======
-  <div class="cust-name">${q.customerName}</div>
-  <div class="cust-info">${[q.customerPhone ? 'Tel: ' + q.customerPhone : '', q.customerEmail ? 'E-posta: ' + q.customerEmail : ''].filter(Boolean).join(' &nbsp;·&nbsp; ')}</div>
->>>>>>> 1a33f18e17d435247e7de2a69139e0d6bad344be
 </div>
 
 <div class="sec">Ürün / Hizmet Detayları</div>

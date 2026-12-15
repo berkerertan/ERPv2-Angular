@@ -62,7 +62,7 @@ export class HeaderComponent {
                 { icon: 'inventory_2', label: 'Ürünler', route: '/products', color: 'var(--cat-orange)' },
                 { icon: 'swap_horiz', label: 'Stok Hareketleri', route: '/stock-movements', color: 'var(--cat-cyan)' },
                 { icon: 'fact_check', label: 'Stok Sayımı', route: '/inventory-count', color: 'var(--cat-green)' },
-                { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (5 Sekme)', route: '/hub/operations', color: 'var(--cat-blue)' },
+                { icon: 'local_shipping', label: 'Lojistik, MRP & Üretim (6 Sekme)', route: '/hub/operations', color: 'var(--cat-blue)' },
                 { icon: 'label', label: 'Etiket Bas', route: '/label-print', color: 'var(--cat-purple)' }
             ]
         },
@@ -73,7 +73,7 @@ export class HeaderComponent {
             prefixes: ['/pos', '/cari-accounts', '/quotes', '/sales-orders', '/purchase-orders', '/supplier-quotes', '/hub/commerce', '/hub/after-sales', '/ecommerce-returns', '/crm-pipeline', '/service-warranty', '/price-lists', '/contracts', '/supplier-scorecard', '/b2b-portal'],
             items: [
                 { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos', color: 'var(--cat-green)' },
-                { icon: 'rocket_launch', label: 'CRM, E-Ticaret & B2B (5 Sekme)', route: '/hub/commerce', color: 'var(--cat-purple)' },
+                { icon: 'rocket_launch', label: 'CRM, Plasiyer & B2B (6 Sekme)', route: '/hub/commerce', color: 'var(--cat-purple)' },
                 { icon: 'shopping_cart', label: 'Satış Siparişleri & Teklifler', route: '/sales-orders', color: 'var(--cat-blue)' },
                 { icon: 'assignment_return', label: 'Satın Alma & Teklifler', route: '/purchase-orders', color: 'var(--cat-orange)' },
                 { icon: 'shopping_bag', label: 'Alıcılar & Tedarikçiler', route: '/cari-accounts/buyers', color: 'var(--cat-cyan)' },
@@ -87,7 +87,7 @@ export class HeaderComponent {
             prefixes: ['/finance-movements', '/collection-plans', '/checks-bills', '/treasury', '/chart-of-accounts', '/invoices', '/hub/finance-ops', '/expenses', '/reconciliations', '/fx-advisor', '/budget-targets'],
             items: [
                 { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury', color: 'var(--cat-green)' },
-                { icon: 'request_page', label: 'Masraf, Mutabakat & POS Valör (7 Sekme)', route: '/hub/finance-ops', color: 'var(--cat-orange)' },
+                { icon: 'request_page', label: 'Masraf, Vergi & POS Valör (8 Sekme)', route: '/hub/finance-ops', color: 'var(--cat-orange)' },
                 { icon: 'payments', label: 'Finans Hareketleri', route: '/finance-movements', color: 'var(--cat-purple)' },
                 { icon: 'phone_in_talk', label: 'Tahsilat Planlama', route: '/collection-plans', color: 'var(--cat-cyan)' },
                 { icon: 'receipt_long', label: 'Çek / Senet Takibi', route: '/checks-bills', color: 'var(--cat-red)' },
@@ -114,17 +114,20 @@ export class HeaderComponent {
         const list: { group: string; icon: string; label: string; route: string; color: string }[] = [
             { group: 'Ana Menü', icon: 'grid_view', label: 'Dashboard', route: '/dashboard', color: 'var(--cat-blue)' },
             { group: 'Lojistik & Üretim', icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/hub/operations?tab=waybills', color: 'var(--cat-blue)' },
+            { group: 'Lojistik & Üretim', icon: 'inventory', label: 'Stok Kritik Seviye & Otomatik MRP', route: '/hub/operations?tab=reorder-mrp', color: 'var(--cat-red)' },
             { group: 'Lojistik & Üretim', icon: 'grid_on', label: '2D Depo Raf Haritası', route: '/hub/operations?tab=warehouse-map', color: 'var(--cat-green)' },
             { group: 'Lojistik & Üretim', icon: 'qr_code_2', label: 'Seri / Lot / SKT & Varyant', route: '/hub/operations?tab=lot-tracking', color: 'var(--cat-red)' },
             { group: 'Lojistik & Üretim', icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/hub/operations?tab=production', color: 'var(--cat-purple)' },
             { group: 'Lojistik & Üretim', icon: 'print', label: 'Resmi Belge Yazdırma (A4)', route: '/hub/operations?tab=print-center', color: 'var(--cat-cyan)' },
             { group: 'Ticaret & Büyüme', icon: 'view_kanban', label: 'CRM & Satış Hunisi', route: '/hub/commerce?tab=crm', color: 'var(--cat-purple)' },
+            { group: 'Ticaret & Büyüme', icon: 'military_tech', label: 'Saha Satış (Plasiyer) & Prim Takibi', route: '/hub/commerce?tab=sales-commission', color: 'var(--cat-lime)' },
             { group: 'Ticaret & Büyüme', icon: 'storefront', label: 'E-Ticaret & İade Merkezi', route: '/hub/commerce?tab=ecommerce', color: 'var(--cat-orange)' },
             { group: 'Ticaret & Büyüme', icon: 'store_mall_directory', label: 'B2B Bayi Portalı', route: '/hub/commerce?tab=b2b', color: 'var(--cat-green)' },
             { group: 'Ticaret & Büyüme', icon: 'sell', label: 'Fiyat Listeleri & Kampanya', route: '/hub/commerce?tab=price-lists', color: 'var(--cat-blue)' },
             { group: 'Ticaret & Büyüme', icon: 'description', label: 'Sözleşme & Abonelik', route: '/hub/commerce?tab=contracts', color: 'var(--cat-cyan)' },
             { group: 'Finans & Uyum', icon: 'request_page', label: 'Masraf & Giderler', route: '/hub/finance-ops?tab=expenses', color: 'var(--cat-orange)' },
             { group: 'Finans & Uyum', icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/hub/finance-ops?tab=reconciliations', color: 'var(--cat-blue)' },
+            { group: 'Finans & Uyum', icon: 'event_available', label: 'Vergi & SGK Beyanname Takvimi', route: '/hub/finance-ops?tab=tax-calendar', color: 'var(--cat-red)' },
             { group: 'Finans & Uyum', icon: 'currency_exchange', label: 'Döviz & Mali Müşavir', route: '/hub/finance-ops?tab=fx-advisor', color: 'var(--cat-green)' },
             { group: 'Finans & Uyum', icon: 'track_changes', label: 'Bütçe & Hedef Planlama', route: '/hub/finance-ops?tab=budget', color: 'var(--cat-purple)' },
             { group: 'Finans & Uyum', icon: 'credit_score', label: 'POS Valör & Banka Komisyon', route: '/hub/finance-ops?tab=pos-settlement', color: 'var(--cat-lime)' },
