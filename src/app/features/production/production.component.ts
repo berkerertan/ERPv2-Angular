@@ -110,18 +110,20 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
                     }
                     @if (wo.status === 'QualityCheck' || (isDemo() && wo.status === 'InProgress')) {
                     @if (!isDemo()) {
-                      <input class="form-input" type="number" aria-label="Parti miktarı" min="0.001" step="0.001"
+                      <input class="form-input batch-qty-input" type="number" aria-label="Parti miktarı" min="0.001" step="0.001"
                         [max]="wo.plannedQty - wo.completedQty" [(ngModel)]="batchQuantities[wo.id]"
                         [placeholder]="(wo.plannedQty - wo.completedQty).toString()" />
-                      <details>
+                      <details class="waste-details">
                         <summary>Fiilî fire</summary>
-                        <small>Boş alanlarda reçetedeki fire oranı uygulanır.</small>
-                        @for (material of workOrderMaterials(wo); track material.sku) {
-                          <label>{{ material.materialName }} ({{ material.unit }})
-                            <input class="form-input" type="number" min="0" step="0.001"
-                              [(ngModel)]="batchWaste[wo.id + ':' + material.productId]" />
-                          </label>
-                        }
+                        <div class="waste-pop">
+                          <small class="muted-txt">Boş alanlarda reçetedeki fire oranı uygulanır.</small>
+                          @for (material of workOrderMaterials(wo); track material.sku) {
+                            <label class="waste-field">{{ material.materialName }} ({{ material.unit }})
+                              <input class="form-input" type="number" min="0" step="0.001"
+                                [(ngModel)]="batchWaste[wo.id + ':' + material.productId]" />
+                            </label>
+                          }
+                        </div>
                       </details>
                     }
                     <button type="button" class="act-btn act-btn--lime" title="Mamul girişini kaydet" [disabled]="postingBatch()" (click)="advance(wo, 'Completed')">
@@ -140,22 +142,31 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
         </div>
       </div>
       @if (historyOrder(); as order) {
-        <section class="item-card" aria-label="Parti geçmişi">
-          <h3>{{ order.orderNo }} · Parti geçmişi</h3>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="historyOrder.set(null)">Kapat</button>
+        <section class="table-card sub-panel" aria-label="Parti geçmişi">
+          <div class="sub-panel-head">
+            <div>
+              <h3>{{ order.orderNo }} · Parti geçmişi</h3>
+              <p class="muted-txt">{{ order.productName }} · Tamamlanan {{ order.completedQty }} / {{ order.plannedQty }} {{ order.unit }}</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="historyOrder.set(null)">Kapat</button>
+          </div>
           @if (batchHistory(); as rows) {
-            @for (batch of rows; track batch.id) {
-              <div>
-                <strong>{{ batch.quantity | number:'1.0-3' }} {{ order.unit }}</strong>
-                <span> · {{ batch.createdAtUtc | date:'short' }}</span>
-                <ul>
-                  @for (entry of batch.actualWaste | keyvalue; track entry.key) {
-                    <li>{{ materialLabel(order, entry.key) }} · {{ entry.value | number:'1.0-3' }}</li>
-                  } @empty { <li>Reçetedeki fire oranları uygulandı.</li> }
-                </ul>
-              </div>
-            } @empty { <p>Bu iş emri için ayrı parti kaydı bulunmuyor.</p> }
-          } @else { <p role="status">Partiler yükleniyor…</p> }
+            <div class="batch-list">
+              @for (batch of rows; track batch.id) {
+                <div class="batch-item">
+                  <div class="batch-item-head">
+                    <strong class="strong-txt">{{ batch.quantity | number:'1.0-3' }} {{ order.unit }}</strong>
+                    <span class="muted-txt">{{ batch.createdAtUtc | date:'short' }}</span>
+                  </div>
+                  <ul class="batch-waste-list">
+                    @for (entry of batch.actualWaste | keyvalue; track entry.key) {
+                      <li><span>{{ materialLabel(order, entry.key) }}</span><strong>{{ entry.value | number:'1.0-3' }}</strong></li>
+                    } @empty { <li class="muted-txt">Reçetedeki fire oranları uygulandı.</li> }
+                  </ul>
+                </div>
+              } @empty { <p class="muted-txt">Bu iş emri için ayrı parti kaydı bulunmuyor.</p> }
+            </div>
+          } @else { <p role="status" class="muted-txt">Partiler yükleniyor…</p> }
         </section>
       }
       }
@@ -330,7 +341,20 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
       .muted-txt { color: var(--text-muted); font-size: 0.74rem; }
       .prog-track { height: 6px; border-radius: 999px; background: var(--bg-elevated); margin-top: 5px; width: 110px; overflow: hidden; }
       .prog-fill { height: 100%; border-radius: 999px; background: var(--cat-lime); }
-      .row-actions { display: inline-flex; gap: 6px; }
+      .row-actions { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+      .batch-qty-input { width: 92px; padding: 5px 8px; font-size: 0.78rem; border-radius: 10px; }
+      .waste-details { position: relative; text-align: left; }
+      .waste-details summary { cursor: pointer; padding: 5px 10px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); list-style: none; }
+      .waste-pop { margin-top: 6px; padding: 12px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
+      .waste-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--text-secondary); }
+      .sub-panel { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+      .sub-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+      .sub-panel-head h3 { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+      .batch-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+      .batch-item { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+      .batch-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .batch-waste-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--text-secondary); }
+      .batch-waste-list li { display: flex; justify-content: space-between; gap: 8px; }
       .act-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; }
       .act-btn--lime { background: var(--cat-lime); color: #0b0f17; border-color: var(--cat-lime); }
       .act-btn .material-icons-outlined { font-size: 16px; }

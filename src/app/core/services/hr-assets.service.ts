@@ -18,6 +18,14 @@ export interface EmployeeLeaveOverview {
     }[];
 }
 
+export interface PayrollPeriod {
+    id: string;
+    period: string;
+    grossAmount: number;
+    deductions: number;
+    netAmount: number;
+}
+
 const EMP_KEY = 'stoknet_employees_v1';
 const ASSET_KEY = 'stoknet_assets_v1';
 
@@ -116,6 +124,19 @@ export class HrAssetsService {
 
     getLeave(id: string): Observable<EmployeeLeaveOverview> {
         return this.http.get<EmployeeLeaveOverview>(this.employeeUrl + '/' + id + '/leave');
+    }
+
+    checkPayrollAccess(): Observable<void> {
+        return this.http.get<void>(`${environment.apiUrl}/api/payroll/access`);
+    }
+
+    getPayroll(employeeId: string): Observable<PayrollPeriod[]> {
+        return this.http.get<PayrollPeriod[]>(`${environment.apiUrl}/api/payroll/employees/${employeeId}`);
+    }
+
+    savePayroll(employeeId: string, period: string, grossAmount: number, deductions: number): Observable<PayrollPeriod> {
+        return this.http.put<PayrollPeriod>(`${environment.apiUrl}/api/payroll/employees/${employeeId}`,
+            { period, grossAmount, deductions });
     }
 
     grantLeave(id: string, year: number, days: number): Observable<unknown> {

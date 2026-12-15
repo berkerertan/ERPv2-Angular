@@ -11,6 +11,7 @@ import { EcommerceService } from './ecommerce.service';
 import { CrmService } from './crm.service';
 import { ContractService } from './contract.service';
 import { ReconciliationService } from './reconciliation.service';
+import { PosSettlementService, calculatePosNet } from './pos-settlement.service';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -191,5 +192,48 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         const sent = await updPromise;
         expect(sent?.status).toBe('Sent');
         expect(sent?.sentAt).toBeTruthy();
+    });
+
+    it('PosSettlementService calculates bank commission and net payout and settles batches', async () => {
+        expect(calculatePosNet(100000, 4.2)).toEqual({ commissionAmount: 4200, netAmount: 95800 });
+
+        const service = TestBed.inject(PosSettlementService);
+        const createPromise = firstValueFrom(service.create({
+            bankName: 'Garanti BBVA',
+            terminalNo: 'GBB-00142',
+            txDate: '2026-12-15',
+            valueDate: '2099-01-01',
+            installments: 3,
+            grossAmount: 50000,
+            commissionRate: 4.2
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/pos-settlement') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+
+        expect(created.commissionAmount).toBe(2100);
+        expect(created.netAmount).toBe(47900);
+        expect(created.status).toBe('Blocked');
+
+        const settlePromise = firstValueFrom(service.markSettled(created.id));
+        httpMock.expectOne(r => r.url.includes('/settle') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const settled = await settlePromise;
+        expect(settled?.status).toBe('Settled');
+    });
+
+    it('FixedAssetService calls real reconciliation and depreciation journal API endpoints', async () => {
+        const service = TestBed.inject(FixedAssetService);
+
+        const recPromise = firstValueFrom(service.reconcile('2026-12-31'));
+        const recReq = httpMock.expectOne(r => r.url.endsWith('/api/fixed-assets/reconciliation') && r.params.get('asOf') === '2026-12-31');
+        expect(recReq.request.method).toBe('GET');
+        recReq.flush({ asOf: '2026-12-31', recorded: 10000, posted: 10000, open: 0, rows: [] });
+        const report = await recPromise;
+        expect(report.posted).toBe(10000);
+
+        const journalPromise = firstValueFrom(service.createDepreciationJournal('fa-1', 2, 'acc-770', 'acc-257'));
+        const jReq = httpMock.expectOne(r => r.url.endsWith('/api/fixed-assets/fa-1/depreciations/2/journal') && r.method === 'POST');
+        expect(jReq.request.body).toEqual({ expenseAccountId: 'acc-770', accumulatedAccountId: 'acc-257' });
+        jReq.flush('je-99');
+        expect(await journalPromise).toBe('je-99');
     });
 });

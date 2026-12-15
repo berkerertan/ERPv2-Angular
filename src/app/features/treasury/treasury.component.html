@@ -13,7 +13,7 @@
     <!-- Stats -->
     <div class="stats-row">
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(76,110,245,0.12); color: var(--primary-400);">
+            <div class="stat-icon" style="background: rgba(var(--primary-rgb), 0.14); color: var(--primary-400);">
                 <span class="material-icons-outlined">account_balance</span>
             </div>
             <div class="stat-info">
@@ -40,7 +40,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(76,110,245,0.12); color: var(--primary-400);">
+            <div class="stat-icon" style="background: rgba(var(--primary-rgb), 0.14); color: var(--primary-400);">
                 <span class="material-icons-outlined">credit_card</span>
             </div>
             <div class="stat-info">
@@ -134,23 +134,37 @@
                 <span class="material-icons-outlined">add</span> Yeni Hareket
             </button>
         </div>
-        <div>
-            <label>CSV banka ekstresi <input #statementInput type="file" accept=".csv,text/csv" [disabled]="importingStatement()" (change)="previewStatement(statementInput)"></label>
-            <p class="text-muted">Başlıklar Tarih;Referans;Tutar;Açıklama olmalı. Tarihi YYYY-AA-GG biçiminde, tutarı virgüllü yazın. Girişler pozitif, çıkışlar negatif olmalı.</p>
+        <div class="statement-panel">
+            <div class="statement-upload-row">
+                <label class="statement-file-label">
+                    <span class="material-icons-outlined">upload_file</span>
+                    <span>CSV banka ekstresi</span>
+                    <input #statementInput type="file" accept=".csv,text/csv" [disabled]="importingStatement()" (change)="previewStatement(statementInput)">
+                </label>
+                <p class="text-muted statement-hint">Başlıklar Tarih;Referans;Tutar;Açıklama olmalı. Tarihi YYYY-AA-GG biçiminde, tutarı virgüllü yazın. Girişler pozitif, çıkışlar negatif olmalı.</p>
+            </div>
             @if (statementPreview(); as preview) {
-                <p role="status">{{ preview.file.name }} · {{ preview.result.pending }} yeni hareket · {{ preview.result.skipped }} kayıtlı hareket</p>
-                <p>Mevcut bakiye {{ preview.result.currentBalance | currency:selectedBankAccount()!.currency }} · Aktarım sonrası {{ preview.result.projectedBalance | currency:selectedBankAccount()!.currency }}</p>
-                @if (preview.result.pending) {
-                    <button class="btn btn-primary btn-sm" [disabled]="importingStatement()" (click)="importStatement()">Aktarımı onayla</button>
-                }
-                <button class="btn btn-secondary btn-sm" [disabled]="importingStatement()" (click)="statementPreview.set(null)">Kapat</button>
+                <div class="statement-preview">
+                    <div>
+                        <p role="status" class="statement-status">{{ preview.file.name }} · {{ preview.result.pending }} yeni hareket · {{ preview.result.skipped }} kayıtlı hareket</p>
+                        <p class="statement-balance">Mevcut bakiye <strong>{{ preview.result.currentBalance | currency:selectedBankAccount()!.currency }}</strong> · Aktarım sonrası <strong style="color: var(--primary-400);">{{ preview.result.projectedBalance | currency:selectedBankAccount()!.currency }}</strong></p>
+                    </div>
+                    <div class="statement-actions">
+                        @if (preview.result.pending) {
+                            <button class="btn btn-primary btn-sm" [disabled]="importingStatement()" (click)="importStatement()">Aktarımı onayla</button>
+                        }
+                        <button class="btn btn-secondary btn-sm" [disabled]="importingStatement()" (click)="statementPreview.set(null)">Kapat</button>
+                    </div>
+                </div>
             }
         </div>
         @if (bankTransactionsLoaded() && selectedBankAccount()?.currency === 'TRY') {
-            <div class="text-muted">
-                {{ unmatchedSummary().count }} açık hareket · Tahsilat {{ unmatchedSummary().collections | currency:'TRY' }} · Ödeme {{ unmatchedSummary().payments | currency:'TRY' }}
+            <div class="unmatched-bar">
+                <div class="unmatched-summary text-muted">
+                    {{ unmatchedSummary().count }} açık hareket · Tahsilat <strong>{{ unmatchedSummary().collections | currency:'TRY' }}</strong> · Ödeme <strong>{{ unmatchedSummary().payments | currency:'TRY' }}</strong>
+                </div>
+                <label class="unmatched-toggle"><input type="checkbox" [ngModel]="onlyUnmatched()" (ngModelChange)="onlyUnmatched.set($event)"> Yalnız açık hareketler</label>
             </div>
-            <label><input type="checkbox" [ngModel]="onlyUnmatched()" (ngModelChange)="onlyUnmatched.set($event)"> Yalnız açık hareketler</label>
         }
         <div class="table-container">
             <table class="data-table">

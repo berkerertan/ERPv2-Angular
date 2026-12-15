@@ -25,20 +25,42 @@ import { ChartOfAccountDto } from '../../core/models/accounting.model';
       </div>
 
       @if (!isDemo()) {
-        <section aria-label="Amortisman mutabakatı">
-          <label>Dönem bitiş tarihi <input type="date" [(ngModel)]="reconciliationDate"></label>
-          <button class="btn btn-secondary btn-sm" [disabled]="!reconciliationDate || loadingReconciliation()" (click)="loadReconciliation()">Mutabakatı göster</button>
+        <section class="table-card sub-panel" aria-label="Amortisman mutabakatı">
+          <div class="sub-panel-head">
+            <div>
+              <h3>Amortisman mutabakatı</h3>
+              <p class="muted-txt">Seçili tarihe kadar ayrılan amortismanların muhasebe fiş durumu</p>
+            </div>
+            <div class="recon-toolbar">
+              <label class="recon-field">
+                <span>Dönem bitiş tarihi</span>
+                <input class="form-input" type="date" [(ngModel)]="reconciliationDate">
+              </label>
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="!reconciliationDate || loadingReconciliation()" (click)="loadReconciliation()">Mutabakatı göster</button>
+            </div>
+          </div>
           @if (reconciliation(); as report) {
-            <p>{{ report.asOf | date:'shortDate' }} tarihine kadar olan dönemlerin güncel fiş durumu</p>
-            <p>Kayıtlı {{ report.recorded | currency:'TRY' }} · Muhasebeleşen {{ report.posted | currency:'TRY' }} · Açık {{ report.open | currency:'TRY' }}</p>
-            <div class="table-responsive">
+            <div class="recon-summary">
+              <span class="muted-txt">{{ report.asOf | date:'shortDate' }} tarihine kadar olan dönemlerin güncel fiş durumu</span>
+              <div class="recon-chips">
+                <span class="recon-chip">Kayıtlı <strong>{{ report.recorded | currency:'TRY' }}</strong></span>
+                <span class="recon-chip recon-chip--ok">Muhasebeleşen <strong>{{ report.posted | currency:'TRY' }}</strong></span>
+                <span class="recon-chip recon-chip--warn">Açık <strong>{{ report.open | currency:'TRY' }}</strong></span>
+              </div>
+            </div>
+            <div class="table-responsive sub-table-wrap">
               <table class="data-table">
                 <thead><tr><th>Demirbaş</th><th>Dönem</th><th>Tutar</th><th>Fiş</th><th>Durum</th></tr></thead>
                 <tbody>
                   @for (row of report.rows; track row.assetId + ':' + row.period) {
-                    <tr><td>{{ row.assetName }}</td><td>{{ row.period }} · {{ row.periodDate | date:'shortDate' }}</td>
-                      <td>{{ row.amount | currency:'TRY' }}</td><td>{{ row.voucherNo || '—' }}</td><td>{{ reconciliationLabels[row.status] }}</td></tr>
-                  } @empty { <tr><td colspan="5">Seçilen tarihe kadar kayıtlı amortisman dönemi bulunmuyor.</td></tr> }
+                    <tr>
+                      <td class="strong-txt">{{ row.assetName }}</td>
+                      <td class="muted-txt">{{ row.period }}. dönem · {{ row.periodDate | date:'shortDate' }}</td>
+                      <td class="strong-txt">{{ row.amount | currency:'TRY' }}</td>
+                      <td class="doc-no">{{ row.voucherNo || '—' }}</td>
+                      <td><span class="badge" [ngClass]="reconciliationBadge(row.status)">{{ reconciliationLabels[row.status] }}</span></td>
+                    </tr>
+                  } @empty { <tr><td colspan="5" class="muted-txt" style="text-align:center; padding:16px;">Seçilen tarihe kadar kayıtlı amortisman dönemi bulunmuyor.</td></tr> }
                 </tbody>
               </table>
             </div>
@@ -102,16 +124,20 @@ import { ChartOfAccountDto } from '../../core/models/accounting.model';
                     Dönem Amortismanı Ayır
                   </button>
                   @if (a.depreciationHistory?.length) {
-                    <details>
-                      <summary>Dönem geçmişi</summary>
-                      @for (entry of a.depreciationHistory; track entry.period) {
-                        <div>{{ entry.period }}. dönem · {{ entry.amount | currency:'TRY' }} · {{ entry.createdAtUtc | date:'shortDate' }}</div>
-                        @if (entry.journalEntryId) {
-                          <small>Fiş bağlı</small>
-                        } @else if (entry.amount > 0) {
-                          <button type="button" class="btn btn-secondary btn-sm" (click)="openJournal(a.id, entry.period)">Fiş taslağı oluştur</button>
+                    <details class="dep-details">
+                      <summary>Dönem geçmişi ({{ a.depreciationHistory!.length }})</summary>
+                      <div class="dep-history-list">
+                        @for (entry of a.depreciationHistory; track entry.period) {
+                          <div class="dep-history-row">
+                            <span>{{ entry.period }}. dönem · <strong>{{ entry.amount | currency:'TRY' }}</strong> · {{ entry.createdAtUtc | date:'shortDate' }}</span>
+                            @if (entry.journalEntryId) {
+                              <span class="badge badge-success">Fiş bağlı</span>
+                            } @else if (entry.amount > 0) {
+                              <button type="button" class="btn btn-secondary btn-sm" (click)="openJournal(a.id, entry.period)">Fiş taslağı oluştur</button>
+                            }
+                          </div>
                         }
-                      }
+                      </div>
                     </details>
                   }
                 </td>
@@ -122,26 +148,39 @@ import { ChartOfAccountDto } from '../../core/models/accounting.model';
         </div>
       </div>
       @if (journalTarget(); as target) {
-        <section class="table-card">
-          <h3>{{ target.period }}. dönem amortisman fişi</h3>
-          <label>Borç hesabı
-            <select [(ngModel)]="expenseAccountId">
-              <option value="">Hesap seçin</option>
-              @for (account of accounts(); track account.id) {
-                <option [value]="account.id">{{ account.code }} · {{ account.name }}</option>
-              }
-            </select>
-          </label>
-          <label>Alacak hesabı
-            <select [(ngModel)]="accumulatedAccountId">
-              <option value="">Hesap seçin</option>
-              @for (account of accounts(); track account.id) {
-                <option [value]="account.id">{{ account.code }} · {{ account.name }}</option>
-              }
-            </select>
-          </label>
-          <button class="btn btn-primary btn-sm" [disabled]="savingJournal() || !expenseAccountId || !accumulatedAccountId || expenseAccountId === accumulatedAccountId" (click)="saveJournal(target)">Taslağı kaydet</button>
-          <button class="btn btn-secondary btn-sm" [disabled]="savingJournal()" (click)="journalTarget.set(null)">Kapat</button>
+        <section class="table-card sub-panel">
+          <div class="sub-panel-head">
+            <div>
+              <h3>{{ target.period }}. dönem amortisman fişi</h3>
+              <p class="muted-txt">Gider (borç) ve birikmiş amortisman (alacak) hesaplarını seçin</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="savingJournal()" (click)="journalTarget.set(null)">Kapat</button>
+          </div>
+          <div class="journal-grid">
+            <div class="form-group">
+              <label class="form-label">Borç hesabı
+                <select class="form-input" [(ngModel)]="expenseAccountId">
+                  <option value="">Hesap seçin</option>
+                  @for (account of accounts(); track account.id) {
+                    <option [value]="account.id">{{ account.code }} · {{ account.name }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Alacak hesabı
+                <select class="form-input" [(ngModel)]="accumulatedAccountId">
+                  <option value="">Hesap seçin</option>
+                  @for (account of accounts(); track account.id) {
+                    <option [value]="account.id">{{ account.code }} · {{ account.name }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <div class="journal-actions">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="savingJournal() || !expenseAccountId || !accumulatedAccountId || expenseAccountId === accumulatedAccountId" (click)="saveJournal(target)">Taslağı kaydet</button>
+            </div>
+          </div>
         </section>
       }
 
@@ -199,11 +238,31 @@ import { ChartOfAccountDto } from '../../core/models/accounting.model';
       .strong-txt { color: var(--text-primary); font-weight: 600; }
       .muted-txt { color: var(--text-muted); font-size: 0.75rem; }
       .act-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; }
+      .sub-panel { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+      .sub-panel-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+      .sub-panel-head h3 { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+      .recon-toolbar { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+      .recon-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--text-muted); }
+      .recon-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+      .recon-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+      .recon-chip { padding: 5px 12px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-secondary); }
+      .recon-chip strong { color: var(--text-primary); margin-left: 4px; }
+      .recon-chip--ok { border-color: rgba(78, 149, 106, 0.4); }
+      .recon-chip--ok strong { color: var(--success); }
+      .recon-chip--warn { border-color: rgba(220, 111, 49, 0.4); }
+      .recon-chip--warn strong { color: var(--warning); }
+      .sub-table-wrap { border: 1px solid var(--border-color); border-radius: 16px; }
+      .dep-details { margin-top: 8px; text-align: left; background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 14px; padding: 8px 12px; }
+      .dep-details summary { cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
+      .dep-history-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+      .dep-history-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-secondary); padding-top: 6px; border-top: 1px solid var(--border-color); }
+      .journal-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 18px; padding: 14px; }
+      .journal-actions { display: flex; gap: 8px; }
       .erp-modal { width: 580px; max-width: 94vw; border-radius: 26px; padding: 24px; }
       .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
       .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
       .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-      @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } .form-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } .form-grid, .journal-grid { grid-template-columns: 1fr; } }
     `]
 })
 export class FixedAssetsComponent implements OnInit {
@@ -215,6 +274,15 @@ export class FixedAssetsComponent implements OnInit {
     reconciliation = signal<AssetReconciliation | null>(null);
     loadingReconciliation = signal(false);
     readonly reconciliationLabels = { Posted: 'Muhasebeleşti', Draft: 'Taslak', Reversed: 'Ters kayıt', Missing: 'Fiş eksik' };
+
+    reconciliationBadge(status: AssetReconciliation['rows'][number]['status']): string {
+        switch (status) {
+            case 'Posted': return 'badge-success';
+            case 'Draft': return 'badge-warning';
+            case 'Reversed': return 'badge-info';
+            default: return 'badge-danger';
+        }
+    }
 
     loadReconciliation(): void {
         this.loadingReconciliation.set(true);

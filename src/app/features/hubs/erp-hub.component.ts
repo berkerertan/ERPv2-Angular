@@ -26,6 +26,8 @@ import { CashSimulatorComponent } from '../cash-simulator/cash-simulator.compone
 import { BackupKvkkComponent } from '../backup-kvkk/backup-kvkk.component';
 import { PrintCenterComponent } from '../print-center/print-center.component';
 import { AgingRadarComponent } from '../aging-radar/aging-radar.component';
+import { PosSettlementComponent } from '../pos-settlement/pos-settlement.component';
+import { ExecutiveBriefComponent } from '../executive-brief/executive-brief.component';
 
 interface HubTab {
     id: string;
@@ -65,20 +67,22 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
     },
     'finance-ops': {
         title: 'Finans, Gider & Uyum Merkezi',
-        subtitle: 'Masraf merkezleri, e-Mutabakat BA/BS, döviz/mali müşavir ve bütçe planlama',
+        subtitle: 'Masraf merkezleri, e-Mutabakat BA/BS, döviz/mali müşavir, bütçe, POS valör ve nakit simülatörü',
         tabs: [
             { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', component: ExpensesComponent },
             { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', component: ReconciliationsComponent },
             { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', component: FxAdvisorComponent },
             { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', component: BudgetTargetComponent },
+            { id: 'pos-settlement', label: 'POS Valör & Komisyon', icon: 'credit_score', component: PosSettlementComponent },
             { id: 'cash-simulator', label: '90 Gün Nakit Simülatörü', icon: 'trending_up', component: CashSimulatorComponent },
             { id: 'aging-radar', label: 'Alacak Yaşlandırma', icon: 'hourglass_bottom', component: AgingRadarComponent }
         ]
     },
     enterprise: {
         title: 'Kurumsal Yönetim & Kaynaklar',
-        subtitle: 'Onay/RBAC, otomasyon, personel/zimmet, proje maliyeti, sabit kıymet, filo ve yedekleme/KVKK',
+        subtitle: 'Yönetici brifingi, onay/RBAC, otomasyon, personel/bordro/zimmet, proje maliyeti, sabit kıymet, filo ve KVKK',
         tabs: [
+            { id: 'executive-brief', label: 'Yönetici Brifingi', icon: 'summarize', component: ExecutiveBriefComponent },
             { id: 'approvals', label: 'Onay & Yetki (RBAC)', icon: 'rule', component: ApprovalsRbacComponent },
             { id: 'automation', label: 'Otomasyon Kuralları', icon: 'auto_awesome', component: AutomationRulesComponent },
             { id: 'hr-assets', label: 'Personel & Zimmet', icon: 'badge', component: HrAssetsComponent },

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { EmployeeLeaveOverview, HrAssetsService } from '../../core/services/hr-assets.service';
+import { EmployeeLeaveOverview, HrAssetsService, PayrollPeriod } from '../../core/services/hr-assets.service';
 import { Observable, finalize } from 'rxjs';
 import { ToastService } from '../../core/services/toast.service';
 import { AssetAssignment, AssetStatus, EmployeeRecord, EmployeeStatus } from '../../core/models/hr-assets.model';
@@ -109,11 +109,16 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
                 </td>
                 <td style="text-align:right">
                   @if (!isDemo()) {
-                    <select aria-label="Personel durumu" [ngModel]="e.status" (ngModelChange)="setStatus(e, $event)">
-                      <option value="Active">Aktif</option><option value="OnLeave">İzinli</option><option value="Inactive">Pasif</option>
-                    </select>
-                    <button class="btn btn-secondary btn-sm" (click)="openLeave(e)">İzin kayıtları</button>
-                    <button class="btn btn-secondary btn-sm" (click)="openEmployee(e)">Kartı düzenle</button>
+                    <div class="row-actions row-actions--wrap">
+                      <select class="form-input inline-select" aria-label="Personel durumu" [ngModel]="e.status" (ngModelChange)="setStatus(e, $event)">
+                        <option value="Active">Aktif</option><option value="OnLeave">İzinli</option><option value="Inactive">Pasif</option>
+                      </select>
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="openLeave(e)">İzin kayıtları</button>
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="openEmployee(e)">Kartı düzenle</button>
+                      @if (canManagePayroll()) {
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="openPayroll(e)">Bordro</button>
+                      }
+                    </div>
                   } @else if (e.pendingAdvance > 0) {
                   <button type="button" class="btn btn-primary btn-sm" (click)="approveAdvance(e)">Avansı Öde</button>
                   } @else {
@@ -128,40 +133,140 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
       </div>
       }
 
-      @if (leaveEmployee(); as employee) {
-        <section class="table-card" aria-label="Personel izin kayıtları">
-          <h3>{{ employee.fullName }} · İzin kayıtları</h3>
-          <button class="btn btn-secondary btn-sm" (click)="leaveEmployee.set(null)">Kapat</button>
-          @if (leaveOverview(); as overview) {
-            <p>Kalan izin {{ overview.balance | number:'1.0-2' }} gün</p>
+      @if (payrollEmployee(); as employee) {
+        <section class="table-card sub-panel" aria-label="Dönem bordrosu">
+          <div class="sub-panel-head">
             <div>
-              <label>Hak ediş yılı <input type="number" [(ngModel)]="grantYear"></label>
-              <label>Hak ediş günü <input type="number" min="0.01" step="0.01" [(ngModel)]="grantDays"></label>
-              <button class="btn btn-secondary btn-sm" [disabled]="savingLeave() || !grantDays" (click)="saveLeave(employee, hrService.grantLeave(employee.id, grantYear, grantDays))">Hak ediş kaydet</button>
+              <h3>{{ employee.fullName }} · Dönem bordrosu</h3>
+              <p class="muted-txt">Aylık brüt tutar, toplam kesinti ve net ödenen dönem kayıtları</p>
             </div>
-            @if (employee.status !== 'Inactive') {
-              <div>
-                <label>Başlangıç <input type="date" [(ngModel)]="leaveStart"></label>
-                <label>Bitiş <input type="date" [(ngModel)]="leaveEnd"></label>
-                <label>Bakiyeden düşülecek gün <input type="number" min="0.01" step="0.01" [(ngModel)]="leaveDays"></label>
-                <button class="btn btn-secondary btn-sm" [disabled]="savingLeave() || !leaveStart || !leaveEnd || !leaveDays" (click)="saveLeave(employee, hrService.requestLeave(employee.id, leaveStart, leaveEnd, leaveDays))">Talep oluştur</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="closePayroll()">Kapat</button>
+          </div>
+          @if (payrollRows(); as rows) {
+            <div class="sub-form-grid">
+              <div class="form-group">
+                <label class="form-label">Ay
+                  <input class="form-input" type="month" [(ngModel)]="payrollMonth">
+                </label>
               </div>
-            }
-            <ul>
+              <div class="form-group">
+                <label class="form-label">Brüt tutar (TL)
+                  <input class="form-input" type="number" min="0.01" step="0.01" [(ngModel)]="payrollGross">
+                </label>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Toplam kesinti (TL)
+                  <input class="form-input" type="number" min="0" step="0.01" [(ngModel)]="payrollDeductions">
+                </label>
+              </div>
+              <div class="sub-form-action">
+                <div class="net-preview" [class.net-preview--err]="payrollDeductions < 0 || (payrollGross > 0 && payrollDeductions > payrollGross)">
+                  <span>Net Önizleme</span>
+                  <strong>{{ payrollNetPreview() | currency:'TRY' }}</strong>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" [disabled]="savingPayroll() || !payrollMonth || !payrollGross || payrollGross <= 0 || payrollDeductions < 0 || payrollDeductions > payrollGross" (click)="savePayroll(employee)">Dönemi kaydet</button>
+              </div>
+            </div>
+            <div class="table-responsive sub-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Ay</th><th>Brüt</th><th>Kesinti</th><th>Net</th><th style="text-align:right">İşlem</th></tr></thead>
+                <tbody>
+                  @for (row of rows; track row.id) {
+                    <tr>
+                      <td class="doc-no">{{ row.period | date:'MM.yyyy' }}</td>
+                      <td>{{ row.grossAmount | currency:'TRY' }}</td>
+                      <td class="muted-txt">{{ row.deductions | currency:'TRY' }}</td>
+                      <td class="strong-txt" style="color: var(--primary-400)">{{ row.netAmount | currency:'TRY' }}</td>
+                      <td style="text-align:right">
+                        <div class="row-actions">
+                          <button type="button" class="btn btn-secondary btn-sm" (click)="editPayroll(row)">Düzenle</button>
+                          <button type="button" class="act-btn" title="Bordro Pusulası Kopyala" (click)="copyPayslip(employee, row)">
+                            <span class="material-icons-outlined">content_copy</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty { <tr><td colspan="5" class="muted-txt" style="text-align:center; padding:18px;">Kayıtlı bordro dönemi bulunmuyor.</td></tr> }
+                </tbody>
+              </table>
+            </div>
+          } @else { <p role="status" class="muted-txt">Bordro kayıtları yükleniyor…</p> }
+        </section>
+      }
+      @if (leaveEmployee(); as employee) {
+        <section class="table-card sub-panel" aria-label="Personel izin kayıtları">
+          <div class="sub-panel-head">
+            <div>
+              <h3>{{ employee.fullName }} · İzin kayıtları</h3>
+              @if (leaveOverview(); as overview) {
+                <p class="leave-balance">Kalan izin <strong>{{ overview.balance | number:'1.0-2' }} gün</strong></p>
+              }
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="leaveEmployee.set(null)">Kapat</button>
+          </div>
+          @if (leaveOverview(); as overview) {
+            <div class="sub-box-grid">
+              <div class="sub-box">
+                <span class="sub-box-title">Yıllık Hak Ediş Tanımla</span>
+                <div class="sub-form-inline">
+                  <div class="form-group">
+                    <label class="form-label">Hak ediş yılı
+                      <input class="form-input" type="number" [(ngModel)]="grantYear">
+                    </label>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Hak ediş günü
+                      <input class="form-input" type="number" min="0.01" step="0.01" [(ngModel)]="grantDays">
+                    </label>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" [disabled]="savingLeave() || !grantDays" (click)="saveLeave(employee, hrService.grantLeave(employee.id, grantYear, grantDays))">Hak ediş kaydet</button>
+                </div>
+              </div>
+              @if (employee.status !== 'Inactive') {
+                <div class="sub-box">
+                  <span class="sub-box-title">Yeni İzin Talebi</span>
+                  <div class="sub-form-inline">
+                    <div class="form-group">
+                      <label class="form-label">Başlangıç
+                        <input class="form-input" type="date" [(ngModel)]="leaveStart">
+                      </label>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Bitiş
+                        <input class="form-input" type="date" [(ngModel)]="leaveEnd">
+                      </label>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Bakiyeden düşülecek gün
+                        <input class="form-input" type="number" min="0.01" step="0.01" [(ngModel)]="leaveDays">
+                      </label>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" [disabled]="savingLeave() || !leaveStart || !leaveEnd || !leaveDays" (click)="saveLeave(employee, hrService.requestLeave(employee.id, leaveStart, leaveEnd, leaveDays))">Talep oluştur</button>
+                  </div>
+                </div>
+              }
+            </div>
+            <ul class="leave-list">
               @for (entry of overview.entries; track entry.id) {
-                <li>
-                  {{ entry.grantYear || (entry.startDate + ' – ' + entry.endDate) }} · {{ entry.days }} gün · {{ leaveLabels[entry.status] }}
-                  @if (entry.status === 'Pending') {
-                    <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Approved'))">Onayla</button>
-                    <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Rejected'))">Reddet</button>
-                  }
-                  @if (entry.status === 'Pending' || entry.status === 'Approved') {
-                    <button class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Cancelled'))">İptal et</button>
-                  }
+                <li class="leave-row">
+                  <div class="leave-meta">
+                    <strong class="strong-txt">{{ entry.grantYear || (entry.startDate + ' – ' + entry.endDate) }}</strong>
+                    <span class="pill-chip">{{ entry.days }} gün</span>
+                    <span class="badge" [ngClass]="leaveBadge(entry.status)">{{ leaveLabels[entry.status] }}</span>
+                  </div>
+                  <div class="row-actions">
+                    @if (entry.status === 'Pending') {
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Approved'))">Onayla</button>
+                      <button type="button" class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Rejected'))">Reddet</button>
+                    }
+                    @if (entry.status === 'Pending' || entry.status === 'Approved') {
+                      <button type="button" class="btn btn-secondary btn-sm" [disabled]="savingLeave()" (click)="saveLeave(employee, hrService.decideLeave(employee.id, entry.id, 'Cancelled'))">İptal et</button>
+                    }
+                  </div>
                 </li>
-              } @empty { <li>İzin kaydı bulunmuyor.</li> }
+              } @empty { <li class="muted-txt" style="padding:12px 0;">İzin kaydı bulunmuyor.</li> }
             </ul>
-          } @else { <p role="status">İzin kayıtları yükleniyor…</p> }
+          } @else { <p role="status" class="muted-txt">İzin kayıtları yükleniyor…</p> }
         </section>
       }
       <!-- ASSETS TAB -->
@@ -229,10 +334,10 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
           <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" [(ngModel)]="empDraft.phone" /></div>
           @if (!isDemo()) {
             <div class="form-group"><label class="form-label">Sicil No</label><input class="form-input" [(ngModel)]="empDraft.employeeCode" /></div>
-            <label>Şube <select class="form-input" [(ngModel)]="empDraft.branchId">
+            <div class="form-group"><label class="form-label">Şube</label><select class="form-input" [(ngModel)]="empDraft.branchId">
               <option value="">Şube seçin</option>
               @for (branch of branches(); track branch.id) { <option [value]="branch.id">{{ branch.name }}</option> }
-            </select></label>
+            </select></div>
           } @else {
           <div class="form-group"><label class="form-label">Aylık Maaş (₺)</label><input type="number" class="form-input" [(ngModel)]="empDraft.monthlySalary" /></div>
           <div class="form-group"><label class="form-label">Yıllık İzin (Gün)</label><input type="number" class="form-input" [(ngModel)]="empDraft.remainingLeaveDays" /></div>
@@ -268,14 +373,14 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
           </div>
           <div class="form-group"><label class="form-label">Zimmetlenen Personel</label><input class="form-input" [(ngModel)]="assetDraft.assignedTo" /></div>
           } @else {
-            <label>Demirbaş <select class="form-input" [(ngModel)]="assetDraft.fixedAssetId">
+            <div class="form-group"><label class="form-label">Demirbaş</label><select class="form-input" [(ngModel)]="assetDraft.fixedAssetId">
               <option value="">Demirbaş seçin</option>
               @for (asset of availableAssets(); track asset.id) { <option [value]="asset.id">{{ asset.name }} · {{ asset.assetNo }}</option> }
-            </select></label>
-            <label>Personel <select class="form-input" [(ngModel)]="assetDraft.employeeId">
+            </select></div>
+            <div class="form-group"><label class="form-label">Personel</label><select class="form-input" [(ngModel)]="assetDraft.employeeId">
               <option value="">Personel seçin</option>
               @for (employee of activeEmployeeCards(); track employee.id) { <option [value]="employee.id">{{ employee.fullName }} · {{ employee.employeeCode }}</option> }
-            </select></label>
+            </select></div>
           }
           <div class="form-group"><label class="form-label">Seri No</label><input class="form-input" [(ngModel)]="assetDraft.serialNo" /></div>
         </div>
@@ -308,7 +413,29 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
       .strong-txt { color: var(--text-primary); font-weight: 600; font-size: 0.85rem; }
       .muted-txt { color: var(--text-muted); font-size: 0.74rem; }
       .pill-chip { padding: 3px 10px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); font-size: 0.76rem; color: var(--text-primary); }
-      .row-actions { display: inline-flex; gap: 6px; }
+      .row-actions { display: inline-flex; gap: 6px; align-items: center; }
+      .row-actions--wrap { flex-wrap: wrap; justify-content: flex-end; }
+      .inline-select { width: auto; min-width: 96px; padding: 5px 10px; font-size: 0.78rem; border-radius: 10px; }
+      .sub-panel { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+      .sub-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+      .sub-panel-head h3 { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+      .sub-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 18px; padding: 14px; }
+      .sub-form-action { display: flex; flex-direction: column; gap: 8px; }
+      .net-preview { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-radius: 12px; background: rgba(var(--primary-rgb), 0.12); border: 1px solid rgba(var(--primary-rgb), 0.28); font-size: 0.76rem; color: var(--text-secondary); }
+      .net-preview strong { color: var(--primary-400); font-size: 0.9rem; }
+      .net-preview--err { background: var(--danger-bg); border-color: var(--danger); }
+      .net-preview--err strong { color: var(--danger); }
+      .sub-table-wrap { border: 1px solid var(--border-color); border-radius: 16px; overflow-x: auto; }
+      .leave-balance { font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px; }
+      .leave-balance strong { color: var(--primary-400); }
+      .sub-box-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+      .sub-box { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+      .sub-box-title { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); }
+      .sub-form-inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+      .sub-form-inline .form-group { flex: 1 1 110px; }
+      .leave-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .leave-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 11px 14px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--border-color); }
+      .leave-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .act-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; }
       .act-btn--lime { background: var(--cat-lime); color: #0b0f17; border-color: var(--cat-lime); }
       .act-btn .material-icons-outlined { font-size: 16px; }
@@ -316,11 +443,89 @@ import { FixedAsset } from '../../core/models/fixed-asset.model';
       .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
       .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
       .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-      @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } .form-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } .form-grid, .sub-form-grid { grid-template-columns: 1fr; } }
     `]
 })
 export class HrAssetsComponent implements OnInit {
     protected hrService = inject(HrAssetsService);
+    canManagePayroll = signal(false);
+    payrollEmployee = signal<EmployeeRecord | null>(null);
+    payrollRows = signal<PayrollPeriod[] | null>(null);
+    savingPayroll = signal(false);
+    payrollMonth = '';
+    payrollGross = 0;
+    payrollDeductions = 0;
+
+    openPayroll(employee: EmployeeRecord): void {
+        this.leaveEmployee.set(null);
+        this.closePayroll();
+        this.payrollEmployee.set(employee);
+        this.hrService.getPayroll(employee.id).subscribe({
+            next: rows => { if (this.payrollEmployee() === employee) this.payrollRows.set(rows); },
+            error: err => this.payrollError(employee, err)
+        });
+    }
+
+    closePayroll(): void {
+        this.payrollEmployee.set(null);
+        this.payrollRows.set(null);
+        this.payrollMonth = '';
+        this.payrollGross = 0;
+        this.payrollDeductions = 0;
+    }
+
+    payrollNetPreview(): number {
+        return Math.max(0, Number(((this.payrollGross || 0) - (this.payrollDeductions || 0)).toFixed(2)));
+    }
+
+    editPayroll(row: PayrollPeriod): void {
+        this.payrollMonth = row.period.slice(0, 7);
+        this.payrollGross = row.grossAmount;
+        this.payrollDeductions = row.deductions;
+    }
+
+    savePayroll(employee: EmployeeRecord): void {
+        if (this.savingPayroll()) return;
+        if (!this.payrollMonth || this.payrollGross <= 0) {
+            this.toast.warning('Eksik Bilgi', 'Geçerli bir bordro ayı ve brüt tutar girin.');
+            return;
+        }
+        if (this.payrollDeductions < 0 || this.payrollDeductions > this.payrollGross) {
+            this.toast.warning('Geçersiz Kesinti', 'Toplam kesinti 0 ile brüt tutar arasında olmalıdır.');
+            return;
+        }
+        this.savingPayroll.set(true);
+        const savedMonth = this.payrollMonth;
+        this.hrService.savePayroll(employee.id, this.payrollMonth + '-01', this.payrollGross, this.payrollDeductions)
+            .pipe(finalize(() => this.savingPayroll.set(false))).subscribe({
+                next: () => {
+                    this.toast.success('Bordro kaydedildi', `${employee.fullName} · ${savedMonth}`);
+                    if (this.payrollEmployee() === employee) this.openPayroll(employee);
+                },
+                error: err => this.payrollError(employee, err)
+            });
+    }
+
+    copyPayslip(employee: EmployeeRecord, row: PayrollPeriod): void {
+        const periodLabel = row.period.slice(0, 7);
+        const text = `BORDRO PUSULASI ÖZETİ\nPersonel: ${employee.fullName} (${employee.employeeCode})\nDönem: ${periodLabel}\nBrüt Tutar: ₺${row.grossAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}\nToplam Kesinti: ₺${row.deductions.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}\nNet Ödenecek: ₺${row.netAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}`;
+        navigator.clipboard?.writeText(text).then(() => this.toast.success('Kopyalandı', 'Bordro pusulası özeti panoya kopyalandı.'));
+    }
+
+    leaveBadge(status: EmployeeLeaveOverview['entries'][number]['status']): string {
+        switch (status) {
+            case 'Approved': return 'badge-success';
+            case 'Pending': return 'badge-warning';
+            case 'Granted': return 'badge-info';
+            default: return 'badge-danger';
+        }
+    }
+
+    private payrollError(employee: EmployeeRecord, err: { status?: number; error?: unknown }): void {
+        if (err.status === 403) this.canManagePayroll.set(false);
+        if (this.payrollEmployee() === employee && (err.status === 403 || this.payrollRows() === null)) this.closePayroll();
+        this.toast.error('Bordro', typeof err.error === 'string' ? err.error : 'Bordro işlemi tamamlanamadı.');
+    }
     leaveEmployee = signal<EmployeeRecord | null>(null);
     leaveOverview = signal<EmployeeLeaveOverview | null>(null);
     savingLeave = signal(false);
@@ -332,6 +537,7 @@ export class HrAssetsComponent implements OnInit {
     readonly leaveLabels = { Granted: 'Hak ediş', Pending: 'Bekliyor', Approved: 'Onaylandı', Rejected: 'Reddedildi', Cancelled: 'İptal edildi' };
 
     openLeave(employee: EmployeeRecord): void {
+        this.closePayroll();
         this.leaveEmployee.set(employee);
         this.leaveOverview.set(null);
         this.grantDays = 0;
@@ -405,6 +611,7 @@ export class HrAssetsComponent implements OnInit {
             error: () => this.toast.error('Zimmet', 'Zimmet kayıtları yüklenemedi.')
         });
         if (this.isDemo()) return;
+        this.hrService.checkPayrollAccess().subscribe({ next: () => this.canManagePayroll.set(true), error: () => this.canManagePayroll.set(false) });
         this.fixedAssetService.getAll().subscribe({
             next: rows => this.fixedAssets.set(rows),
             error: () => this.toast.error('Zimmet', 'Demirbaş kartları yüklenemedi.')

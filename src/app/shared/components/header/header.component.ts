@@ -62,7 +62,7 @@ export class HeaderComponent {
                 { icon: 'inventory_2', label: 'Ürünler', route: '/products', color: 'var(--cat-orange)' },
                 { icon: 'swap_horiz', label: 'Stok Hareketleri', route: '/stock-movements', color: 'var(--cat-cyan)' },
                 { icon: 'fact_check', label: 'Stok Sayımı', route: '/inventory-count', color: 'var(--cat-green)' },
-                { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (4 Sekme)', route: '/hub/operations', color: 'var(--cat-blue)' },
+                { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (5 Sekme)', route: '/hub/operations', color: 'var(--cat-blue)' },
                 { icon: 'label', label: 'Etiket Bas', route: '/label-print', color: 'var(--cat-purple)' }
             ]
         },
@@ -87,7 +87,7 @@ export class HeaderComponent {
             prefixes: ['/finance-movements', '/collection-plans', '/checks-bills', '/treasury', '/chart-of-accounts', '/invoices', '/hub/finance-ops', '/expenses', '/reconciliations', '/fx-advisor', '/budget-targets'],
             items: [
                 { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury', color: 'var(--cat-green)' },
-                { icon: 'request_page', label: 'Masraf, Mutabakat & Bütçe (4 Sekme)', route: '/hub/finance-ops', color: 'var(--cat-orange)' },
+                { icon: 'request_page', label: 'Masraf, Mutabakat & POS Valör (7 Sekme)', route: '/hub/finance-ops', color: 'var(--cat-orange)' },
                 { icon: 'payments', label: 'Finans Hareketleri', route: '/finance-movements', color: 'var(--cat-purple)' },
                 { icon: 'phone_in_talk', label: 'Tahsilat Planlama', route: '/collection-plans', color: 'var(--cat-cyan)' },
                 { icon: 'receipt_long', label: 'Çek / Senet Takibi', route: '/checks-bills', color: 'var(--cat-red)' },
@@ -100,7 +100,7 @@ export class HeaderComponent {
             label: 'Yönetim',
             prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hub/enterprise', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management', '/automation-rules'],
             items: [
-                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & İK (6 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
+                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & İK (8 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports', color: 'var(--cat-blue)' },
                 { icon: 'business', label: 'Şirket, Şube & Depolar', route: '/companies', color: 'var(--cat-orange)' },
                 { icon: 'document_scanner', label: 'Evrak Tarayıcı', route: '/document-scanner', color: 'var(--cat-cyan)' },
@@ -127,8 +127,10 @@ export class HeaderComponent {
             { group: 'Finans & Uyum', icon: 'handshake', label: 'e-Mutabakat & BA/BS', route: '/hub/finance-ops?tab=reconciliations', color: 'var(--cat-blue)' },
             { group: 'Finans & Uyum', icon: 'currency_exchange', label: 'Döviz & Mali Müşavir', route: '/hub/finance-ops?tab=fx-advisor', color: 'var(--cat-green)' },
             { group: 'Finans & Uyum', icon: 'track_changes', label: 'Bütçe & Hedef Planlama', route: '/hub/finance-ops?tab=budget', color: 'var(--cat-purple)' },
+            { group: 'Finans & Uyum', icon: 'credit_score', label: 'POS Valör & Banka Komisyon', route: '/hub/finance-ops?tab=pos-settlement', color: 'var(--cat-lime)' },
             { group: 'Finans & Uyum', icon: 'trending_up', label: '90 Günlük Nakit Simülatörü', route: '/hub/finance-ops?tab=cash-simulator', color: 'var(--cat-green)' },
             { group: 'Finans & Uyum', icon: 'hourglass_bottom', label: 'Alacak Yaşlandırma Radarı', route: '/hub/finance-ops?tab=aging-radar', color: 'var(--cat-red)' },
+            { group: 'Kurumsal Yönetim', icon: 'summarize', label: 'Yönetici Haftalık Özet Brifingi', route: '/hub/enterprise?tab=executive-brief', color: 'var(--cat-lime)' },
             { group: 'Kurumsal Yönetim', icon: 'rule', label: 'Onay Akışları & RBAC', route: '/hub/enterprise?tab=approvals', color: 'var(--cat-orange)' },
             { group: 'Kurumsal Yönetim', icon: 'verified_user', label: 'Veri Yedekleme & KVKK', route: '/hub/enterprise?tab=backup-kvkk', color: 'var(--cat-blue)' },
             { group: 'Kurumsal Yönetim', icon: 'auto_awesome', label: 'Akıllı Otomasyon Kuralları', route: '/hub/enterprise?tab=automation', color: 'var(--cat-cyan)' },
