@@ -185,8 +185,8 @@ export class ProductionService {
         );
     }
 
-    updateWorkOrderStatus(id: string, status: WorkOrderStatus): Observable<WorkOrder | null> {
-        if (!this.isDemo()) return this.http.patch<WorkOrder>(`${environment.apiUrl}/api/production/work-orders/${id}/status`, { status });
+    updateWorkOrderStatus(id: string, status: WorkOrderStatus, batch?: { quantity: number; requestId: string }): Observable<WorkOrder | null> {
+        if (!this.isDemo()) return this.http.patch<WorkOrder>(`${environment.apiUrl}/api/production/work-orders/${id}/status`, { status, ...batch });
         return this.http.patch<WorkOrder>(`${this.apiUrl}/work-orders/${id}/status`, { status }).pipe(
             catchError(() => {
                 const list = this.readWorkOrders();

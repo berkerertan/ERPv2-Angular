@@ -109,7 +109,12 @@ import { BomIngredient, ProductionBom, WorkOrder, WorkOrderStatus } from '../../
                     </button>
                     }
                     @if (wo.status === 'InProgress' || wo.status === 'QualityCheck') {
-                    <button type="button" class="act-btn act-btn--lime" title="Üretimi Tamamla & Mamul Girişi" (click)="advance(wo, 'Completed')">
+                    @if (!isDemo()) {
+                      <input class="form-input" type="number" aria-label="Parti miktarı" min="0.001" step="0.001"
+                        [max]="wo.plannedQty - wo.completedQty" [(ngModel)]="batchQuantities[wo.id]"
+                        [placeholder]="(wo.plannedQty - wo.completedQty).toString()" />
+                    }
+                    <button type="button" class="act-btn act-btn--lime" title="Mamul girişini kaydet" [disabled]="postingBatch()" (click)="advance(wo, 'Completed')">
                       <span class="material-icons-outlined">check</span>
                     </button>
                     }
@@ -325,6 +330,9 @@ export class ProductionComponent implements OnInit {
     private toast = inject(ToastService);
     readonly isDemo = this.productionService.isDemo;
     private warehouseService = inject(WarehouseService);
+    batchQuantities: Record<string, number | null> = {};
+    postingBatch = signal(false);
+    private batchKeys = new Map<string, string>();
     warehouses = signal<Warehouse[]>([]);
 
     activeTab = signal<'orders' | 'boms'>(this.isDemo() ? 'orders' : 'boms');
@@ -442,11 +450,34 @@ export class ProductionComponent implements OnInit {
     }
 
     advance(wo: WorkOrder, status: WorkOrderStatus): void {
-        this.productionService.updateWorkOrderStatus(wo.id, status).subscribe({ next: updated => {
+        let batch: { quantity: number; requestId: string } | undefined;
+        let key: string | undefined;
+        if (status === 'Completed' && !this.isDemo()) {
+            if (this.postingBatch()) return;
+            const quantity = this.batchQuantities[wo.id] ?? Number((wo.plannedQty - wo.completedQty).toFixed(3));
+            if (quantity <= 0 || quantity > Number((wo.plannedQty - wo.completedQty).toFixed(3))) {
+                this.toast.error('Parti miktarı', 'Kalan üretim miktarı içinde bir değer girin.');
+                return;
+            }
+            key = JSON.stringify([wo.id, quantity]);
+            const requestId = this.batchKeys.get(key) ?? crypto.randomUUID();
+            this.batchKeys.set(key, requestId);
+            batch = { quantity, requestId };
+            this.postingBatch.set(true);
+        }
+        this.productionService.updateWorkOrderStatus(wo.id, status, batch).subscribe({ next: updated => {
+            if (key) {
+                this.batchKeys.delete(key);
+                delete this.batchQuantities[wo.id];
+                this.postingBatch.set(false);
+            }
             if (!updated) return;
             this.workOrders.update(list => list.map(x => x.id === wo.id ? updated : x));
-            this.toast.success('Üretim Güncellendi', `${wo.orderNo} → ${this.woLabel(status)}`);
-        }, error: err => this.toast.error('Üretim güncellenemedi', typeof err.error === 'string' ? err.error : 'İş emri durumunu kontrol edin.') });
+            this.toast.success('Üretim Güncellendi', `${wo.orderNo} → ${this.woLabel(updated.status)}`);
+        }, error: err => {
+            if (key) this.postingBatch.set(false);
+            this.toast.error('Üretim güncellenemedi', typeof err.error === 'string' ? err.error : 'İş emri durumunu kontrol edin.');
+        } });
     }
 
     progressPct(wo: WorkOrder): number {
