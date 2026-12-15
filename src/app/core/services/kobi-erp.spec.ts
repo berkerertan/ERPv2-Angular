@@ -25,6 +25,10 @@ import { LoyaltyCouponsService, applyCouponDiscount } from './loyalty-coupons.se
 import { BranchTransferService } from './branch-transfer.service';
 import { CreditRiskService, computeCreditRisk } from './credit-risk.service';
 import { QualityControlService, defectRatePct } from './quality-control.service';
+import { SubcontractingService } from './subcontracting.service';
+import { classifyAbcStock } from './abc-stock.service';
+import { ImportExportService, calculateLandedCost } from './import-export.service';
+import { CorporateCardsService } from './corporate-cards.service';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -533,5 +537,62 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         httpMock.expectOne(r => r.url.endsWith('/quality-control') && r.method === 'POST').error(new ProgressEvent('error'));
         const created = await createPromise;
         expect(created.verdict).toBe('Rejected');
+    });
+
+    it('SubcontractingService completes order when remaining quantity is received', async () => {
+        const service = TestBed.inject(SubcontractingService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/subcontracting')).error(new ProgressEvent('error'));
+        const list = await listPromise;
+        const partial = list.find(o => o.status === 'PartialReturn')!;
+
+        const recPromise = firstValueFrom(service.receiveDelivery(partial.id, partial.plannedQty - partial.receivedQty));
+        httpMock.expectOne(r => r.url.includes('/receive') && r.method === 'POST').error(new ProgressEvent('error'));
+        const completed = await recPromise;
+        expect(completed?.status).toBe('Completed');
+        expect(completed?.receivedQty).toBe(partial.plannedQty);
+    });
+
+    it('classifyAbcStock separates A/B/C Pareto tiers and flags 90+ day dead stock', () => {
+        const ranked = classifyAbcStock([
+            { id: '1', sku: 'A1', productName: 'Top', category: 'X', stockQty: 10, stockValue: 50000, annualRevenue: 800000, daysSinceLastSale: 1, suggestedClearancePct: 0 },
+            { id: '2', sku: 'B1', productName: 'Mid', category: 'X', stockQty: 10, stockValue: 20000, annualRevenue: 150000, daysSinceLastSale: 5, suggestedClearancePct: 0 },
+            { id: '3', sku: 'C1', productName: 'Dead', category: 'X', stockQty: 20, stockValue: 15000, annualRevenue: 10000, daysSinceLastSale: 120, suggestedClearancePct: 30 }
+        ]);
+        expect(ranked[0].abcClass).toBe('A');
+        expect(ranked[2].abcClass).toBe('C');
+        expect(ranked[2].isDeadStock).toBe(true);
+    });
+
+    it('ImportExportService calculates exact TRY landed cost per unit including customs and freight', async () => {
+        const calc = calculateLandedCost({
+            id: 'f1', fileNo: 'ITH-1', direction: 'Import', partnerName: 'Co', country: 'DE',
+            incoterm: 'CIF', currency: 'EUR', fxRate: 40, goodsValueFx: 10000, totalUnits: 100,
+            freightTry: 50000, customsDutyTry: 30000, insuranceAndStorageTry: 20000, etaDate: '2026-12-20', status: 'AtCustoms'
+        });
+        expect(calc.goodsTry).toBe(400000);
+        expect(calc.totalLandedTry).toBe(500000);
+        expect(calc.unitLandedTry).toBe(5000);
+        expect(calc.overheadPct).toBe(25);
+
+        const service = TestBed.inject(ImportExportService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/import-export')).error(new ProgressEvent('error'));
+        const files = await listPromise;
+        expect(files.length).toBeGreaterThan(0);
+    });
+
+    it('CorporateCardsService matches receipts to card transactions', async () => {
+        const service = TestBed.inject(CorporateCardsService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/corporate-cards')).error(new ProgressEvent('error'));
+        const txs = await listPromise;
+        const missing = txs.find(t => !t.receiptMatched)!;
+
+        const matchPromise = firstValueFrom(service.matchReceipt(missing.id, 'FIS-77777'));
+        httpMock.expectOne(r => r.url.includes('/match-receipt') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const matched = await matchPromise;
+        expect(matched?.receiptMatched).toBe(true);
+        expect(matched?.receiptNo).toBe('FIS-77777');
     });
 });
