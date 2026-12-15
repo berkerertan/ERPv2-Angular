@@ -135,8 +135,16 @@
             </button>
         </div>
         <div>
-            <label>CSV banka ekstresi <input #statementInput type="file" accept=".csv,text/csv" [disabled]="importingStatement()" (change)="importStatement(statementInput)"></label>
+            <label>CSV banka ekstresi <input #statementInput type="file" accept=".csv,text/csv" [disabled]="importingStatement()" (change)="previewStatement(statementInput)"></label>
             <p class="text-muted">Başlıklar Tarih;Referans;Tutar;Açıklama olmalı. Tarihi YYYY-AA-GG biçiminde, tutarı virgüllü yazın. Girişler pozitif, çıkışlar negatif olmalı.</p>
+            @if (statementPreview(); as preview) {
+                <p role="status">{{ preview.file.name }} · {{ preview.result.pending }} yeni hareket · {{ preview.result.skipped }} kayıtlı hareket</p>
+                <p>Mevcut bakiye {{ preview.result.currentBalance | currency:selectedBankAccount()!.currency }} · Aktarım sonrası {{ preview.result.projectedBalance | currency:selectedBankAccount()!.currency }}</p>
+                @if (preview.result.pending) {
+                    <button class="btn btn-primary btn-sm" [disabled]="importingStatement()" (click)="importStatement()">Aktarımı onayla</button>
+                }
+                <button class="btn btn-secondary btn-sm" [disabled]="importingStatement()" (click)="statementPreview.set(null)">Kapat</button>
+            }
         </div>
         @if (bankTransactionsLoaded() && selectedBankAccount()?.currency === 'TRY') {
             <div class="text-muted">

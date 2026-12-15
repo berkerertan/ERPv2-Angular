@@ -197,6 +197,14 @@ export class AccountingService {
         );
     }
 
+    previewBankStatement(accountId: string, file: File): Observable<BankStatementPreview> {
+        const data = new FormData();
+        data.append('file', file);
+        return this.http.post<BankStatementPreview>(
+            this.apiUrl + '/bank-accounts/' + accountId + '/statement-import', data, { params: { preview: true } }
+        );
+    }
+
     unmatchBankTransaction(id: string): Observable<void> {
         return this.http.delete<void>(this.apiUrl + '/bank-transactions/' + id + '/match-finance-movement');
     }
@@ -212,4 +220,11 @@ export interface BankMatchCandidate {
     cariName: string;
     movementDateUtc: string;
     referenceNo?: string;
+}
+
+export interface BankStatementPreview {
+    pending: number;
+    skipped: number;
+    currentBalance: number;
+    projectedBalance: number;
 }

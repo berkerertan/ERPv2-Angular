@@ -1,7 +1,7 @@
 import { Component, signal, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AccountingService, BankMatchCandidate } from '../../core/services/accounting.service';
+import { AccountingService, BankMatchCandidate, BankStatementPreview } from '../../core/services/accounting.service';
 import {
     BankAccountDto, UpsertBankAccountRequest,
     CashAccountDto, UpsertCashAccountRequest,
@@ -33,16 +33,36 @@ export class TreasuryComponent implements OnInit {
     bankTransactions = signal<BankTransactionDto[]>([]);
     bankTransactionsLoaded = signal(false);
     importingStatement = signal(false);
+    statementPreview = signal<{ accountId: string; file: File; result: BankStatementPreview } | null>(null);
 
-    importStatement(input: HTMLInputElement): void {
+    previewStatement(input: HTMLInputElement): void {
         const account = this.selectedBankAccount();
         const file = input.files?.[0];
         if (!account || !file || this.importingStatement()) return;
         input.value = '';
+        this.statementPreview.set(null);
         this.importingStatement.set(true);
-        this.accountingService.importBankStatement(account.id, file).subscribe({
+        this.accountingService.previewBankStatement(account.id, file).subscribe({
             next: result => {
                 this.importingStatement.set(false);
+                if (this.selectedBankAccount()?.id === account.id) this.statementPreview.set({ accountId: account.id, file, result });
+            },
+            error: err => {
+                this.importingStatement.set(false);
+                this.toastService.error('Ekstre önizlenemedi', typeof err.error === 'string' ? err.error : 'Dosya biçimini kontrol edin.');
+            }
+        });
+    }
+
+    importStatement(): void {
+        const account = this.selectedBankAccount();
+        const preview = this.statementPreview();
+        if (!account || !preview?.result.pending || account.id !== preview.accountId || this.importingStatement()) return;
+        this.importingStatement.set(true);
+        this.accountingService.importBankStatement(account.id, preview.file).subscribe({
+            next: result => {
+                this.importingStatement.set(false);
+                this.statementPreview.set(null);
                 this.loadBankAccounts();
                 if (this.selectedBankAccount()?.id === account.id) this.selectBankAccount(account);
                 this.toastService.success('Ekstre aktarıldı', `${result.imported} yeni hareket, ${result.skipped} önceden kayıtlı hareket.`);
@@ -254,6 +274,7 @@ export class TreasuryComponent implements OnInit {
     // ── Bank Transactions ─────────────────────────────────────
     selectBankAccount(acc: BankAccountDto): void {
         this.matchingTransaction.set(null);
+        if (this.selectedBankAccount()?.id !== acc.id) this.statementPreview.set(null);
         if (this.selectedBankAccount()?.id !== acc.id) this.onlyUnmatched.set(false);
         this.selectedBankAccount.set(acc);
         this.bankTransactionsLoaded.set(false);
