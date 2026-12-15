@@ -77,7 +77,7 @@ export class HeaderComponent {
                 { icon: 'shopping_cart', label: 'Satış Siparişleri & Teklifler', route: '/sales-orders', color: 'var(--cat-blue)' },
                 { icon: 'assignment_return', label: 'Satın Alma & Teklifler', route: '/purchase-orders', color: 'var(--cat-orange)' },
                 { icon: 'shopping_bag', label: 'Alıcılar & Tedarikçiler', route: '/cari-accounts/buyers', color: 'var(--cat-cyan)' },
-                { icon: 'build_circle', label: 'Servis, İhale & Tedarik (3 Sekme)', route: '/hub/after-sales', color: 'var(--cat-red)' }
+                { icon: 'build_circle', label: 'Servis, Destek & İhale (4 Sekme)', route: '/hub/after-sales', color: 'var(--cat-red)' }
             ]
         },
         {
@@ -100,7 +100,7 @@ export class HeaderComponent {
             label: 'Yönetim',
             prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hub/enterprise', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management', '/automation-rules'],
             items: [
-                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & İK (8 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
+                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & DMS (9 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports', color: 'var(--cat-blue)' },
                 { icon: 'business', label: 'Şirket, Şube & Depolar', route: '/companies', color: 'var(--cat-orange)' },
                 { icon: 'document_scanner', label: 'Evrak Tarayıcı', route: '/document-scanner', color: 'var(--cat-cyan)' },
@@ -138,6 +138,7 @@ export class HeaderComponent {
             { group: 'Finans & Uyum', icon: 'hourglass_bottom', label: 'Alacak Yaşlandırma Radarı', route: '/hub/finance-ops?tab=aging-radar', color: 'var(--cat-red)' },
             { group: 'Kurumsal Yönetim', icon: 'summarize', label: 'Yönetici Haftalık Özet Brifingi', route: '/hub/enterprise?tab=executive-brief', color: 'var(--cat-lime)' },
             { group: 'Kurumsal Yönetim', icon: 'rule', label: 'Onay Akışları & RBAC', route: '/hub/enterprise?tab=approvals', color: 'var(--cat-orange)' },
+            { group: 'Kurumsal Yönetim', icon: 'folder_special', label: 'Dijital Evrak & Belge Kasası (DMS)', route: '/hub/enterprise?tab=document-vault', color: 'var(--cat-purple)' },
             { group: 'Kurumsal Yönetim', icon: 'verified_user', label: 'Veri Yedekleme & KVKK', route: '/hub/enterprise?tab=backup-kvkk', color: 'var(--cat-blue)' },
             { group: 'Kurumsal Yönetim', icon: 'auto_awesome', label: 'Akıllı Otomasyon Kuralları', route: '/hub/enterprise?tab=automation', color: 'var(--cat-cyan)' },
             { group: 'Kurumsal Yönetim', icon: 'badge', label: 'Personel, Avans & Zimmet', route: '/hub/enterprise?tab=hr-assets', color: 'var(--cat-purple)' },
@@ -145,6 +146,7 @@ export class HeaderComponent {
             { group: 'Kurumsal Yönetim', icon: 'domain', label: 'Sabit Kıymet & Amortisman', route: '/hub/enterprise?tab=fixed-assets', color: 'var(--cat-cyan)' },
             { group: 'Kurumsal Yönetim', icon: 'directions_car', label: 'Araç Filosu & Bakım', route: '/hub/enterprise?tab=fleet', color: 'var(--cat-red)' },
             { group: 'Servis & Tedarik', icon: 'build_circle', label: 'Teknik Servis & Garanti', route: '/hub/after-sales?tab=service', color: 'var(--cat-red)' },
+            { group: 'Servis & Tedarik', icon: 'support_agent', label: 'Müşteri Destek, Şikayet & SLA', route: '/hub/after-sales?tab=customer-tickets', color: 'var(--cat-orange)' },
             { group: 'Servis & Tedarik', icon: 'compare_arrows', label: 'Tedarikçi Teklif & İhale Matrisi', route: '/hub/after-sales?tab=rfq-matrix', color: 'var(--cat-blue)' },
             { group: 'Servis & Tedarik', icon: 'workspace_premium', label: 'Tedarikçi Performans Karnesi', route: '/hub/after-sales?tab=scorecard', color: 'var(--cat-green)' }
         ];

@@ -1,16 +1,16 @@
 <div class="page-container">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Satis Siparisleri</h1>
-            <p class="page-subtitle">Satis siparislerini olusturun, onaylayin ve gecmislerini izleyin</p>
+            <h1 class="page-title">Satış Siparişleri</h1>
+            <p class="page-subtitle">Satış siparişlerini oluşturun, onaylayın ve geçmişlerini izleyin</p>
         </div>
-        <button class="btn btn-primary" (click)="openCreateModal()"><span class="material-icons-outlined">add</span> Yeni Siparis</button>
+        <button class="btn btn-primary" (click)="openCreateModal()"><span class="material-icons-outlined">add</span> Yeni Sipariş</button>
     </div>
 
     <div class="stats-row">
         <div class="stat-card">
             <div class="stat-icon" style="background: rgba(var(--primary-rgb), 0.14); color: var(--primary-400);"><span class="material-icons-outlined">receipt_long</span></div>
-            <div class="stat-info"><span class="stat-value">{{ orders().length }}</span><span class="stat-label">Toplam Siparis</span></div>
+            <div class="stat-info"><span class="stat-value">{{ orders().length }}</span><span class="stat-label">Toplam Sipariş</span></div>
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: var(--warning-bg); color: var(--warning);"><span class="material-icons-outlined">pending</span></div>
@@ -18,31 +18,31 @@
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: var(--success-bg); color: var(--success);"><span class="material-icons-outlined">check_circle</span></div>
-            <div class="stat-info"><span class="stat-value">₺{{ orders().filter(o => o.status === 'Approved').reduce((s, o) => s + o.totalAmount, 0).toLocaleString('tr-TR') }}</span><span class="stat-label">Onayli Toplam</span></div>
+            <div class="stat-info"><span class="stat-value">₺{{ orders().filter(o => o.status === 'Approved').reduce((s, o) => s + o.totalAmount, 0).toLocaleString('tr-TR') }}</span><span class="stat-label">Onaylı Toplam</span></div>
         </div>
     </div>
 
     <div class="tabs">
-        <button class="tab" [class.active]="activeTab() === 'all'" (click)="activeTab.set('all')">Tumu</button>
+        <button class="tab" [class.active]="activeTab() === 'all'" (click)="activeTab.set('all')">Tümü</button>
         <button class="tab" [class.active]="activeTab() === 'Draft'" (click)="activeTab.set('Draft')">Taslak</button>
-        <button class="tab" [class.active]="activeTab() === 'Approved'" (click)="activeTab.set('Approved')">Onayli</button>
+        <button class="tab" [class.active]="activeTab() === 'Approved'" (click)="activeTab.set('Approved')">Onaylı</button>
         <button class="tab" [class.active]="activeTab() === 'Cancelled'" (click)="activeTab.set('Cancelled')">Reddedildi</button>
     </div>
 
     <div class="toolbar">
-        <div class="toolbar-search"><span class="material-icons-outlined search-icon">search</span><input type="text" placeholder="Siparis no veya musteri ara..." [(ngModel)]="searchTerm" /></div>
+        <div class="toolbar-search"><span class="material-icons-outlined search-icon">search</span><input type="text" placeholder="Sipariş no veya müşteri ara..." [(ngModel)]="searchTerm" /></div>
     </div>
 
     <div class="table-container">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th class="sortable" [class.sorted]="sortColumn==='orderNumber'" (click)="sort('orderNumber')">Siparis No</th>
-                    <th class="sortable" [class.sorted]="sortColumn==='cariAccountName'" (click)="sort('cariAccountName')">Musteri</th>
+                    <th class="sortable" [class.sorted]="sortColumn==='orderNumber'" (click)="sort('orderNumber')">Sipariş No</th>
+                    <th class="sortable" [class.sorted]="sortColumn==='cariAccountName'" (click)="sort('cariAccountName')">Müşteri</th>
                     <th class="sortable" [class.sorted]="sortColumn==='totalAmount'" (click)="sort('totalAmount')">Tutar</th>
                     <th class="sortable" [class.sorted]="sortColumn==='status'" (click)="sort('status')">Durum</th>
                     <th class="sortable" [class.sorted]="sortColumn==='createdAt'" (click)="sort('createdAt')">Tarih</th>
-                    <th>Islemler</th>
+                    <th>İşlemler</th>
                 </tr>
             </thead>
             <tbody>

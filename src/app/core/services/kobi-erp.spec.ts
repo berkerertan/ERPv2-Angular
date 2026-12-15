@@ -19,6 +19,8 @@ import { LoanLeasingService, calculateAnnuityPayment } from './loan-leasing.serv
 import { ShipmentCargoService } from './shipment-cargo.service';
 import { RfqMatrixService, scoreRfqOffers } from './rfq-matrix.service';
 import { calculateUnitMargin, suggestPriceForTargetMargin } from './margin-pricing.util';
+import { DocumentVaultService, evaluateDocValidity } from './document-vault.service';
+import { CustomerTicketsService } from './customer-tickets.service';
 import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simulator.component';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -410,5 +412,43 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
 
         const breakEvenCheck = calculateUnitMargin({ ...base, salePriceGross: verify.breakEvenSaleGross });
         expect(Math.abs(breakEvenCheck.netProfit)).toBeLessThan(0.5);
+    });
+
+    it('DocumentVaultService evaluates expiry statuses and renews documents by 1 year', async () => {
+        const ref = new Date(2026, 11, 15);
+        expect(evaluateDocValidity('2026-12-10', ref).status).toBe('Expired');
+        expect(evaluateDocValidity('2026-12-30', ref).status).toBe('ExpiringSoon');
+        expect(evaluateDocValidity('2027-06-01', ref).status).toBe('Valid');
+
+        const service = TestBed.inject(DocumentVaultService);
+        const listPromise = firstValueFrom(service.getAll());
+        httpMock.expectOne(r => r.url.endsWith('/document-vault')).error(new ProgressEvent('error'));
+        const docs = await listPromise;
+
+        const renewPromise = firstValueFrom(service.renewOneYear(docs[0].id));
+        httpMock.expectOne(r => r.url.includes('/renew') && r.method === 'POST').error(new ProgressEvent('error'));
+        const renewed = await renewPromise;
+        expect(new Date(renewed!.expiryDate).getFullYear()).toBeGreaterThanOrEqual(new Date().getFullYear() + 1);
+    });
+
+    it('CustomerTicketsService opens SLA ticket and resolves status cleanly', async () => {
+        const service = TestBed.inject(CustomerTicketsService);
+        const createPromise = firstValueFrom(service.create({
+            customerName: 'Test Bayi A.Ş.',
+            category: 'Kargo Hasarı',
+            subject: 'Koli köşesi hasarlı',
+            priority: 'Urgent',
+            slaHours: 4,
+            assignedTo: 'Seda Arslan'
+        }));
+        httpMock.expectOne(r => r.url.endsWith('/customer-tickets') && r.method === 'POST').error(new ProgressEvent('error'));
+        const created = await createPromise;
+        expect(created.status).toBe('Open');
+        expect(created.ticketNo).toMatch(/^DST-\d{4}-/);
+
+        const updPromise = firstValueFrom(service.updateStatus(created.id, 'Resolved'));
+        httpMock.expectOne(r => r.url.includes('/customer-tickets/') && r.method === 'PATCH').error(new ProgressEvent('error'));
+        const resolved = await updPromise;
+        expect(resolved?.status).toBe('Resolved');
     });
 });

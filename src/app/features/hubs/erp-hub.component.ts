@@ -1,46 +1,12 @@
 import { Component, Type, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { WaybillsComponent } from '../waybills/waybills.component';
-import { WarehouseMapComponent } from '../warehouse-map/warehouse-map.component';
-import { LotTrackingComponent } from '../lot-tracking/lot-tracking.component';
-import { ProductionComponent } from '../production/production.component';
-import { CrmPipelineComponent } from '../crm-pipeline/crm-pipeline.component';
-import { EcommerceReturnsComponent } from '../ecommerce-returns/ecommerce-returns.component';
-import { B2bPortalComponent } from '../b2b-portal/b2b-portal.component';
-import { PriceListsComponent } from '../price-lists/price-lists.component';
-import { ContractsComponent } from '../contracts/contracts.component';
-import { ExpensesComponent } from '../expenses/expenses.component';
-import { ReconciliationsComponent } from '../reconciliations/reconciliations.component';
-import { FxAdvisorComponent } from '../fx-advisor/fx-advisor.component';
-import { BudgetTargetComponent } from '../budget-targets/budget-targets.component';
-import { ApprovalsRbacComponent } from '../approvals-rbac/approvals-rbac.component';
-import { AutomationRulesComponent } from '../automation-rules/automation-rules.component';
-import { HrAssetsComponent } from '../hr-assets/hr-assets.component';
-import { ProjectsCostingComponent } from '../projects-costing/projects-costing.component';
-import { FixedAssetsComponent } from '../fixed-assets/fixed-assets.component';
-import { FleetManagementComponent } from '../fleet-management/fleet-management.component';
-import { ServiceWarrantyComponent } from '../service-warranty/service-warranty.component';
-import { SupplierScorecardComponent } from '../supplier-scorecard/supplier-scorecard.component';
-import { CashSimulatorComponent } from '../cash-simulator/cash-simulator.component';
-import { BackupKvkkComponent } from '../backup-kvkk/backup-kvkk.component';
-import { PrintCenterComponent } from '../print-center/print-center.component';
-import { AgingRadarComponent } from '../aging-radar/aging-radar.component';
-import { PosSettlementComponent } from '../pos-settlement/pos-settlement.component';
-import { ExecutiveBriefComponent } from '../executive-brief/executive-brief.component';
-import { ReorderMrpComponent } from '../reorder-mrp/reorder-mrp.component';
-import { SalesCommissionComponent } from '../sales-commission/sales-commission.component';
-import { TaxCalendarComponent } from '../tax-calendar/tax-calendar.component';
-import { LoanLeasingComponent } from '../loan-leasing/loan-leasing.component';
-import { ShipmentCargoComponent } from '../shipment-cargo/shipment-cargo.component';
-import { RfqMatrixComponent } from '../rfq-matrix/rfq-matrix.component';
-import { MarginPricingComponent } from '../margin-pricing/margin-pricing.component';
 
-interface HubTab {
+export interface HubTab {
     id: string;
     label: string;
     icon: string;
-    component: Type<unknown>;
+    loadComponent: () => Promise<Type<unknown>>;
 }
 
 interface HubConfig {
@@ -54,64 +20,66 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         title: 'Depo, Lojistik & Üretim Merkezi',
         subtitle: 'İrsaliye, kargo takibi, 2D raf haritası, seri/lot/SKT, kritik stok MRP ve KOBİ üretim reçeteleri',
         tabs: [
-            { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', component: WaybillsComponent },
-            { id: 'shipment-cargo', label: 'Kargo & Takip', icon: 'package_2', component: ShipmentCargoComponent },
-            { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', component: ReorderMrpComponent },
-            { id: 'warehouse-map', label: '2D Raf Haritası', icon: 'grid_on', component: WarehouseMapComponent },
-            { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', component: LotTrackingComponent },
-            { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', component: ProductionComponent },
-            { id: 'print-center', label: 'Belge Yazdırma (A4)', icon: 'print', component: PrintCenterComponent }
+            { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', loadComponent: () => import('../waybills/waybills.component').then(m => m.WaybillsComponent) },
+            { id: 'shipment-cargo', label: 'Kargo & Takip', icon: 'package_2', loadComponent: () => import('../shipment-cargo/shipment-cargo.component').then(m => m.ShipmentCargoComponent) },
+            { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', loadComponent: () => import('../reorder-mrp/reorder-mrp.component').then(m => m.ReorderMrpComponent) },
+            { id: 'warehouse-map', label: '2D Raf Haritası', icon: 'grid_on', loadComponent: () => import('../warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent) },
+            { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', loadComponent: () => import('../lot-tracking/lot-tracking.component').then(m => m.LotTrackingComponent) },
+            { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', loadComponent: () => import('../production/production.component').then(m => m.ProductionComponent) },
+            { id: 'print-center', label: 'Belge Yazdırma (A4)', icon: 'print', loadComponent: () => import('../print-center/print-center.component').then(m => m.PrintCenterComponent) }
         ]
     },
     commerce: {
         title: 'Satış, B2B & Büyüme Merkezi',
         subtitle: 'CRM hunisi, plasiyer primleri, kârlılık simülatörü, e-ticaret iadeleri, B2B bayi portalı ve sözleşmeler',
         tabs: [
-            { id: 'crm', label: 'CRM & Satış Hunisi', icon: 'view_kanban', component: CrmPipelineComponent },
-            { id: 'sales-commission', label: 'Plasiyer & Prim', icon: 'military_tech', component: SalesCommissionComponent },
-            { id: 'margin-pricing', label: 'Kârlılık Simülatörü', icon: 'calculate', component: MarginPricingComponent },
-            { id: 'ecommerce', label: 'E-Ticaret & İade', icon: 'storefront', component: EcommerceReturnsComponent },
-            { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', component: B2bPortalComponent },
-            { id: 'price-lists', label: 'Fiyat & Kampanya', icon: 'sell', component: PriceListsComponent },
-            { id: 'contracts', label: 'Sözleşme & Abonelik', icon: 'description', component: ContractsComponent }
+            { id: 'crm', label: 'CRM & Satış Hunisi', icon: 'view_kanban', loadComponent: () => import('../crm-pipeline/crm-pipeline.component').then(m => m.CrmPipelineComponent) },
+            { id: 'sales-commission', label: 'Plasiyer & Prim', icon: 'military_tech', loadComponent: () => import('../sales-commission/sales-commission.component').then(m => m.SalesCommissionComponent) },
+            { id: 'margin-pricing', label: 'Kârlılık Simülatörü', icon: 'calculate', loadComponent: () => import('../margin-pricing/margin-pricing.component').then(m => m.MarginPricingComponent) },
+            { id: 'ecommerce', label: 'E-Ticaret & İade', icon: 'storefront', loadComponent: () => import('../ecommerce-returns/ecommerce-returns.component').then(m => m.EcommerceReturnsComponent) },
+            { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', loadComponent: () => import('../b2b-portal/b2b-portal.component').then(m => m.B2bPortalComponent) },
+            { id: 'price-lists', label: 'Fiyat & Kampanya', icon: 'sell', loadComponent: () => import('../price-lists/price-lists.component').then(m => m.PriceListsComponent) },
+            { id: 'contracts', label: 'Sözleşme & Abonelik', icon: 'description', loadComponent: () => import('../contracts/contracts.component').then(m => m.ContractsComponent) }
         ]
     },
     'finance-ops': {
         title: 'Finans, Gider & Uyum Merkezi',
         subtitle: 'Masraf, e-Mutabakat, vergi/SGK takvimi, kredi/leasing, döviz, bütçe, POS valör ve nakit simülatörü',
         tabs: [
-            { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', component: ExpensesComponent },
-            { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', component: ReconciliationsComponent },
-            { id: 'tax-calendar', label: 'Vergi & SGK Takvimi', icon: 'event_available', component: TaxCalendarComponent },
-            { id: 'loan-leasing', label: 'Kredi & Leasing', icon: 'account_balance', component: LoanLeasingComponent },
-            { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', component: FxAdvisorComponent },
-            { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', component: BudgetTargetComponent },
-            { id: 'pos-settlement', label: 'POS Valör & Komisyon', icon: 'credit_score', component: PosSettlementComponent },
-            { id: 'cash-simulator', label: '90 Gün Nakit Simülatörü', icon: 'trending_up', component: CashSimulatorComponent },
-            { id: 'aging-radar', label: 'Alacak Yaşlandırma', icon: 'hourglass_bottom', component: AgingRadarComponent }
+            { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', loadComponent: () => import('../expenses/expenses.component').then(m => m.ExpensesComponent) },
+            { id: 'reconciliations', label: 'e-Mutabakat & BA/BS', icon: 'handshake', loadComponent: () => import('../reconciliations/reconciliations.component').then(m => m.ReconciliationsComponent) },
+            { id: 'tax-calendar', label: 'Vergi & SGK Takvimi', icon: 'event_available', loadComponent: () => import('../tax-calendar/tax-calendar.component').then(m => m.TaxCalendarComponent) },
+            { id: 'loan-leasing', label: 'Kredi & Leasing', icon: 'account_balance', loadComponent: () => import('../loan-leasing/loan-leasing.component').then(m => m.LoanLeasingComponent) },
+            { id: 'fx-advisor', label: 'Döviz & Mali Müşavir', icon: 'currency_exchange', loadComponent: () => import('../fx-advisor/fx-advisor.component').then(m => m.FxAdvisorComponent) },
+            { id: 'budget', label: 'Bütçe & Hedefler', icon: 'track_changes', loadComponent: () => import('../budget-targets/budget-targets.component').then(m => m.BudgetTargetComponent) },
+            { id: 'pos-settlement', label: 'POS Valör & Komisyon', icon: 'credit_score', loadComponent: () => import('../pos-settlement/pos-settlement.component').then(m => m.PosSettlementComponent) },
+            { id: 'cash-simulator', label: '90 Gün Nakit Simülatörü', icon: 'trending_up', loadComponent: () => import('../cash-simulator/cash-simulator.component').then(m => m.CashSimulatorComponent) },
+            { id: 'aging-radar', label: 'Alacak Yaşlandırma', icon: 'hourglass_bottom', loadComponent: () => import('../aging-radar/aging-radar.component').then(m => m.AgingRadarComponent) }
         ]
     },
     enterprise: {
         title: 'Kurumsal Yönetim & Kaynaklar',
-        subtitle: 'Yönetici brifingi, onay/RBAC, otomasyon, personel/bordro/zimmet, proje maliyeti, sabit kıymet, filo ve KVKK',
+        subtitle: 'Yönetici brifingi, onay/RBAC, evrak kasası, otomasyon, personel/bordro/zimmet, proje maliyeti, sabit kıymet, filo ve KVKK',
         tabs: [
-            { id: 'executive-brief', label: 'Yönetici Brifingi', icon: 'summarize', component: ExecutiveBriefComponent },
-            { id: 'approvals', label: 'Onay & Yetki (RBAC)', icon: 'rule', component: ApprovalsRbacComponent },
-            { id: 'automation', label: 'Otomasyon Kuralları', icon: 'auto_awesome', component: AutomationRulesComponent },
-            { id: 'hr-assets', label: 'Personel & Zimmet', icon: 'badge', component: HrAssetsComponent },
-            { id: 'projects', label: 'Proje & İş Maliyeti', icon: 'assignment', component: ProjectsCostingComponent },
-            { id: 'fixed-assets', label: 'Sabit Kıymetler', icon: 'domain', component: FixedAssetsComponent },
-            { id: 'fleet', label: 'Araç Filosu', icon: 'directions_car', component: FleetManagementComponent },
-            { id: 'backup-kvkk', label: 'Yedekleme & KVKK', icon: 'verified_user', component: BackupKvkkComponent }
+            { id: 'executive-brief', label: 'Yönetici Brifingi', icon: 'summarize', loadComponent: () => import('../executive-brief/executive-brief.component').then(m => m.ExecutiveBriefComponent) },
+            { id: 'approvals', label: 'Onay & Yetki (RBAC)', icon: 'rule', loadComponent: () => import('../approvals-rbac/approvals-rbac.component').then(m => m.ApprovalsRbacComponent) },
+            { id: 'document-vault', label: 'Evrak Kasası (DMS)', icon: 'folder_special', loadComponent: () => import('../document-vault/document-vault.component').then(m => m.DocumentVaultComponent) },
+            { id: 'automation', label: 'Otomasyon Kuralları', icon: 'auto_awesome', loadComponent: () => import('../automation-rules/automation-rules.component').then(m => m.AutomationRulesComponent) },
+            { id: 'hr-assets', label: 'Personel & Zimmet', icon: 'badge', loadComponent: () => import('../hr-assets/hr-assets.component').then(m => m.HrAssetsComponent) },
+            { id: 'projects', label: 'Proje & İş Maliyeti', icon: 'assignment', loadComponent: () => import('../projects-costing/projects-costing.component').then(m => m.ProjectsCostingComponent) },
+            { id: 'fixed-assets', label: 'Sabit Kıymetler', icon: 'domain', loadComponent: () => import('../fixed-assets/fixed-assets.component').then(m => m.FixedAssetsComponent) },
+            { id: 'fleet', label: 'Araç Filosu', icon: 'directions_car', loadComponent: () => import('../fleet-management/fleet-management.component').then(m => m.FleetManagementComponent) },
+            { id: 'backup-kvkk', label: 'Yedekleme & KVKK', icon: 'verified_user', loadComponent: () => import('../backup-kvkk/backup-kvkk.component').then(m => m.BackupKvkkComponent) }
         ]
     },
     'after-sales': {
-        title: 'Servis, Garanti & Tedarik Kalitesi',
-        subtitle: 'Teknik servis/garanti kayıtları, tedarikçi ihale teklif matrisi ve performans karnesi',
+        title: 'Servis, Destek & Tedarik Kalitesi',
+        subtitle: 'Teknik servis/garanti, müşteri destek SLA masası, tedarikçi ihale matrisi ve performans karnesi',
         tabs: [
-            { id: 'service', label: 'Teknik Servis & Garanti', icon: 'build_circle', component: ServiceWarrantyComponent },
-            { id: 'rfq-matrix', label: 'İhale & Teklif Matrisi', icon: 'compare_arrows', component: RfqMatrixComponent },
-            { id: 'scorecard', label: 'Tedarikçi Karnesi', icon: 'workspace_premium', component: SupplierScorecardComponent }
+            { id: 'service', label: 'Teknik Servis & Garanti', icon: 'build_circle', loadComponent: () => import('../service-warranty/service-warranty.component').then(m => m.ServiceWarrantyComponent) },
+            { id: 'customer-tickets', label: 'Müşteri Destek & SLA', icon: 'support_agent', loadComponent: () => import('../customer-tickets/customer-tickets.component').then(m => m.CustomerTicketsComponent) },
+            { id: 'rfq-matrix', label: 'İhale & Teklif Matrisi', icon: 'compare_arrows', loadComponent: () => import('../rfq-matrix/rfq-matrix.component').then(m => m.RfqMatrixComponent) },
+            { id: 'scorecard', label: 'Tedarikçi Karnesi', icon: 'workspace_premium', loadComponent: () => import('../supplier-scorecard/supplier-scorecard.component').then(m => m.SupplierScorecardComponent) }
         ]
     }
 };
@@ -145,7 +113,14 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
       </div>
 
       <div class="hub-body">
-        <ng-container *ngComponentOutlet="activeTab().component"></ng-container>
+        @if (activeComponent(); as cmp) {
+          <ng-container *ngComponentOutlet="cmp"></ng-container>
+        } @else {
+          <div class="hub-loading" role="status">
+            <span class="material-icons-outlined hub-spin">sync</span>
+            <span>Modül yükleniyor…</span>
+          </div>
+        }
       </div>
     </div>
     `,
@@ -229,14 +204,40 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
       .hub-body {
         animation: fadeIn 180ms ease forwards;
       }
+
+      .hub-loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 48px 24px;
+        border-radius: 24px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        font-size: 0.86rem;
+      }
+
+      .hub-spin {
+        animation: spin 1s linear infinite;
+        color: var(--primary-400);
+      }
+
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
     `]
 })
 export class ErpHubComponent implements OnInit {
     private route = inject(ActivatedRoute);
     private router = inject(Router);
+    private componentCache = new Map<string, Type<unknown>>();
+    private loadToken = 0;
 
     hubKey = signal('operations');
     activeTabId = signal('');
+    activeComponent = signal<Type<unknown> | null>(null);
 
     readonly config = computed(() => HUB_CONFIGS[this.hubKey()] ?? HUB_CONFIGS['operations']);
     readonly activeTab = computed(() => {
@@ -250,24 +251,43 @@ export class ErpHubComponent implements OnInit {
             this.hubKey.set(HUB_CONFIGS[key] ? key : 'operations');
             const qp = this.route.snapshot.queryParamMap.get('tab');
             const validTab = this.config().tabs.find(t => t.id === qp);
-            this.activeTabId.set(validTab ? validTab.id : this.config().tabs[0].id);
+            this.activateTab(validTab ? validTab.id : this.config().tabs[0].id);
         });
 
         this.route.queryParamMap.subscribe(qp => {
             const tab = qp.get('tab');
-            if (tab && this.config().tabs.some(t => t.id === tab)) {
-                this.activeTabId.set(tab);
+            if (tab && tab !== this.activeTabId() && this.config().tabs.some(t => t.id === tab)) {
+                this.activateTab(tab);
             }
         });
     }
 
     selectTab(tabId: string): void {
-        this.activeTabId.set(tabId);
+        this.activateTab(tabId);
         this.router.navigate([], {
             relativeTo: this.route,
             queryParams: { tab: tabId },
             queryParamsHandling: 'merge',
             replaceUrl: true
+        });
+    }
+
+    private activateTab(tabId: string): void {
+        this.activeTabId.set(tabId);
+        const tab = this.config().tabs.find(t => t.id === tabId) ?? this.config().tabs[0];
+        const cacheKey = `${this.hubKey()}:${tab.id}`;
+        const cached = this.componentCache.get(cacheKey);
+        if (cached) {
+            this.activeComponent.set(cached);
+            return;
+        }
+        const token = ++this.loadToken;
+        this.activeComponent.set(null);
+        tab.loadComponent().then(cmp => {
+            this.componentCache.set(cacheKey, cmp);
+            if (this.loadToken === token) {
+                this.activeComponent.set(cmp);
+            }
         });
     }
 }
