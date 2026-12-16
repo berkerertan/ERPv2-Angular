@@ -49,6 +49,8 @@ import { ProductsComponent } from '../../features/products/products.component';
 import { StockMovementsComponent } from '../../features/stock-movements/stock-movements.component';
 import { PurchaseOrdersComponent } from '../../features/purchase-orders/purchase-orders.component';
 import { TreasuryComponent } from '../../features/treasury/treasury.component';
+import { PosComponent, computeQuickCashOptions } from '../../features/pos/pos.component';
+import { ActivatedRoute } from '@angular/router';
 import { BankTransactionType } from '../models/accounting.model';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
@@ -60,7 +62,8 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
             providers: [
                 provideHttpClient(),
                 provideHttpClientTesting(),
-                { provide: AuthService, useValue: { currentUser: () => ({ userName: 'demo' }) } }
+                { provide: AuthService, useValue: { currentUser: () => ({ userName: 'demo' }) } },
+                { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } }
             ]
         });
         httpMock = TestBed.inject(HttpTestingController);
@@ -1001,5 +1004,64 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         expect(radar.fxAccounts).toBe(1);
         expect(radar.unmatchedCount).toBe(1);
         expect(radar.unmatchedVolume).toBe(12000);
+    });
+
+    it('PosComponent touchscreen cash register mode supports quick multiplier, parking, numpad, quick cash, and split payments', () => {
+        const bills = computeQuickCashOptions(342.5);
+        expect(bills[0]).toBe(342.5);
+        expect(bills).toContain(350);
+        expect(bills).toContain(500);
+
+        const pos = TestBed.runInInjectionContext(() => new PosComponent());
+        pos.soundEnabled.set(false);
+        pos.enterTouchMode();
+        expect(pos.touchMode()).toBe(true);
+
+        const prod = {
+            id: 'p-touch-1', name: 'Kahve Makinesi', barcode: '8690001234567',
+            unitPrice: 200, purchaseCost: 130, category: 'Küçük Ev', unit: 'Adet'
+        };
+        pos.productCatalog = [prod];
+
+        // Hızlı çarpan (x5) tek dokunuşta 5 adet ekler ve x1'e sıfırlar
+        pos.quickMultiplier.set(5);
+        pos.addToCartFromGrid(prod);
+        expect(pos.getCartQty('p-touch-1')).toBe(5);
+        expect(pos.quickMultiplier()).toBe(1);
+
+        // Son ürünü geri alma (5 -> 4)
+        pos.undoLastAdd();
+        expect(pos.getCartQty('p-touch-1')).toBe(4);
+
+        // Numpad ile %10 iskonto ve serbest kalem ekleme
+        pos.setNumpadMode('discount');
+        pos.pressNumpad('1');
+        pos.pressNumpad('0');
+        pos.applyNumpad();
+        expect(pos.cartDiscountPct()).toBe(10);
+
+        pos.openFreeItemPad();
+        pos.pressNumpad('1');
+        pos.pressNumpad('5');
+        pos.pressNumpad('0');
+        pos.applyNumpad();
+        expect(pos.cart().length).toBe(2);
+
+        // Hızlı nakit para üstü ve parçalı ödeme hesaplaması
+        const grand = pos.cartGrandTotal;
+        pos.selectQuickCash(grand + 75);
+        expect(pos.cashChangeDue).toBe(75);
+
+        pos.selectPayment('split');
+        pos.setSplitPreset('half');
+        expect(Math.abs(pos.splitCashAmount() + pos.splitCardRemaining - grand)).toBeLessThan(0.02);
+
+        // Müşteriyi askıya al & geri çağır
+        pos.parkCurrentCart();
+        expect(pos.cart().length).toBe(0);
+        expect(pos.parkedCarts().length).toBe(1);
+        pos.resumeParkedCart(pos.parkedCarts()[0].id);
+        expect(pos.cart().length).toBe(2);
+        expect(pos.parkedCarts().length).toBe(0);
     });
 });

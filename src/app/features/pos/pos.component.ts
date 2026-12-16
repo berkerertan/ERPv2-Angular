@@ -22,6 +22,36 @@ interface CartItem {
     total: number;
 }
 
+export interface ParkedCart {
+    id: string;
+    label: string;
+    items: CartItem[];
+    discountPct: number;
+    createdAt: string;
+}
+
+/** Toplam tutara göre Türk Lirası banknotlarına uygun hızlı nakit ödeme seçenekleri üretir */
+export function computeQuickCashOptions(grandTotal: number): number[] {
+    if (!Number.isFinite(grandTotal) || grandTotal <= 0) return [];
+    const exact = Math.round(grandTotal * 100) / 100;
+    const candidates = new Set<number>([exact]);
+    const steps = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+    for (const step of steps) {
+        if (step > exact) {
+            candidates.add(step);
+        } else {
+            const nextMultiple = Math.ceil(exact / step) * step;
+            if (nextMultiple > exact && nextMultiple - exact <= step) {
+                candidates.add(nextMultiple);
+            }
+        }
+    }
+    const sorted = Array.from(candidates)
+        .filter(v => v >= exact)
+        .sort((a, b) => a - b);
+    return sorted.slice(0, 5);
+}
+
 interface QuickProduct {
     id: string;
     name: string;
@@ -102,6 +132,8 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         this.loadBuyers();
         this.loadProducts();
         this.loadSavedCarts();
+        this.loadFavorites();
+        this.startLiveClock();
 
         // Auto-load cart from share link: /pos?cart=TOKEN
         const token = this.route.snapshot.queryParamMap.get('cart');
@@ -159,16 +191,25 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         ).slice(0, 8);
     }
 
-    get cartTotal(): number {
+    get cartSubTotal(): number {
         return this.cart().reduce((sum, item) => sum + item.total, 0);
     }
 
+    get cartDiscountAmount(): number {
+        const pct = Math.max(0, Math.min(50, this.cartDiscountPct()));
+        return Math.round(this.cartSubTotal * (pct / 100) * 100) / 100;
+    }
+
+    get cartTotal(): number {
+        return Math.max(0, Math.round((this.cartSubTotal - this.cartDiscountAmount) * 100) / 100);
+    }
+
     get cartTax(): number {
-        return this.cartTotal * 0.18;
+        return Math.round(this.cartTotal * 0.18 * 100) / 100;
     }
 
     get cartGrandTotal(): number {
-        return this.cartTotal + this.cartTax;
+        return Math.round((this.cartTotal + this.cartTax) * 100) / 100;
     }
 
     get cartItemCount(): number {
@@ -348,12 +389,13 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     // ─── Cart Operations ───────────────────────────────
-    addToCart(productId: string, name: string, barcode: string, unitPrice: number): void {
-        const existing = this.cart().find(i => i.barcode === barcode);
+    addToCart(productId: string, name: string, barcode: string, unitPrice: number, qty = 1): void {
+        const addQty = Math.max(1, Math.round(qty));
+        const existing = this.cart().find(i => i.productId === productId);
         if (existing) {
             this.cart.update(items =>
-                items.map(i => i.barcode === barcode
-                    ? { ...i, quantity: i.quantity + 1, total: (i.quantity + 1) * i.unitPrice }
+                items.map(i => i.productId === productId
+                    ? { ...i, quantity: i.quantity + addQty, total: Math.round((i.quantity + addQty) * i.unitPrice * 100) / 100 }
                     : i
                 )
             );
@@ -362,11 +404,14 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
                 productId,
                 name,
                 barcode,
-                quantity: 1,
+                quantity: addQty,
                 unitPrice,
-                total: unitPrice
+                total: Math.round(addQty * unitPrice * 100) / 100
             }]);
         }
+        this.selectedCartProductId.set(productId);
+        this.lastAddedProductId.set(productId);
+        if (this.touchMode()) this.playBeep('tap');
     }
 
     onSearchKeydown(e: KeyboardEvent): void {
@@ -391,31 +436,43 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
             return;
         }
         this.cart.update(items =>
-            items.map(i => i.barcode === item.barcode
-                ? { ...i, quantity: newQty, total: newQty * i.unitPrice }
+            items.map(i => i.productId === item.productId
+                ? { ...i, quantity: newQty, total: Math.round(newQty * i.unitPrice * 100) / 100 }
                 : i
             )
         );
+        if (this.touchMode()) this.playBeep('tap');
     }
 
     setQuantity(item: CartItem, event: Event): void {
         const val = parseInt((event.target as HTMLInputElement).value, 10);
         if (!val || val < 1) return;
         this.cart.update(items =>
-            items.map(i => i.barcode === item.barcode
-                ? { ...i, quantity: val, total: val * i.unitPrice }
+            items.map(i => i.productId === item.productId
+                ? { ...i, quantity: val, total: Math.round(val * i.unitPrice * 100) / 100 }
                 : i
             )
         );
     }
 
     removeItem(item: CartItem): void {
-        this.cart.update(items => items.filter(i => i.barcode !== item.barcode));
+        this.cart.update(items => items.filter(i => i.productId !== item.productId));
+        if (this.selectedCartProductId() === item.productId) {
+            const next = this.cart()[this.cart().length - 1];
+            this.selectedCartProductId.set(next ? next.productId : null);
+        }
         this.showNotification(`${item.name} sepetten kaldırıldı`, 'info');
+        if (this.touchMode()) this.playBeep('undo');
     }
 
     clearCart(): void {
         this.cart.set([]);
+        this.selectedCartProductId.set(null);
+        this.lastAddedProductId.set(null);
+        this.cartDiscountPct.set(0);
+        this.cashTendered.set(null);
+        this.splitCashAmount.set(0);
+        this.numpadBuffer.set('');
     }
 
     // ─── Sale & Receipt ────────────────────────────────
@@ -458,11 +515,20 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
             String(now.getMinutes()).padStart(2, '0') +
             String(now.getSeconds()).padStart(2, '0');
 
+        const splitCard = this.splitCardRemaining;
         const paymentLabels: Record<string, string> = {
             cash: 'Nakit',
             card: 'Kredi Kartı',
-            credit: 'Veresiye'
+            credit: 'Veresiye',
+            split: `Parçalı (₺${this.splitCashAmount().toFixed(2)} Nakit + ₺${splitCard.toFixed(2)} Kart)`
         };
+
+        const saleGrand = this.cartGrandTotal;
+        const saleTotal = this.cartTotal;
+        const saleTax = this.cartTax;
+        const changeDue = this.paymentMethod() === 'cash' ? this.cashChangeDue : 0;
+        const payLabel = paymentLabels[this.paymentMethod()] || 'Nakit';
+        const discountFactor = 1 - Math.max(0, Math.min(50, this.cartDiscountPct())) / 100;
 
         this.salesOrderService.create({
             orderNo: receiptNo,
@@ -471,22 +537,38 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
             items: this.cart().map(item => ({
                 productId: item.productId,
                 quantity: item.quantity,
-                unitPrice: item.unitPrice
+                unitPrice: Math.round(item.unitPrice * discountFactor * 100) / 100
             }))
         }).subscribe({
             next: () => {
                 this.lastSaleData.set({
                     items: [...this.cart()],
-                    total: this.cartTotal,
-                    tax: this.cartTax,
-                    grandTotal: this.cartGrandTotal,
+                    total: saleTotal,
+                    tax: saleTax,
+                    grandTotal: saleGrand,
                     date: now.toLocaleString('tr-TR'),
                     receiptNo,
-                    paymentMethod: paymentLabels[this.paymentMethod()] || 'Nakit',
+                    paymentMethod: payLabel,
                     customer: this.selectedCustomerName
                 });
 
-                this.showReceipt.set(true);
+                this.sessionSalesCount.update(c => c + 1);
+                this.sessionRevenue.update(r => Math.round((r + saleGrand) * 100) / 100);
+
+                if (this.touchMode()) {
+                    this.playBeep('cash');
+                    this.lastTouchBanner.set({
+                        receiptNo,
+                        grandTotal: saleGrand,
+                        changeDue,
+                        paymentMethod: payLabel
+                    });
+                    if (this._bannerTimer) clearTimeout(this._bannerTimer);
+                    this._bannerTimer = setTimeout(() => this.lastTouchBanner.set(null), 9000);
+                } else {
+                    this.showReceipt.set(true);
+                }
+
                 this.clearCart();
                 this.isSaving.set(false);
                 this.showNotification('Satış başarıyla tamamlandı!', 'success');
@@ -614,23 +696,165 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         this.printReceipt();
     }
 
-    // ─── Touch Mode ────────────────────────────────────
+    // ─── Dokunmatik Kasa Modu (Touchscreen Cash Register) ─────
     touchMode = signal(false);
     activeCategory = signal<string>('');
+    isFullscreen = signal(false);
+    leftHanded = signal(false);
+    soundEnabled = signal(true);
+    quickMultiplier = signal(1);
+    cartDiscountPct = signal(0);
+    selectedCartProductId = signal<string | null>(null);
+    lastAddedProductId = signal<string | null>(null);
+    touchPadView = signal<'pay' | 'numpad'>('pay');
+    numpadMode = signal<'qty' | 'price' | 'cash' | 'free' | 'discount'>('qty');
+    numpadBuffer = signal('');
+    cashTendered = signal<number | null>(null);
+    splitCashAmount = signal(0);
+    parkedCarts = signal<ParkedCart[]>([]);
+    favoriteProductIds = signal<string[]>([]);
+    sessionSalesCount = signal(0);
+    sessionRevenue = signal(0);
+    liveClock = signal('');
+    lastTouchBanner = signal<{ receiptNo: string; grandTotal: number; changeDue: number; paymentMethod: string } | null>(null);
+
+    readonly multiplierOptions = [1, 2, 3, 5, 10];
+    readonly discountPresets = [0, 5, 10, 15];
+    private readonly FAV_STORAGE_KEY = 'stoknet_pos_favorites_v1';
+    private _clockTimer: any = null;
+    private _bannerTimer: any = null;
+    private _audioCtx: AudioContext | null = null;
 
     private readonly CAT_COLORS = [
-        '#f97316', '#e11d48', '#16a34a', '#0891b2',
-        '#7c3aed', '#d97706', '#059669', '#dc2626',
-        '#c2410c', '#0284c7'
+        '#3D55B6', '#DC6F31', '#BC5FCF', '#4E956A',
+        '#C55050', '#459BBE', '#d97706', '#059669'
     ];
+
+    private startLiveClock(): void {
+        const update = () => {
+            this.liveClock.set(new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        };
+        update();
+        this._clockTimer = setInterval(update, 1000);
+    }
+
+    private loadFavorites(): void {
+        try {
+            const raw = localStorage.getItem(this.FAV_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) this.favoriteProductIds.set(parsed.filter(v => typeof v === 'string'));
+            }
+        } catch { /* ignore */ }
+    }
+
+    private saveFavorites(ids: string[]): void {
+        try {
+            localStorage.setItem(this.FAV_STORAGE_KEY, JSON.stringify(ids));
+        } catch { /* ignore */ }
+    }
+
+    enterTouchMode(): void {
+        this.touchMode.set(true);
+        this.playBeep('tap');
+    }
+
+    exitTouchMode(): void {
+        if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch(() => { /* ignore */ });
+            this.isFullscreen.set(false);
+        }
+        this.touchMode.set(false);
+    }
+
+    toggleFullscreen(): void {
+        try {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().then(() => this.isFullscreen.set(true)).catch(() => { /* ignore */ });
+            } else {
+                document.exitFullscreen?.().then(() => this.isFullscreen.set(false)).catch(() => { /* ignore */ });
+            }
+        } catch { /* ignore */ }
+    }
+
+    playBeep(kind: 'tap' | 'cash' | 'undo' | 'error'): void {
+        if (!this.soundEnabled()) return;
+        try {
+            const Ctx = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
+                || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+            if (!Ctx) return;
+            if (!this._audioCtx) this._audioCtx = new Ctx();
+            const ctx = this._audioCtx;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            const now = ctx.currentTime;
+            if (kind === 'tap') {
+                osc.frequency.setValueAtTime(880, now);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            } else if (kind === 'cash') {
+                osc.frequency.setValueAtTime(1046, now);
+                osc.frequency.setValueAtTime(1318, now + 0.07);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (kind === 'undo') {
+                osc.frequency.setValueAtTime(420, now);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.085);
+            } else {
+                osc.frequency.setValueAtTime(220, now);
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+        } catch { /* ignore in headless/test */ }
+    }
 
     get categories(): string[] {
         return [...new Set(this.productCatalog.map(p => p.category).filter(Boolean))];
     }
 
+    isFavorite(productId: string): boolean {
+        return this.favoriteProductIds().includes(productId);
+    }
+
+    toggleFavorite(productId: string, event: Event): void {
+        event.stopPropagation();
+        const current = this.favoriteProductIds();
+        const next = current.includes(productId)
+            ? current.filter(id => id !== productId)
+            : [...current, productId];
+        this.favoriteProductIds.set(next);
+        this.saveFavorites(next);
+        this.playBeep('tap');
+    }
+
+    get favoriteProductsCount(): number {
+        const favs = this.favoriteProductIds();
+        if (favs.length > 0) return this.productCatalog.filter(p => favs.includes(p.id)).length;
+        return Math.min(8, this.productCatalog.length);
+    }
+
     get filteredProducts(): QuickProduct[] {
         const cat = this.activeCategory();
-        let list = cat ? this.productCatalog.filter(p => p.category === cat) : this.productCatalog;
+        let list: QuickProduct[];
+        if (cat === '__favorites__') {
+            const favs = this.favoriteProductIds();
+            list = favs.length > 0
+                ? this.productCatalog.filter(p => favs.includes(p.id))
+                : this.productCatalog.slice(0, 8);
+        } else {
+            list = cat ? this.productCatalog.filter(p => p.category === cat) : this.productCatalog;
+        }
         const term = this.debouncedTerm().toLowerCase();
         if (term) list = list.filter(p => p.name.toLowerCase().includes(term) || p.barcode.includes(term));
         return list;
@@ -645,9 +869,187 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         return this.productCatalog.filter(p => p.category === cat).length;
     }
 
+    getCartQty(productId: string): number {
+        return this.cart().find(i => i.productId === productId)?.quantity ?? 0;
+    }
+
     addToCartFromGrid(product: QuickProduct): void {
-        this.addToCart(product.id, product.name, product.barcode, product.unitPrice);
-        this.showNotification(`${product.name} eklendi`, 'success');
+        const mult = this.quickMultiplier();
+        this.addToCart(product.id, product.name, product.barcode, product.unitPrice, mult);
+        if (mult !== 1) this.quickMultiplier.set(1);
+        this.showNotification(
+            mult > 1 ? `${mult}× ${product.name} eklendi` : `${product.name} eklendi`,
+            'success'
+        );
+    }
+
+    selectCartRow(item: CartItem): void {
+        this.selectedCartProductId.set(item.productId);
+        this.numpadBuffer.set('');
+    }
+
+    undoLastAdd(): void {
+        const lastId = this.lastAddedProductId();
+        const items = this.cart();
+        const target = (lastId ? items.find(i => i.productId === lastId) : null) ?? items[items.length - 1];
+        if (!target) return;
+        this.updateQuantity(target, -1);
+        this.showNotification(`Son işlem geri alındı: ${target.name}`, 'info');
+    }
+
+    /** Mevcut sepeti 1 tıkla askıya alır (kuyrukta bekleyen müşteriye geçmek için) */
+    parkCurrentCart(): void {
+        if (this.cart().length === 0) return;
+        const idx = this.parkedCarts().length + 1;
+        const parked: ParkedCart = {
+            id: `park-${Date.now()}`,
+            label: `Müşteri #${idx}`,
+            items: this.cart().map(i => ({ ...i })),
+            discountPct: this.cartDiscountPct(),
+            createdAt: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+        };
+        this.parkedCarts.update(list => [...list, parked]);
+        this.clearCart();
+        this.playBeep('tap');
+        this.showNotification(`${parked.label} askıya alındı. Yeni müşteri için hazır!`, 'info');
+    }
+
+    resumeParkedCart(parkId: string): void {
+        const target = this.parkedCarts().find(p => p.id === parkId);
+        if (!target) return;
+        if (this.cart().length > 0) {
+            this.parkCurrentCart();
+        }
+        this.cart.set(target.items.map(i => ({ ...i })));
+        this.cartDiscountPct.set(target.discountPct);
+        this.parkedCarts.update(list => list.filter(p => p.id !== parkId));
+        this.selectedCartProductId.set(target.items[target.items.length - 1]?.productId ?? null);
+        this.playBeep('tap');
+        this.showNotification(`${target.label} sepeti geri çağrıldı`, 'success');
+    }
+
+    removeParkedCart(parkId: string, event: Event): void {
+        event.stopPropagation();
+        this.parkedCarts.update(list => list.filter(p => p.id !== parkId));
+        this.playBeep('undo');
+    }
+
+    // ─── Hızlı Nakit & Parçalı Ödeme ────────────────────
+    get quickCashOptions(): number[] {
+        return computeQuickCashOptions(this.cartGrandTotal);
+    }
+
+    get cashChangeDue(): number {
+        const tendered = this.cashTendered();
+        if (tendered === null || tendered <= this.cartGrandTotal) return 0;
+        return Math.round((tendered - this.cartGrandTotal) * 100) / 100;
+    }
+
+    get splitCardRemaining(): number {
+        return Math.max(0, Math.round((this.cartGrandTotal - this.splitCashAmount()) * 100) / 100);
+    }
+
+    selectQuickCash(amount: number): void {
+        this.paymentMethod.set('cash');
+        this.cashTendered.set(amount);
+        this.playBeep('tap');
+    }
+
+    completeExactCash(): void {
+        if (this.cart().length === 0) return;
+        this.paymentMethod.set('cash');
+        this.cashTendered.set(this.cartGrandTotal);
+        this.completeSale();
+    }
+
+    setSplitPreset(mode: 'half' | 'cash100' | 'cash500'): void {
+        const grand = this.cartGrandTotal;
+        if (grand <= 0) return;
+        if (mode === 'half') this.splitCashAmount.set(Math.round((grand / 2) * 100) / 100);
+        else if (mode === 'cash100') this.splitCashAmount.set(Math.min(grand, 100));
+        else this.splitCashAmount.set(Math.min(grand, 500));
+        this.playBeep('tap');
+    }
+
+    // ─── Bağlamsal Dokunmatik Numpad ────────────────────
+    openFreeItemPad(): void {
+        this.touchPadView.set('numpad');
+        this.numpadMode.set('free');
+        this.numpadBuffer.set('');
+        this.playBeep('tap');
+    }
+
+    setNumpadMode(mode: 'qty' | 'price' | 'cash' | 'free' | 'discount'): void {
+        this.numpadMode.set(mode);
+        this.numpadBuffer.set('');
+        this.playBeep('tap');
+    }
+
+    pressNumpad(key: string): void {
+        this.playBeep('tap');
+        if (key === 'C') {
+            this.numpadBuffer.set('');
+            return;
+        }
+        if (key === 'BACK') {
+            this.numpadBuffer.update(v => v.slice(0, -1));
+            return;
+        }
+        if (key === '.' && this.numpadBuffer().includes('.')) return;
+        if (this.numpadBuffer().length >= 9) return;
+        this.numpadBuffer.update(v => v + key);
+    }
+
+    applyNumpad(): void {
+        const raw = this.numpadBuffer().trim();
+        const val = parseFloat(raw);
+        if (!Number.isFinite(val) || val < 0) {
+            this.playBeep('error');
+            return;
+        }
+        const mode = this.numpadMode();
+        if (mode === 'qty') {
+            const targetId = this.selectedCartProductId() || this.cart()[this.cart().length - 1]?.productId;
+            if (!targetId) {
+                this.quickMultiplier.set(Math.max(1, Math.min(99, Math.round(val))));
+                this.showNotification(`Hızlı çarpan ×${this.quickMultiplier()} ayarlandı`, 'info');
+            } else if (val <= 0) {
+                const item = this.cart().find(i => i.productId === targetId);
+                if (item) this.removeItem(item);
+            } else {
+                const nextQty = Math.round(val);
+                this.cart.update(items => items.map(i =>
+                    i.productId === targetId ? { ...i, quantity: nextQty, total: Math.round(nextQty * i.unitPrice * 100) / 100 } : i
+                ));
+                this.showNotification(`Adet ${nextQty} olarak güncellendi`, 'success');
+            }
+        } else if (mode === 'price') {
+            const targetId = this.selectedCartProductId() || this.cart()[this.cart().length - 1]?.productId;
+            if (targetId && val > 0) {
+                this.cart.update(items => items.map(i =>
+                    i.productId === targetId ? { ...i, unitPrice: val, total: Math.round(i.quantity * val * 100) / 100 } : i
+                ));
+                this.showNotification(`Birim fiyat ₺${val.toFixed(2)} olarak güncellendi`, 'success');
+            }
+        } else if (mode === 'cash') {
+            this.paymentMethod.set('cash');
+            this.cashTendered.set(val);
+            this.touchPadView.set('pay');
+            this.showNotification(`Alınan nakit: ₺${val.toFixed(2)}`, 'info');
+        } else if (mode === 'discount') {
+            const pct = Math.max(0, Math.min(50, Math.round(val)));
+            this.cartDiscountPct.set(pct);
+            this.showNotification(pct > 0 ? `%${pct} kasa iskontosu uygulandı` : 'İskonto kaldırıldı', 'info');
+        } else if (mode === 'free' && val > 0) {
+            const id = `free-${Date.now()}`;
+            this.addToCart(id, `Serbest Ürün (₺${val.toFixed(2)})`, `SERBEST-${String(Date.now()).slice(-4)}`, val, 1);
+            this.showNotification(`₺${val.toFixed(2)} serbest tutar eklendi`, 'success');
+        }
+        this.numpadBuffer.set('');
+    }
+
+    dismissTouchBanner(): void {
+        this.lastTouchBanner.set(null);
     }
 
     // ─── Notifications ─────────────────────────────────
@@ -842,5 +1244,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         if (this._searchTimer) clearTimeout(this._searchTimer);
         if (this._notifTimer) clearTimeout(this._notifTimer);
         if (this._buyerSearchTimer) clearTimeout(this._buyerSearchTimer);
+        if (this._clockTimer) clearInterval(this._clockTimer);
+        if (this._bannerTimer) clearTimeout(this._bannerTimer);
     }
 }

@@ -1,93 +1,231 @@
-<!-- ═══ DOKUNMATIK MOD ══════════════════════════════════════ -->
+<!-- ═══ DOKUNMATİK YAZAR KASA MODU (FULL-VIEWPORT KIOSK) ═════════════════ -->
 @if (touchMode()) {
-<div class="touch-pos-layout">
+<div class="touch-pos-layout" [class.touch-left-handed]="leftHanded()">
 
-  <!-- Top Bar -->
-  <div class="touch-topbar">
+  <!-- Bloklamayan Satış Tamamlandı & Para Üstü Şeridi -->
+  @if (lastTouchBanner(); as banner) {
+    <div class="touch-change-banner">
+      <div class="tcb-left">
+        <span class="material-icons-outlined tcb-icon">check_circle</span>
+        <div>
+          <strong>Satış Tamamlandı · {{ banner.receiptNo }}</strong>
+          <span class="tcb-meta">{{ banner.paymentMethod }} · Tutar: ₺{{ banner.grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        </div>
+      </div>
+      @if (banner.changeDue > 0) {
+        <div class="tcb-change-pill">
+          <span>PARA ÜSTÜ</span>
+          <strong>₺{{ banner.changeDue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</strong>
+        </div>
+      }
+      <div class="tcb-actions">
+        <button class="tcb-print-btn" (click)="printReceipt()">
+          <span class="material-icons-outlined">print</span>
+          Fiş Yazdır
+        </button>
+        <button class="tcb-close-btn" (click)="dismissTouchBanner()" aria-label="Kapat">
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Üst Kasa Çubuğu -->
+  <header class="touch-topbar">
+    <div class="touch-brand">
+      <div class="touch-brand-dot"></div>
+      <div>
+        <span class="touch-brand-title">StokNet KASA</span>
+        <span class="touch-brand-clock">{{ liveClock() }} · {{ sessionSalesCount() }} satış · ₺{{ sessionRevenue().toLocaleString('tr-TR', { maximumFractionDigits: 0 }) }}</span>
+      </div>
+    </div>
+
     <div class="touch-search-wrap">
       <span class="material-icons-outlined">search</span>
-      <input type="text" class="touch-search-input" placeholder="Ürün adı veya barkod..."
-             [(ngModel)]="searchTerm" (input)="onSearchInput()" />
+      <input type="text" class="touch-search-input" placeholder="Ürün adı veya barkod okutun..."
+             [(ngModel)]="searchTerm" (input)="onSearchInput()" (keydown)="onSearchKeydown($event)" />
       @if (searchTerm) {
         <button class="touch-clear-btn" (click)="clearSearch()">
           <span class="material-icons-outlined">close</span>
         </button>
       }
+      <button class="touch-scan-inline" (click)="openBarcodeScanner()" title="Barkod Tara">
+        <span class="material-icons-outlined">qr_code_scanner</span>
+      </button>
     </div>
-    <select class="touch-select" [(ngModel)]="selectedWarehouseId">
+
+    <select class="touch-select" [(ngModel)]="selectedWarehouseId" aria-label="Depo Seçimi">
       @for (w of warehouses; track w.id) {
         <option [value]="w.id">{{ w.name }}</option>
       }
     </select>
-    <button class="touch-barcode-btn" (click)="openBarcodeScanner()" title="Barkod Tara">
-      <span class="material-icons-outlined">qr_code_scanner</span>
-    </button>
-    <button class="touch-desktop-btn" (click)="touchMode.set(false)" title="Masaüstü Moduna Geç">
-      <span class="material-icons-outlined">desktop_windows</span>
-      Masaüstü
-    </button>
-  </div>
 
-  <!-- 3-Panel Main -->
-  <div class="touch-main">
-
-    <!-- ─── Panel 1: Kategoriler ──────────────────── -->
-    <div class="touch-categories">
-      <button class="touch-cat-btn" [class.touch-cat-active]="activeCategory() === ''"
-              (click)="activeCategory.set('')">
-        <span class="material-icons-outlined">apps</span>
-        <span class="touch-cat-label">Tümü</span>
-        <span class="touch-cat-count">{{ productCatalog.length }}</span>
-      </button>
-      @for (cat of categories; track cat) {
-        <button class="touch-cat-btn" [class.touch-cat-active]="activeCategory() === cat"
-                (click)="activeCategory.set(cat)"
-                [style.--cat-clr]="getCategoryColor(cat)">
-          <span class="touch-cat-dot"></span>
-          <span class="touch-cat-label">{{ cat }}</span>
-          <span class="touch-cat-count">{{ getCategoryCount(cat) }}</span>
-        </button>
-      }
-    </div>
-
-    <!-- ─── Panel 2: Ürün Grid ────────────────────── -->
-    <div class="touch-products">
-      @if (filteredProducts.length === 0) {
-        <div class="touch-no-product">
-          <span class="material-icons-outlined">search_off</span>
-          <p>Ürün bulunamadı</p>
-        </div>
-      }
-      @for (p of filteredProducts; track p.id) {
-        <button class="touch-tile" (click)="addToCartFromGrid(p)"
-                [style.--tile-clr]="getCategoryColor(p.category)">
-          <div class="touch-tile-top">
-            <span class="touch-tile-cat">{{ p.category }}</span>
-          </div>
-          <div class="touch-tile-name">{{ p.name }}</div>
-          <div class="touch-tile-footer">
-            <span class="touch-tile-unit">{{ p.unit }}</span>
-            <span class="touch-tile-price">₺{{ p.unitPrice.toLocaleString('tr-TR') }}</span>
-          </div>
-        </button>
-      }
-    </div>
-
-    <!-- ─── Panel 3: Sepet + Ödeme ───────────────── -->
-    <div class="touch-cart-panel">
-
-      <!-- Sepet Başlığı -->
-      <div class="touch-cart-head">
-        <span class="material-icons-outlined">shopping_cart</span>
-        <span>Sepet</span>
-        @if (cartItemCount > 0) {
-          <span class="touch-cart-badge">{{ cartItemCount }}</span>
-        }
-        @if (cart().length > 0) {
-          <button class="touch-trash-btn" (click)="clearCart()" title="Temizle">
-            <span class="material-icons-outlined">delete_sweep</span>
+    <!-- Askıdaki Müşteriler -->
+    @if (parkedCarts().length > 0) {
+      <div class="touch-parked-strip">
+        @for (p of parkedCarts(); track p.id) {
+          <button class="touch-parked-pill" (click)="resumeParkedCart(p.id)" title="Askıdaki sepeti geri çağır">
+            <span class="material-icons-outlined">pause_circle</span>
+            <span>{{ p.label }} ({{ p.items.length }})</span>
+            <span class="material-icons-outlined parked-del" (click)="removeParkedCart(p.id, $event)">close</span>
           </button>
         }
+      </div>
+    }
+
+    <div class="touch-top-tools">
+      <button class="touch-tool-btn" [class.active]="soundEnabled()" (click)="soundEnabled.set(!soundEnabled())" title="Kasa Bip Sesi">
+        <span class="material-icons-outlined">{{ soundEnabled() ? 'volume_up' : 'volume_off' }}</span>
+      </button>
+      <button class="touch-tool-btn" [class.active]="leftHanded()" (click)="leftHanded.set(!leftHanded())" title="Sol / Sağ El Düzeni">
+        <span class="material-icons-outlined">swap_horiz</span>
+      </button>
+      <button class="touch-tool-btn" [class.active]="isFullscreen()" (click)="toggleFullscreen()" title="Tam Ekran">
+        <span class="material-icons-outlined">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</span>
+      </button>
+      <button class="touch-desktop-btn" (click)="exitTouchMode()" title="Masaüstü ERP Moduna Dön">
+        <span class="material-icons-outlined">desktop_windows</span>
+        <span>Masaüstü</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Ana 3 Bölgeli Yazar Kasa Düzeni -->
+  <div class="touch-main">
+
+    <!-- ─── Sol Bölge: Kategoriler + Hızlı Çarpan + Dokunmatik Ürün Karoları ─── -->
+    <section class="touch-catalog-zone">
+
+      <!-- Hızlı Çarpan & Serbest Tutar & İskonto Şeridi -->
+      <div class="touch-quick-bar">
+        <div class="touch-mult-group">
+          <span class="tqb-label">ÇARPAN</span>
+          @for (m of multiplierOptions; track m) {
+            <button class="touch-mult-btn" [class.active]="quickMultiplier() === m" (click)="quickMultiplier.set(m); playBeep('tap')">
+              ×{{ m }}
+            </button>
+          }
+        </div>
+
+        <div class="touch-disc-group">
+          <span class="tqb-label">İSKONTO</span>
+          @for (d of discountPresets; track d) {
+            <button class="touch-disc-btn" [class.active]="cartDiscountPct() === d" (click)="cartDiscountPct.set(d); playBeep('tap')">
+              {{ d === 0 ? 'Yok' : '%' + d }}
+            </button>
+          }
+        </div>
+
+        <button class="touch-free-btn" (click)="openFreeItemPad()">
+          <span class="material-icons-outlined">add_card</span>
+          <span>Serbest Tutar</span>
+        </button>
+      </div>
+
+      <!-- Kategori Şeridi (Yatay Büyük Dokunmatik Haplar) -->
+      <div class="touch-cat-ribbon">
+        <button class="touch-cat-pill" [class.active]="activeCategory() === '__favorites__'"
+                (click)="activeCategory.set('__favorites__'); playBeep('tap')">
+          <span class="material-icons-outlined" style="color:#facc15">star</span>
+          <span>Favoriler</span>
+          <span class="tcp-count">{{ favoriteProductsCount }}</span>
+        </button>
+        <button class="touch-cat-pill" [class.active]="activeCategory() === ''"
+                (click)="activeCategory.set(''); playBeep('tap')">
+          <span class="material-icons-outlined">apps</span>
+          <span>Tümü</span>
+          <span class="tcp-count">{{ productCatalog.length }}</span>
+        </button>
+        @for (cat of categories; track cat) {
+          <button class="touch-cat-pill" [class.active]="activeCategory() === cat"
+                  (click)="activeCategory.set(cat); playBeep('tap')"
+                  [style.--cat-clr]="getCategoryColor(cat)">
+            <span class="tcp-dot"></span>
+            <span>{{ cat }}</span>
+            <span class="tcp-count">{{ getCategoryCount(cat) }}</span>
+          </button>
+        }
+      </div>
+
+      <!-- Dokunmatik Ürün Karoları Grid -->
+      <div class="touch-products">
+        @if (filteredProducts.length === 0) {
+          <div class="touch-no-product">
+            <span class="material-icons-outlined">search_off</span>
+            <p>Eşleşen ürün bulunamadı</p>
+            <button class="touch-reset-filter" (click)="clearSearch(); activeCategory.set('')">Filtreyi Sıfırla</button>
+          </div>
+        }
+        @for (p of filteredProducts; track p.id) {
+          <div class="touch-tile" role="button" tabindex="0"
+               [class.touch-tile-in-cart]="getCartQty(p.id) > 0"
+               [style.--tile-clr]="getCategoryColor(p.category)"
+               (click)="addToCartFromGrid(p)"
+               (keydown.enter)="addToCartFromGrid(p)">
+            <div class="touch-tile-top">
+              <span class="touch-tile-cat">{{ p.category || 'Genel' }}</span>
+              <div class="touch-tile-badges">
+                @if (getCartQty(p.id) > 0) {
+                  <span class="touch-in-cart-qty">×{{ getCartQty(p.id) }}</span>
+                }
+                <button type="button" class="touch-fav-btn" [class.faved]="isFavorite(p.id)"
+                        (click)="toggleFavorite(p.id, $event)" title="Favoriye Ekle/Çıkar">
+                  <span class="material-icons-outlined">{{ isFavorite(p.id) ? 'star' : 'star_border' }}</span>
+                </button>
+              </div>
+            </div>
+            <div class="touch-tile-name">{{ p.name }}</div>
+            <div class="touch-tile-footer">
+              <span class="touch-tile-unit">{{ p.unit }}</span>
+              <span class="touch-tile-price">₺{{ p.unitPrice.toLocaleString('tr-TR') }}</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Kasa İçi Tek Dokunuşlu Çapraz Satış Önerisi -->
+      @if (crossSellSuggestions.length > 0) {
+        <div class="touch-cross-strip">
+          <span class="tcs-label">
+            <span class="material-icons-outlined">auto_awesome</span>
+            Yanına Öner:
+          </span>
+          @for (s of crossSellSuggestions; track s.id) {
+            <button class="tcs-chip" (click)="addToCartFromGrid(s)">
+              <strong>+ {{ s.name }}</strong>
+              <span>₺{{ s.unitPrice.toLocaleString('tr-TR') }}</span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- ─── Sağ Bölge (Golden Zone): Sepet + Ödeme / Numpad + Satış Tamamla ─── -->
+    <aside class="touch-cart-panel">
+
+      <!-- Sepet Üst Aksiyon Çubuğu -->
+      <div class="touch-cart-head">
+        <div class="tch-title">
+          <span class="material-icons-outlined">receipt_long</span>
+          <span>Adisyon</span>
+          @if (cartItemCount > 0) {
+            <span class="touch-cart-badge">{{ cartItemCount }}</span>
+          }
+        </div>
+        <div class="tch-actions">
+          <button class="tch-icon-btn" (click)="undoLastAdd()" [disabled]="cart().length === 0" title="Son Ürünü Geri Al">
+            <span class="material-icons-outlined">undo</span>
+          </button>
+          <button class="tch-icon-btn" (click)="parkCurrentCart()" [disabled]="cart().length === 0" title="Müşteriyi Askıya Al">
+            <span class="material-icons-outlined">pause_circle</span>
+          </button>
+          <button class="tch-icon-btn" (click)="printCurrentCart()" [disabled]="cart().length === 0" title="Ön Fiş Yazdır">
+            <span class="material-icons-outlined">print</span>
+          </button>
+          <button class="tch-icon-btn danger" (click)="clearCart()" [disabled]="cart().length === 0" title="Sepeti Temizle">
+            <span class="material-icons-outlined">delete_sweep</span>
+          </button>
+        </div>
       </div>
 
       <!-- Sepet Kalemleri -->
@@ -95,120 +233,217 @@
         @if (cart().length === 0) {
           <div class="touch-cart-empty">
             <span class="material-icons-outlined">point_of_sale</span>
-            <span>Ürün ekleyin</span>
+            <strong>Kasa Satışa Hazır</strong>
+            <span>Sol panelden ürüne dokunun veya barkod okutun</span>
           </div>
         }
-        @for (item of cart(); track item.barcode; let i = $index) {
-          <div class="touch-cart-row">
+        @for (item of cart(); track item.productId; let i = $index) {
+          <div class="touch-cart-row" [class.selected]="selectedCartProductId() === item.productId"
+               (click)="selectCartRow(item)">
             <div class="touch-cart-info">
               <span class="touch-cart-idx">{{ i + 1 }}</span>
-              <span class="touch-cart-pname">{{ item.name }}</span>
+              <div class="touch-cart-title-wrap">
+                <span class="touch-cart-pname">{{ item.name }}</span>
+                <span class="touch-cart-unit-price">₺{{ item.unitPrice.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} / br</span>
+              </div>
+              <button class="touch-remove-btn" (click)="removeItem(item); $event.stopPropagation()" aria-label="Sil">
+                <span class="material-icons-outlined">close</span>
+              </button>
             </div>
-            <div class="touch-qty-row">
+            <div class="touch-qty-row" (click)="$event.stopPropagation()">
               <button class="touch-qty-btn" (click)="updateQuantity(item, -1)">
                 <span class="material-icons-outlined">remove</span>
               </button>
               <span class="touch-qty-val">{{ item.quantity }}</span>
-              <button class="touch-qty-btn" (click)="updateQuantity(item, 1)">
+              <button class="touch-qty-btn plus" (click)="updateQuantity(item, 1)">
                 <span class="material-icons-outlined">add</span>
               </button>
-              <span class="touch-cart-line-total">₺{{ item.total.toLocaleString('tr-TR') }}</span>
-              <button class="touch-remove-btn" (click)="removeItem(item)">
-                <span class="material-icons-outlined">close</span>
-              </button>
+              <span class="touch-cart-line-total">₺{{ item.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
             </div>
           </div>
         }
       </div>
 
-      <!-- Toplamlar -->
+      <!-- Yüksek Kontrastlı Toplam Ekranı -->
       <div class="touch-totals">
-        <div class="touch-total-row">
-          <span>Ara Toplam</span><span>₺{{ cartTotal.toFixed(2) }}</span>
-        </div>
-        <div class="touch-total-row">
-          <span>KDV (%18)</span><span>₺{{ cartTax.toFixed(2) }}</span>
+        <div class="touch-total-meta">
+          <span>Ara Toplam: ₺{{ cartSubTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          @if (cartDiscountPct() > 0) {
+            <span class="tt-disc">İskonto (%{{ cartDiscountPct() }}): -₺{{ cartDiscountAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          }
+          <span>KDV %18: ₺{{ cartTax.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
         </div>
         <div class="touch-grand">
-          <span>TOPLAM</span>
-          <span>₺{{ cartGrandTotal.toFixed(2) }}</span>
+          <span>ÖDENECEK</span>
+          <span class="touch-grand-val">₺{{ cartGrandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
         </div>
       </div>
 
-      <!-- Ödeme Yöntemleri -->
-      <div class="touch-pay-methods">
-        <button class="touch-pay-btn touch-pay-cash"
-                [class.touch-pay-active]="paymentMethod() === 'cash'"
-                (click)="selectPayment('cash')">
+      <!-- Alt Bölge Sekme Geçişi: Hızlı Ödeme vs Dokunmatik Numpad -->
+      <div class="touch-pad-tabs">
+        <button class="tpt-btn" [class.active]="touchPadView() === 'pay'" (click)="touchPadView.set('pay')">
           <span class="material-icons-outlined">payments</span>
-          Nakit
+          Hızlı Ödeme
         </button>
-        <button class="touch-pay-btn touch-pay-card"
-                [class.touch-pay-active]="paymentMethod() === 'card'"
-                (click)="selectPayment('card')">
-          <span class="material-icons-outlined">credit_card</span>
-          Kart
-        </button>
-        <button class="touch-pay-btn touch-pay-credit"
-                [class.touch-pay-active]="paymentMethod() === 'credit'"
-                (click)="selectPayment('credit')">
-          <span class="material-icons-outlined">account_balance</span>
-          Veresiye
+        <button class="tpt-btn" [class.active]="touchPadView() === 'numpad'" (click)="touchPadView.set('numpad')">
+          <span class="material-icons-outlined">dialpad</span>
+          Tuş Takımı
         </button>
       </div>
 
-      <!-- Veresiye: Alıcı seçimi -->
-      @if (paymentMethod() === 'credit') {
-        <div class="touch-buyer-wrap">
-          @if (!selectedBuyer()) {
-            <div class="touch-buyer-search">
-              <span class="material-icons-outlined">person_search</span>
-              <input type="text" placeholder="Alıcı ara..."
-                     [(ngModel)]="buyerSearchTerm"
-                     (input)="onBuyerSearchInput()"
-                     (focus)="onBuyerSearchFocus()"
-                     (blur)="onBuyerSearchBlur()" />
+      @if (touchPadView() === 'pay') {
+        <!-- Ödeme Yöntemleri (4 Büyük Dokunmatik Buton) -->
+        <div class="touch-pay-methods">
+          <button class="touch-pay-btn touch-pay-cash" [class.touch-pay-active]="paymentMethod() === 'cash'"
+                  (click)="selectPayment('cash'); playBeep('tap')">
+            <span class="material-icons-outlined">payments</span>
+            Nakit
+          </button>
+          <button class="touch-pay-btn touch-pay-card" [class.touch-pay-active]="paymentMethod() === 'card'"
+                  (click)="selectPayment('card'); playBeep('tap')">
+            <span class="material-icons-outlined">credit_card</span>
+            Kart
+          </button>
+          <button class="touch-pay-btn touch-pay-split" [class.touch-pay-active]="paymentMethod() === 'split'"
+                  (click)="selectPayment('split'); setSplitPreset('half')">
+            <span class="material-icons-outlined">call_split</span>
+            Parçalı
+          </button>
+          <button class="touch-pay-btn touch-pay-credit" [class.touch-pay-active]="paymentMethod() === 'credit'"
+                  (click)="selectPayment('credit'); playBeep('tap')">
+            <span class="material-icons-outlined">account_balance</span>
+            Veresiye
+          </button>
+        </div>
+
+        <!-- Nakit: Akıllı Banknotlar + Anlık Para Üstü -->
+        @if (paymentMethod() === 'cash' && cart().length > 0) {
+          <div class="touch-quick-cash">
+            <div class="tqc-bills">
+              @for (bill of quickCashOptions; track bill; let first = $first) {
+                <button class="tqc-bill-btn" [class.exact]="first" [class.selected]="cashTendered() === bill"
+                        (click)="selectQuickCash(bill)">
+                  {{ first ? 'Tam' : '₺' + bill.toLocaleString('tr-TR') }}
+                </button>
+              }
             </div>
-            @if (showBuyerDropdown() && filteredBuyers.length > 0) {
-              <div class="touch-buyer-dropdown">
-                @for (b of filteredBuyers; track b.id) {
-                  <button class="touch-buyer-item" (mousedown)="selectBuyer(b)">
-                    <span class="touch-buyer-avatar">{{ b.name.charAt(0) }}</span>
-                    <span class="touch-buyer-name" [innerHTML]="highlightBuyerMatch(b.name)"></span>
-                    <span class="touch-buyer-phone">{{ b.phone }}</span>
-                  </button>
-                }
+            @if (cashTendered() !== null) {
+              <div class="tqc-change-row">
+                <span>Alınan: <strong>₺{{ cashTendered()!.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</strong></span>
+                <span class="tqc-change-val">Para Üstü: <strong>₺{{ cashChangeDue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</strong></span>
               </div>
             }
-          } @else {
-            <div class="touch-buyer-selected">
-              <span class="touch-buyer-avatar">{{ selectedBuyer()!.name.charAt(0) }}</span>
-              <span class="touch-buyer-name">{{ selectedBuyer()!.name }}</span>
-              <button class="touch-buyer-change" (click)="clearBuyerSelection()">
-                <span class="material-icons-outlined">swap_horiz</span>
-              </button>
+          </div>
+        }
+
+        <!-- Parçalı Ödeme (Nakit + Kart) -->
+        @if (paymentMethod() === 'split' && cart().length > 0) {
+          <div class="touch-split-box">
+            <div class="tsb-presets">
+              <button (click)="setSplitPreset('half')">%50 / %50</button>
+              <button (click)="setSplitPreset('cash100')">₺100 Nakit</button>
+              <button (click)="setSplitPreset('cash500')">₺500 Nakit</button>
             </div>
-          }
+            <div class="tsb-inputs">
+              <label>
+                <span>Nakit (₺)</span>
+                <input type="number" min="0" [max]="cartGrandTotal" [ngModel]="splitCashAmount()" (ngModelChange)="splitCashAmount.set(+$event || 0)" />
+              </label>
+              <div class="tsb-card-rem">
+                <span>Kalan Kart</span>
+                <strong>₺{{ splitCardRemaining.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</strong>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Veresiye: Alıcı Seçimi -->
+        @if (paymentMethod() === 'credit') {
+          <div class="touch-buyer-wrap">
+            @if (!selectedBuyer()) {
+              <div class="touch-buyer-search">
+                <span class="material-icons-outlined">person_search</span>
+                <input type="text" placeholder="Cari / Alıcı ara..."
+                       [(ngModel)]="buyerSearchTerm"
+                       (input)="onBuyerSearchInput()"
+                       (focus)="onBuyerSearchFocus()"
+                       (blur)="onBuyerSearchBlur()" />
+              </div>
+              @if (showBuyerDropdown() && filteredBuyers.length > 0) {
+                <div class="touch-buyer-dropdown">
+                  @for (b of filteredBuyers; track b.id) {
+                    <button class="touch-buyer-item" (mousedown)="selectBuyer(b)">
+                      <span class="touch-buyer-avatar">{{ b.name.charAt(0) }}</span>
+                      <span class="touch-buyer-name" [innerHTML]="highlightBuyerMatch(b.name)"></span>
+                      <span class="touch-buyer-phone">{{ b.phone }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            } @else {
+              <div class="touch-buyer-selected">
+                <span class="touch-buyer-avatar">{{ selectedBuyer()!.name.charAt(0) }}</span>
+                <span class="touch-buyer-name">{{ selectedBuyer()!.name }}</span>
+                <button class="touch-buyer-change" (click)="clearBuyerSelection()">
+                  <span class="material-icons-outlined">swap_horiz</span>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        <!-- Bağlamsal Dokunmatik Numpad -->
+        <div class="touch-numpad-box">
+          <div class="tnp-modes">
+            <button [class.active]="numpadMode() === 'qty'" (click)="setNumpadMode('qty')">Adet</button>
+            <button [class.active]="numpadMode() === 'price'" (click)="setNumpadMode('price')">Fiyat</button>
+            <button [class.active]="numpadMode() === 'cash'" (click)="setNumpadMode('cash')">Nakit</button>
+            <button [class.active]="numpadMode() === 'discount'" (click)="setNumpadMode('discount')">İsk %</button>
+            <button [class.active]="numpadMode() === 'free'" (click)="setNumpadMode('free')">Serbest</button>
+          </div>
+          <div class="tnp-display">
+            <span class="tnp-mode-tag">
+              {{ numpadMode() === 'qty' ? 'ADET' : numpadMode() === 'price' ? 'FİYAT ₺' : numpadMode() === 'cash' ? 'ALINAN ₺' : numpadMode() === 'discount' ? 'İSKONTO %' : 'SERBEST ₺' }}
+            </span>
+            <strong>{{ numpadBuffer() || '0' }}</strong>
+          </div>
+          <div class="tnp-grid">
+            @for (k of ['7','8','9','4','5','6','1','2','3','C','0','.']; track k) {
+              <button class="tnp-key" [class.clear]="k === 'C'" (click)="pressNumpad(k)">{{ k }}</button>
+            }
+            <button class="tnp-key back" (click)="pressNumpad('BACK')">
+              <span class="material-icons-outlined">backspace</span>
+            </button>
+            <button class="tnp-key apply" (click)="applyNumpad()">UYGULA ↵</button>
+          </div>
         </div>
       }
 
-      <!-- Satışı Tamamla -->
-      <button class="touch-complete-btn"
-              (click)="completeSale()"
-              [disabled]="cart().length === 0 || isSaving() || (paymentMethod() === 'credit' && !selectedBuyer())">
-        @if (isSaving()) {
-          <div class="spinner spinner-sm"></div>
-          İşleniyor...
-        } @else {
-          <span class="material-icons-outlined">point_of_sale</span>
-          SATIŞ TAMAMLA
-          @if (cart().length > 0) {
-            <span class="touch-complete-amount">₺{{ cartGrandTotal.toFixed(2) }}</span>
-          }
+      <!-- Büyük Altın Bölge CTA: Satışı Tamamla -->
+      <div class="touch-checkout-bar">
+        @if (paymentMethod() === 'cash' && cart().length > 0 && cashTendered() === null) {
+          <button class="touch-exact-btn" (click)="completeExactCash()" [disabled]="isSaving()">
+            <span class="material-icons-outlined">bolt</span>
+            TAM NAKİT
+          </button>
         }
-      </button>
+        <button class="touch-complete-btn"
+                (click)="completeSale()"
+                [disabled]="cart().length === 0 || isSaving() || (paymentMethod() === 'credit' && !selectedBuyer())">
+          @if (isSaving()) {
+            <div class="spinner spinner-sm"></div>
+            İşleniyor...
+          } @else {
+            <span class="material-icons-outlined">point_of_sale</span>
+            <span>SATIŞI TAMAMLA</span>
+            @if (cart().length > 0) {
+              <span class="touch-complete-amount">₺{{ cartGrandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            }
+          }
+        </button>
+      </div>
 
-    </div>
+    </aside>
   </div>
 </div>
 }
@@ -310,10 +545,10 @@
         }
       </button>
 
-      <!-- Dokunmatik Mod geçişi -->
-      <button class="touch-mode-entry-btn" (click)="touchMode.set(true)" title="Dokunmatik Kiosk Moduna Geç">
-        <span class="material-icons-outlined">touch_app</span>
-        <span class="print-label">Dokunmatik Mod</span>
+      <!-- Dokunmatik Yazar Kasa Modu Girişi -->
+      <button class="touch-mode-entry-btn" (click)="enterTouchMode()" title="Tam Ekran Dokunmatik Yazar Kasa Moduna Geç">
+        <span class="material-icons-outlined">point_of_sale</span>
+        <span class="print-label">Kasa Modu (Dokunmatik)</span>
       </button>
     </div>
 
