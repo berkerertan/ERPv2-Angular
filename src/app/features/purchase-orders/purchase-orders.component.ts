@@ -63,6 +63,8 @@ export class PurchaseOrdersComponent implements OnInit {
     showRejectModal = signal(false);
     isSaving = signal(false);
     isLoadingRecommendations = signal(false);
+    isCreatingSplitDrafts = signal(false);
+    private pendingSplitDrafts: CreatePurchaseOrderRequest[] = [];
     isLoadingRecommendationHistory = signal(false);
     isLoadingDetail = signal(false);
     isRejecting = signal(false);
@@ -277,6 +279,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     closeRecommendationModal(): void {
+        if (this.isCreatingSplitDrafts()) return;
         this.showRecommendationModal.set(false);
         this.selectedRecommendationHistoryId.set(null);
         this.selectedRecommendationHistoryDetail.set(null);
@@ -319,6 +322,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     loadRecommendations(): void {
+        if (this.isCreatingSplitDrafts()) return;
         if (!this.recommendationFilters.warehouseId) {
             this.recommendationError.set('Oneri uretmek icin once depo secin.');
             this.recommendations.set([]);
@@ -336,6 +340,7 @@ export class PurchaseOrdersComponent implements OnInit {
             criticalOnly: this.recommendationFilters.criticalOnly
         }).subscribe({
             next: response => {
+                this.pendingSplitDrafts = [];
                 this.recommendationWarehouseId.set(response.warehouseId);
                 this.recommendationSummary.set(response.summary);
                 this.recommendationGroups.set(response.supplierGroups);
@@ -371,6 +376,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     applyRecommendationHistory(snapshotId: string): void {
+        if (this.isCreatingSplitDrafts() || this.isLoadingRecommendations()) return;
         this.isLoadingRecommendations.set(true);
         this.recommendationError.set('');
         this.purchaseOrderService.getRecommendationHistoryById(snapshotId).subscribe({
@@ -386,6 +392,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     private applyRecommendationHistoryDetail(detail: PurchaseRecommendationHistoryDetail): void {
+        this.pendingSplitDrafts = [];
         this.recommendationWarehouseId.set(detail.warehouseId);
         this.selectedRecommendationHistoryId.set(detail.id);
         this.selectedRecommendationHistoryDetail.set(detail);
@@ -418,7 +425,7 @@ export class PurchaseOrdersComponent implements OnInit {
     applyRecommendationsToDraft(): void {
         const items = this.recommendations();
         const warehouseId = this.recommendationWarehouseId();
-        if (!warehouseId || !items.length || this.isLoadingRecommendations()) {
+        if (!warehouseId || !items.length || this.isLoadingRecommendations() || this.isCreatingSplitDrafts()) {
             this.toastService.error('Hata', 'Aktarilacak oneri bulunamadi.');
             return;
         }
@@ -443,7 +450,8 @@ export class PurchaseOrdersComponent implements OnInit {
         this.toastService.success('Hazir', 'Oneriler taslak satin alma siparisine aktarildi.');
     }
 
-    createSupplierSplitDrafts(): void {
+    async createSupplierSplitDrafts(): Promise<void> {
+        if (this.isCreatingSplitDrafts()) return;
         const items = this.recommendations();
         const warehouseId = this.recommendationWarehouseId();
         if (!warehouseId || !items.length || this.isLoadingRecommendations()) {
@@ -467,11 +475,9 @@ export class PurchaseOrdersComponent implements OnInit {
         }
 
         const skippedCount = items.filter(x => !x.suggestedSupplierCariAccountId).length;
-        const requests = Array.from(groups.entries()).map(([supplierId, supplierItems], index) => {
-            const now = new Date();
-            const orderNo = `SA-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}-${index + 1}`;
-            const request: CreatePurchaseOrderRequest = {
-                orderNo,
+        if (!this.pendingSplitDrafts.length) {
+            this.pendingSplitDrafts = Array.from(groups.entries()).map(([supplierId, supplierItems]) => ({
+                orderNo: `SA-${crypto.randomUUID().replaceAll('-', '').slice(0, 24)}`,
                 supplierCariAccountId: supplierId,
                 warehouseId,
                 items: supplierItems.map(item => ({
@@ -479,22 +485,36 @@ export class PurchaseOrdersComponent implements OnInit {
                     quantity: item.recommendedOrderQuantity,
                     unitPrice: item.suggestedUnitPrice
                 }))
-            };
+            }));
+        }
 
-            return firstValueFrom(this.purchaseOrderService.create(request));
-        });
+        this.isCreatingSplitDrafts.set(true);
+        this.recommendationError.set('');
+        const attempts = this.pendingSplitDrafts;
+        try {
+            const results = await Promise.allSettled(attempts.map(async request =>
+                firstValueFrom(this.purchaseOrderService.create(request))));
+            this.pendingSplitDrafts = attempts.filter((_, index) => results[index].status === 'rejected');
+            if (this.pendingSplitDrafts.length) {
+                const orders = await firstValueFrom(this.purchaseOrderService.getAll()).catch(() => []);
+                this.pendingSplitDrafts = this.pendingSplitDrafts.filter(request => !orders.some(order =>
+                    order.orderNo === request.orderNo && order.warehouseId === request.warehouseId
+                    && order.supplierCariAccountId === request.supplierCariAccountId));
+            }
+        } finally {
+            this.isCreatingSplitDrafts.set(false);
+        }
 
-        Promise.all(requests)
-            .then(() => {
-                this.closeRecommendationModal();
-                this.loadOrders();
-                this.toastService.success(
-                    'Hazir',
-                    `${groups.size} taslak siparis olusturuldu${skippedCount > 0 ? `, ${skippedCount} kalem tedarikcisiz oldugu icin atlandi` : ''}.`);
-            })
-            .catch(() => {
-                this.toastService.error('Hata', 'Tedarikci bazli taslak siparisler olusturulamadi.');
-            });
+        this.loadOrders();
+        if (this.pendingSplitDrafts.length) {
+            this.recommendationError.set(
+                `${groups.size - this.pendingSplitDrafts.length} taslak kaydedildi. ${this.pendingSplitDrafts.length} taslak doğrulanamadı. Yeniden denediğinizde yalnız bu taslaklar gönderilir.`);
+            return;
+        }
+
+        this.closeRecommendationModal();
+        this.toastService.success('Hazır',
+            `${groups.size} taslak sipariş oluşturuldu${skippedCount ? `, ${skippedCount} tedarikçisiz kalem atlandı` : ''}.`);
     }
 
     addItem(): void {

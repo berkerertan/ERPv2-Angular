@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { PurchaseRecommendationItem, PurchaseRecommendationResponse } from '../../core/models/purchase-order.model';
+import { CreatePurchaseOrderRequest, PurchaseRecommendationItem, PurchaseRecommendationResponse } from '../../core/models/purchase-order.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
 import { ProductService } from '../../core/services/product.service';
 import { PurchaseOrderService } from '../../core/services/purchase-order.service';
@@ -11,6 +11,40 @@ import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-d
 import { PurchaseOrdersComponent } from './purchase-orders.component';
 
 describe('Satın alma önerisini taslağa aktarma', () => {
+    it('Kısmi başarısızlıkta yalnız doğrulanamayan taslağı aynı sipariş numarasıyla yeniden gönderir', async () => {
+        const create = vi.fn((request: CreatePurchaseOrderRequest) =>
+            request.supplierCariAccountId === 'a' ? of('id-a') : throwError(() => new Error('connection lost')));
+        const getAll = vi.fn(() => of([]));
+        TestBed.configureTestingModule({
+            providers: [
+                ...[CariAccountService, ProductService, WarehouseService, ConfirmService].map(service => ({
+                    provide: service, useValue: {}
+                })),
+                { provide: ToastService, useValue: { success: vi.fn() } },
+                { provide: PurchaseOrderService, useValue: { create, getAll } }
+            ]
+        });
+        const component = TestBed.runInInjectionContext(() => new PurchaseOrdersComponent());
+        component.recommendationWarehouseId.set('warehouse');
+        component.recommendations.set(['a', 'b'].map(id => ({
+            productId: id, productCode: id, productName: id, barcode: '', unit: 'EA', suggestedSupplierCariAccountId: id,
+            onHandQuantity: 0, incomingDraftQuantity: 0, availableQuantity: 0, averageDailySales: 0, daysOfCover: 0,
+            supplierLeadTimeDays: 0, planningDays: 7, criticalStockLevel: 2, minimumStockLevel: 2,
+            targetStockLevel: 2, recommendedOrderQuantity: 2, suggestedUnitPrice: 10, estimatedCost: 20,
+            isCritical: true, recommendationReason: ''
+        })));
+
+        await component.createSupplierSplitDrafts();
+        expect(component.recommendationError()).toContain('1 taslak doğrulanamadı');
+        const pending = create.mock.calls[1][0];
+        create.mockReturnValueOnce(of('id-b'));
+        await component.createSupplierSplitDrafts();
+
+        expect(create).toHaveBeenCalledTimes(3);
+        expect(create).toHaveBeenLastCalledWith(pending);
+        expect(component.recommendationError()).toBe('');
+    });
+
     it.each([
         { secondSupplier: 'supplier-a', expected: 'supplier-a' },
         { secondSupplier: 'supplier-b', expected: '' },
