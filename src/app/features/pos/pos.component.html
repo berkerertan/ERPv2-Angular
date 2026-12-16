@@ -548,12 +548,6 @@
           <span class="open-carts-badge">{{ savedCarts().length }}</span>
         }
       </button>
-
-      <!-- Dokunmatik Yazar Kasa Modu Girişi -->
-      <button class="touch-mode-entry-btn" (click)="enterTouchMode()" title="Tam Ekran Dokunmatik Yazar Kasa Moduna Geç">
-        <span class="material-icons-outlined">point_of_sale</span>
-        <span class="print-label">Kasa Modu (Dokunmatik)</span>
-      </button>
     </div>
 
     <!-- ─── Cart Table ──────────────────────────────── -->
@@ -658,6 +652,10 @@
       <div class="summary-header">
         <span class="material-icons-outlined">receipt</span>
         <h3>Satış Özeti</h3>
+        <button class="touch-mode-entry-btn" (click)="enterTouchMode()" title="Tam Ekran Dokunmatik Kasa Moduna Geç">
+          <span class="material-icons-outlined">touch_app</span>
+          <span>Kasa Modu</span>
+        </button>
       </div>
 
       <!-- Totals -->
