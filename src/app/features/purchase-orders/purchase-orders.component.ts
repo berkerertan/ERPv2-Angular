@@ -76,6 +76,9 @@ export class PurchaseOrdersComponent implements OnInit {
     products = signal<{ id: string; name: string; barcode: string; defaultSalePrice: number }[]>([]);
     warehouses = signal<{ id: string; name: string }[]>([]);
     recommendations = signal<PurchaseRecommendationItem[]>([]);
+    recommendationWarehouseId = signal('');
+    recommendationWarehouseName = computed(() =>
+        this.warehouses().find(warehouse => warehouse.id === this.recommendationWarehouseId())?.name);
     recommendationSummary = signal<PurchaseRecommendationResponse['summary'] | null>(null);
     recommendationGroups = signal<PurchaseRecommendationSupplierGroup[]>([]);
     recommendationHistory = signal<PurchaseRecommendationHistoryListItem[]>([]);
@@ -333,6 +336,7 @@ export class PurchaseOrdersComponent implements OnInit {
             criticalOnly: this.recommendationFilters.criticalOnly
         }).subscribe({
             next: response => {
+                this.recommendationWarehouseId.set(response.warehouseId);
                 this.recommendationSummary.set(response.summary);
                 this.recommendationGroups.set(response.supplierGroups);
                 this.recommendations.set(response.items);
@@ -382,6 +386,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     private applyRecommendationHistoryDetail(detail: PurchaseRecommendationHistoryDetail): void {
+        this.recommendationWarehouseId.set(detail.warehouseId);
         this.selectedRecommendationHistoryId.set(detail.id);
         this.selectedRecommendationHistoryDetail.set(detail);
         this.recommendationSource.set('history');
@@ -412,18 +417,18 @@ export class PurchaseOrdersComponent implements OnInit {
 
     applyRecommendationsToDraft(): void {
         const items = this.recommendations();
-        if (!items.length) {
+        const warehouseId = this.recommendationWarehouseId();
+        if (!warehouseId || !items.length || this.isLoadingRecommendations()) {
             this.toastService.error('Hata', 'Aktarilacak oneri bulunamadi.');
             return;
         }
 
-        const firstSupplierId = this.recommendationFilters.supplierCariAccountId
-            || items.find(x => !!x.suggestedSupplierCariAccountId)?.suggestedSupplierCariAccountId
-            || '';
+        const supplierId = items[0].suggestedSupplierCariAccountId;
+        const sameSupplier = items.every(item => item.suggestedSupplierCariAccountId === supplierId);
 
         this.formData = {
-            supplierCariAccountId: firstSupplierId ?? '',
-            warehouseId: this.recommendationFilters.warehouseId,
+            supplierCariAccountId: sameSupplier ? supplierId ?? '' : '',
+            warehouseId,
             items: items.map(item => ({
                 productId: item.productId,
                 productName: item.productName,
@@ -440,8 +445,8 @@ export class PurchaseOrdersComponent implements OnInit {
 
     createSupplierSplitDrafts(): void {
         const items = this.recommendations();
-        const warehouseId = this.recommendationFilters.warehouseId;
-        if (!warehouseId || !items.length) {
+        const warehouseId = this.recommendationWarehouseId();
+        if (!warehouseId || !items.length || this.isLoadingRecommendations()) {
             this.toastService.error('Hata', 'Bolunecek oneri bulunamadi.');
             return;
         }

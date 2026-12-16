@@ -248,6 +248,9 @@
                     </button>
                     <span class="source-pill" [class.source-pill--history]="recommendationSource() === 'history'">
                         {{ getRecommendationSourceLabel() }}
+                        @if (recommendationSummary() && recommendationWarehouseName(); as warehouseName) {
+                            · {{ warehouseName }}
+                        }
                     </span>
                 </div>
                 @if (recommendationSummary()) {
@@ -420,11 +423,11 @@
 
     <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeRecommendationModal()">Kapat</button>
-        <button class="btn btn-secondary" (click)="createSupplierSplitDrafts()" [disabled]="recommendationGroups().length < 1">
+        <button class="btn btn-secondary" (click)="createSupplierSplitDrafts()" [disabled]="isLoadingRecommendations() || recommendationGroups().length < 1">
             <span class="material-icons-outlined">call_split</span>
             Tedarikçiye Göre Böl
         </button>
-        <button class="btn btn-primary" (click)="applyRecommendationsToDraft()" [disabled]="!recommendations().length">
+        <button class="btn btn-primary" (click)="applyRecommendationsToDraft()" [disabled]="isLoadingRecommendations() || !recommendations().length">
             <span class="material-icons-outlined">content_paste_go</span>
             Taslağa Aktar
         </button>
