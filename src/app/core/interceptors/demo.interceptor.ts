@@ -292,7 +292,12 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
         }
         if (method === 'POST') return ok(`"${newMockId()}"`);
         if (path.includes('/balance')) {
-            return ok(DEMO_STOCK_REPORT.map(s => ({
+            const warehouseId = req.params.get('warehouseId');
+            const warehouseName = DEMO_WAREHOUSES.find(w => w.id === warehouseId)?.name;
+            const balances = warehouseId
+                ? DEMO_STOCK_REPORT.filter(row => row.warehouseName === warehouseName)
+                : DEMO_STOCK_REPORT;
+            return ok(balances.map(s => ({
                 productId: s.productId, productName: s.productName,
                 barcode: s.barcode, warehouseName: s.warehouseName,
                 balance: s.balance, unit: s.unit, totalValue: s.totalValue,

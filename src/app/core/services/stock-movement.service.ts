@@ -50,8 +50,9 @@ export class StockMovementService {
     }
 
     /** Depo+ürün bazlı stok bakiyeleri */
-    getBalances(): Observable<StockBalance[]> {
-        return this.http.get<StockBalance[]>(`${this.apiUrl}/balances`);
+    getBalances(warehouseId?: string): Observable<StockBalance[]> {
+        const params = warehouseId ? new HttpParams().set('warehouseId', warehouseId) : new HttpParams();
+        return this.http.get<StockBalance[]>(`${this.apiUrl}/balances`, { params });
     }
 
     /** Kritik stok uyarıları */

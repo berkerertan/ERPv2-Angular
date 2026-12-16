@@ -13,7 +13,7 @@
         <span class="material-icons-outlined">content_copy</span>
         Sistem Miktarini Doldur
       </button>
-      <button class="btn btn-primary" (click)="saveCount()" [disabled]="isSaving()">
+      <button class="btn btn-primary" (click)="saveCount()" [disabled]="isSaving() || isLoadingBalances()">
         @if (isSaving()) {
         <div class="spinner spinner-sm"></div> Kaydediliyor...
         } @else {
@@ -378,7 +378,7 @@
       <span class="material-icons-outlined">clear_all</span>
       Temizle
     </button>
-    <button class="btn btn-primary btn-sm" (click)="saveCount()" [disabled]="isSaving()">
+    <button class="btn btn-primary btn-sm" (click)="saveCount()" [disabled]="isSaving() || isLoadingBalances()">
       @if (isSaving()) {
       <div class="spinner spinner-sm"></div>
       } @else {

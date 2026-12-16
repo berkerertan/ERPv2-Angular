@@ -89,6 +89,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     private detector: any = null;
     private lastDetectedCode = '';
     private lastDetectedAt = 0;
+    private balanceLoad = 0;
     private audioContext: AudioContext | null = null;
 
     readonly selectedWarehouseName = computed(() => {
@@ -194,17 +195,22 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
 
     loadBalances(): void {
         const whId = this.selectedWarehouseId();
-        if (!whId) return;
+        const load = ++this.balanceLoad;
+        this.rows.set([]);
+        if (!whId) {
+            this.isLoadingBalances.set(false);
+            return;
+        }
 
         this.isLoadingBalances.set(true);
-        this.stockService.getBalances().subscribe({
+        this.stockService.getBalances(whId).subscribe({
             next: balances => {
-                const whName = this.selectedWarehouseName();
-                const filtered = balances.filter(b => !b.warehouseName || b.warehouseName === whName || whName === '');
-                this.rows.set(filtered.map(b => this.mapBalanceToRow(b)));
+                if (load !== this.balanceLoad) return;
+                this.rows.set(balances.map(b => this.mapBalanceToRow(b)));
                 this.isLoadingBalances.set(false);
             },
             error: () => {
+                if (load !== this.balanceLoad) return;
                 this.toastService.error('Hata', 'Stok bakiyeleri yuklenemedi.');
                 this.isLoadingBalances.set(false);
             }
@@ -356,6 +362,8 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     }
 
     async saveCount(): Promise<void> {
+        if (this.isLoadingBalances()) return;
+        const load = this.balanceLoad;
         const whId = this.selectedWarehouseId();
         if (!whId) {
             this.toastService.error('Hata', 'Depo secilmedi.');
@@ -377,7 +385,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             confirmText: 'Kaydet',
             type: 'warning'
         });
-        if (!ok) return;
+        if (!ok || load !== this.balanceLoad || whId !== this.selectedWarehouseId()) return;
 
         this.isSaving.set(true);
         try {
@@ -671,12 +679,13 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     }
 
     private loadBalancesForSession(session: InventoryCountSessionDetail): void {
+        const load = ++this.balanceLoad;
+        this.rows.set([]);
         this.isLoadingBalances.set(true);
-        this.stockService.getBalances().subscribe({
+        this.stockService.getBalances(session.warehouseId).subscribe({
             next: balances => {
-                const whName = session.warehouseName || this.selectedWarehouseName();
-                const filtered = balances.filter(b => !b.warehouseName || b.warehouseName === whName || whName === '');
-                const mapped = filtered.map(b => this.mapBalanceToRow(b));
+                if (load !== this.balanceLoad) return;
+                const mapped = balances.map(b => this.mapBalanceToRow(b));
                 const byProductId = new Map(mapped.map(row => [row.productId, row] as const));
 
                 session.items.forEach(item => {
@@ -703,6 +712,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 this.isLoadingBalances.set(false);
             },
             error: () => {
+                if (load !== this.balanceLoad) return;
                 this.toastService.error('Hata', 'Sayim oturumu bakiyeleri yuklenemedi.');
                 this.isLoadingBalances.set(false);
             }
