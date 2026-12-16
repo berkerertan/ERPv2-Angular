@@ -87,7 +87,7 @@ export interface ElementPaletteItem {
 
 export const WAREHOUSE_PALETTE: ElementPaletteItem[] = [
     {
-        type: 'rack', label: 'Raf Ünitesi', shortLabel: 'Raf', icon: 'shelves',
+        type: 'rack', label: 'Raf Ünitesi', shortLabel: 'Raf', icon: 'view_agenda',
         color: '#3D55B6', defaultW: 2, defaultH: 1, defaultLevels: 4, defaultCapacity: 120,
         defaultCondition: 'ambient', codePrefix: 'RAF', storable: true
     },
@@ -117,7 +117,7 @@ export const WAREHOUSE_PALETTE: ElementPaletteItem[] = [
         defaultCondition: 'ambient', codePrefix: 'SVK', storable: true
     },
     {
-        type: 'forklift', label: 'Forklift / Koridor', shortLabel: 'Koridor', icon: 'forklift',
+        type: 'forklift', label: 'Forklift / Koridor', shortLabel: 'Koridor', icon: 'alt_route',
         color: '#64748b', defaultW: 1, defaultH: 2, defaultLevels: 0, defaultCapacity: 0,
         defaultCondition: 'ambient', codePrefix: 'KOR', storable: false
     },

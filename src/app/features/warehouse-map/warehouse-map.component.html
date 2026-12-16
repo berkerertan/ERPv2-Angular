@@ -297,14 +297,12 @@
                    (dragend)="onDragEnd()"
                    (click)="selectedElementId.set(el.id); $event.stopPropagation()">
 
-                @if (matchedElementIds().has(el.id)) {
-                  <span class="wm-beacon-pill">HEDEF</span>
-                }
-
                 <div class="wm-el-top">
                   <span class="material-icons-outlined wm-el-icon">{{ paletteInfo(el.type).icon }}</span>
                   <strong class="wm-el-code">{{ el.code }}</strong>
-                  @if (isStorable(el.type)) {
+                  @if (matchedElementIds().has(el.id)) {
+                    <span class="wm-beacon-pill">HEDEF</span>
+                  } @else if (isStorable(el.type)) {
                     <span class="material-icons-outlined wm-el-cond-ico"
                           [style.color]="storageConditions[el.storageCondition].color"
                           [title]="storageConditions[el.storageCondition].label">
