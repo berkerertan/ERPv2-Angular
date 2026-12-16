@@ -67,7 +67,7 @@ interface QuickProduct {
     standalone: true,
     imports: [CommonModule, FormsModule],
     templateUrl: './pos.component.html',
-    styleUrl: './pos.component.css'
+    styleUrls: ['./pos.component.css', './pos-touch.component.css']
 })
 export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     private productService = inject(ProductService);
@@ -720,6 +720,13 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
 
     readonly multiplierOptions = [1, 2, 3, 5, 10];
     readonly discountPresets = [0, 5, 10, 15];
+
+    // Serbest Ürün (Manuel İsim + Fiyat + Adet)
+    showFreeItemModal = signal(false);
+    freeItemName = '';
+    freeItemPrice: number | null = null;
+    freeItemQty = 1;
+    readonly freeItemPresets = ['Özel Ürün', 'İşçilik / Montaj', 'Kargo / Nakliye', 'Hediye Paketi', 'Tamir Hizmeti'];
     private readonly FAV_STORAGE_KEY = 'stoknet_pos_favorites_v1';
     private _clockTimer: any = null;
     private _bannerTimer: any = null;
@@ -756,10 +763,12 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
 
     enterTouchMode(): void {
         this.touchMode.set(true);
+        document.body?.classList.add('pos-touch-kiosk-active');
         this.playBeep('tap');
     }
 
     exitTouchMode(): void {
+        document.body?.classList.remove('pos-touch-kiosk-active');
         if (document.fullscreenElement) {
             document.exitFullscreen?.().catch(() => { /* ignore */ });
             this.isFullscreen.set(false);
@@ -971,6 +980,48 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         this.playBeep('tap');
     }
 
+    // ─── Serbest Ürün (Manuel İsim + Fiyat) ─────────────
+    openFreeItemModal(): void {
+        this.freeItemName = '';
+        this.freeItemPrice = null;
+        this.freeItemQty = 1;
+        this.showFreeItemModal.set(true);
+        this.playBeep('tap');
+    }
+
+    closeFreeItemModal(): void {
+        this.showFreeItemModal.set(false);
+    }
+
+    adjustFreeItemQty(delta: number): void {
+        this.freeItemQty = Math.max(1, Math.min(999, (this.freeItemQty || 1) + delta));
+        this.playBeep('tap');
+    }
+
+    selectFreeItemPreset(preset: string): void {
+        this.freeItemName = preset;
+        this.playBeep('tap');
+    }
+
+    addCustomFreeItem(): void {
+        const price = Number(this.freeItemPrice);
+        if (!Number.isFinite(price) || price <= 0) {
+            this.playBeep('error');
+            this.showNotification('Lütfen 0’dan büyük bir birim fiyat girin!', 'warning');
+            return;
+        }
+        const qty = Math.max(1, Math.round(Number(this.freeItemQty) || 1));
+        const cleanName = this.freeItemName.trim() || `Serbest Ürün (₺${price.toFixed(2)})`;
+        const id = `free-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const code = `SERBEST-${String(Date.now()).slice(-4)}`;
+        this.addToCart(id, cleanName, code, Math.round(price * 100) / 100, qty);
+        this.showFreeItemModal.set(false);
+        this.freeItemName = '';
+        this.freeItemPrice = null;
+        this.freeItemQty = 1;
+        this.showNotification(qty > 1 ? `${qty}× ${cleanName} eklendi` : `${cleanName} sepete eklendi`, 'success');
+    }
+
     // ─── Bağlamsal Dokunmatik Numpad ────────────────────
     openFreeItemPad(): void {
         this.touchPadView.set('numpad');
@@ -1041,9 +1092,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
             this.cartDiscountPct.set(pct);
             this.showNotification(pct > 0 ? `%${pct} kasa iskontosu uygulandı` : 'İskonto kaldırıldı', 'info');
         } else if (mode === 'free' && val > 0) {
-            const id = `free-${Date.now()}`;
-            this.addToCart(id, `Serbest Ürün (₺${val.toFixed(2)})`, `SERBEST-${String(Date.now()).slice(-4)}`, val, 1);
-            this.showNotification(`₺${val.toFixed(2)} serbest tutar eklendi`, 'success');
+            const id = `free-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            const cleanName = this.freeItemName.trim() || `Serbest Ürün (₺${val.toFixed(2)})`;
+            this.addToCart(id, cleanName, `SERBEST-${String(Date.now()).slice(-4)}`, Math.round(val * 100) / 100, 1);
+            this.freeItemName = '';
+            this.showNotification(`${cleanName} (₺${val.toFixed(2)}) eklendi`, 'success');
         }
         this.numpadBuffer.set('');
     }
@@ -1241,6 +1294,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     ngOnDestroy(): void {
+        document.body?.classList.remove('pos-touch-kiosk-active');
         if (this._searchTimer) clearTimeout(this._searchTimer);
         if (this._notifTimer) clearTimeout(this._notifTimer);
         if (this._buyerSearchTimer) clearTimeout(this._buyerSearchTimer);

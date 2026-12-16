@@ -1016,6 +1016,7 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         pos.soundEnabled.set(false);
         pos.enterTouchMode();
         expect(pos.touchMode()).toBe(true);
+        expect(document.body.classList.contains('pos-touch-kiosk-active')).toBe(true);
 
         const prod = {
             id: 'p-touch-1', name: 'Kahve Makinesi', barcode: '8690001234567',
@@ -1033,7 +1034,7 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         pos.undoLastAdd();
         expect(pos.getCartQty('p-touch-1')).toBe(4);
 
-        // Numpad ile %10 iskonto ve serbest kalem ekleme
+        // Numpad ile %10 iskonto ve özel isimli serbest kalem ekleme
         pos.setNumpadMode('discount');
         pos.pressNumpad('1');
         pos.pressNumpad('0');
@@ -1041,11 +1042,24 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         expect(pos.cartDiscountPct()).toBe(10);
 
         pos.openFreeItemPad();
+        pos.freeItemName = 'Özel Paketleme';
         pos.pressNumpad('1');
         pos.pressNumpad('5');
         pos.pressNumpad('0');
         pos.applyNumpad();
         expect(pos.cart().length).toBe(2);
+        expect(pos.cart()[1].name).toBe('Özel Paketleme');
+
+        // Serbest Ürün modalı ile manuel isim + fiyat + adet ekleme
+        pos.openFreeItemModal();
+        pos.freeItemName = 'Teknik Montaj İşçiliği';
+        pos.freeItemPrice = 350;
+        pos.adjustFreeItemQty(1); // 2 adet
+        pos.addCustomFreeItem();
+        expect(pos.cart().length).toBe(3);
+        expect(pos.cart()[2].name).toBe('Teknik Montaj İşçiliği');
+        expect(pos.cart()[2].quantity).toBe(2);
+        expect(pos.cart()[2].total).toBe(700);
 
         // Hızlı nakit para üstü ve parçalı ödeme hesaplaması
         const grand = pos.cartGrandTotal;
@@ -1061,7 +1075,12 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         expect(pos.cart().length).toBe(0);
         expect(pos.parkedCarts().length).toBe(1);
         pos.resumeParkedCart(pos.parkedCarts()[0].id);
-        expect(pos.cart().length).toBe(2);
+        expect(pos.cart().length).toBe(3);
         expect(pos.parkedCarts().length).toBe(0);
+
+        // Masaüstüne çıkışta body kiosk sınıfı temizlenir
+        pos.exitTouchMode();
+        expect(pos.touchMode()).toBe(false);
+        expect(document.body.classList.contains('pos-touch-kiosk-active')).toBe(false);
     });
 });

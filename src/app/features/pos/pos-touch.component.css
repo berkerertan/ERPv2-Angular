@@ -1,0 +1,805 @@
+/* ═══════════════════════════════════════════════════════════
+   DOKUNMATIK MOD  —  Kiosk / Restoran / Mağaza Kasası UI
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Settings bar'daki Dokunmatik Mod butonu ─────────────── */
+.touch-mode-entry-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1.5px solid #B9FF66;
+    background: linear-gradient(135deg, #B9FF66 0%, #9ae645 100%);
+    color: #0b111c;
+    font-size: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(185, 255, 102, 0.28);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.touch-mode-entry-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 22px rgba(185, 255, 102, 0.42);
+}
+.touch-mode-entry-btn .material-icons-outlined { font-size: 20px; }
+
+/* ═══ TAM EKRAN DOKUNMATİK YAZAR KASA MODU (KIOSK) ═════════════════════ */
+.touch-pos-layout {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0d131f;
+    color: #f3f6fb;
+    user-select: none;
+    touch-action: manipulation;
+    animation: fadeIn 0.2s ease;
+}
+
+/* Bloklamayan Para Üstü Şeridi */
+.touch-change-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 10px 18px;
+    background: linear-gradient(90deg, #173322 0%, #192b1e 60%, #14222c 100%);
+    border-bottom: 2px solid #B9FF66;
+    flex-shrink: 0;
+}
+.tcb-left { display: flex; align-items: center; gap: 12px; }
+.tcb-icon { font-size: 28px; color: #B9FF66; }
+.tcb-left strong { display: block; font-size: 0.95rem; color: #ffffff; }
+.tcb-meta { font-size: 0.78rem; color: #b7c4d6; }
+.tcb-change-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 16px; border-radius: 999px;
+    background: #B9FF66; color: #0b111c;
+}
+.tcb-change-pill span { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.6px; }
+.tcb-change-pill strong { font-size: 1.25rem; font-weight: 900; }
+.tcb-actions { display: flex; align-items: center; gap: 8px; }
+.tcb-print-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 40px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid rgba(185, 255, 102, 0.45);
+    background: rgba(185, 255, 102, 0.14); color: #B9FF66;
+    font-weight: 700; cursor: pointer;
+}
+.tcb-close-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06); color: #cbd5e1;
+    display: grid; place-items: center; cursor: pointer;
+}
+
+/* Üst Kasa Çubuğu */
+.touch-topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    min-height: 66px;
+    flex-shrink: 0;
+    background: #141c2b;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 5;
+}
+.touch-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding-right: 10px; border-right: 1px solid rgba(255, 255, 255, 0.09);
+}
+.touch-brand-dot {
+    width: 14px; height: 14px; border-radius: 4px;
+    background: #B9FF66; box-shadow: 0 0 12px rgba(185, 255, 102, 0.7);
+}
+.touch-brand-title {
+    display: block; font-size: 0.92rem; font-weight: 900;
+    letter-spacing: 0.5px; color: #ffffff;
+}
+.touch-brand-clock {
+    display: block; font-size: 0.72rem; font-weight: 600;
+    color: #94a3b8; font-variant-numeric: tabular-nums;
+}
+.touch-search-wrap {
+    flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px;
+    background: #1b2436; border: 1.5px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px; padding: 0 5px 0 14px; height: 44px;
+}
+.touch-search-wrap:focus-within { border-color: #B9FF66; }
+.touch-search-wrap .material-icons-outlined { color: #94a3b8; font-size: 22px; }
+.touch-search-input {
+    flex: 1; border: none; background: transparent;
+    color: #ffffff; font-size: 1rem; font-weight: 500; outline: none; min-width: 0;
+}
+.touch-search-input::placeholder { color: #64748b; }
+.touch-clear-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: none;
+    background: rgba(255, 255, 255, 0.08); color: #cbd5e1;
+    display: grid; place-items: center; cursor: pointer;
+}
+.touch-scan-inline {
+    width: 40px; height: 38px; border-radius: 9px; border: none;
+    background: #B9FF66; color: #0b111c;
+    display: grid; place-items: center; cursor: pointer;
+}
+.touch-select {
+    height: 44px; line-height: 1.2; padding: 0 14px; border-radius: 11px;
+    border: 1.5px solid rgba(255, 255, 255, 0.1); background: #1b2436;
+    color: #f8fafc; font-size: 0.85rem; font-weight: 600; cursor: pointer; outline: none;
+}
+.touch-parked-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.touch-parked-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 40px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid rgba(220, 111, 49, 0.55);
+    background: rgba(220, 111, 49, 0.18); color: #fdba74;
+    font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.touch-parked-pill .parked-del { font-size: 16px; opacity: 0.75; }
+.touch-top-tools { display: flex; align-items: center; gap: 6px; }
+.touch-tool-btn {
+    width: 44px; height: 44px; border-radius: 11px;
+    border: 1.5px solid rgba(255, 255, 255, 0.1); background: #1b2436;
+    color: #94a3b8; display: grid; place-items: center; cursor: pointer;
+    transition: all 0.12s;
+}
+.touch-tool-btn.active {
+    border-color: rgba(185, 255, 102, 0.45);
+    background: rgba(185, 255, 102, 0.14); color: #B9FF66;
+}
+.touch-desktop-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 44px; padding: 0 14px; border-radius: 11px;
+    border: 1.5px solid rgba(255, 255, 255, 0.14); background: #1e293b;
+    color: #e2e8f0; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+}
+.touch-desktop-btn:hover { background: #334155; }
+
+/* Ana Split Düzen (Sol Katalog + Sağ Altın Bölge) */
+.touch-main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 430px;
+    overflow: hidden;
+    min-height: 0;
+}
+.touch-left-handed .touch-main {
+    grid-template-columns: 430px 1fr;
+}
+.touch-left-handed .touch-cart-panel {
+    order: -1;
+    border-left: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Sol Bölge: Katalog */
+.touch-catalog-zone {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    background: #0d131f;
+}
+
+/* Hızlı Çarpan + İskonto + Serbest Tutar Şeridi */
+.touch-quick-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: #121a29;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    flex-shrink: 0;
+}
+.touch-mult-group, .touch-disc-group {
+    display: flex; align-items: center; gap: 5px;
+}
+.tqb-label {
+    font-size: 0.66rem; font-weight: 800; letter-spacing: 0.7px;
+    color: #64748b; margin-right: 2px;
+}
+.touch-mult-btn, .touch-disc-btn {
+    min-width: 44px; height: 38px; padding: 0 10px; border-radius: 9px;
+    border: 1.5px solid rgba(255, 255, 255, 0.1); background: #1b2436;
+    color: #cbd5e1; font-size: 0.82rem; font-weight: 800; cursor: pointer;
+    transition: transform 0.08s, background 0.12s;
+}
+.touch-mult-btn:active, .touch-disc-btn:active { transform: scale(0.94); }
+.touch-mult-btn.active {
+    background: #B9FF66; border-color: #B9FF66; color: #0b111c;
+}
+.touch-disc-btn.active {
+    background: rgba(220, 111, 49, 0.22); border-color: #DC6F31; color: #fdba74;
+}
+.touch-free-btn {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    height: 38px; padding: 0 14px; border-radius: 9px;
+    border: 1.5px solid rgba(69, 155, 190, 0.5);
+    background: rgba(69, 155, 190, 0.16); color: #7dd3fc;
+    font-size: 0.82rem; font-weight: 700; cursor: pointer;
+}
+
+/* Yatay Büyük Kategori Hapları */
+.touch-cat-ribbon {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    background: #101725;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.touch-cat-ribbon::-webkit-scrollbar { display: none; }
+.touch-cat-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 46px; padding: 0 14px; border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.08); background: #182132;
+    color: #cbd5e1; font-size: 0.86rem; font-weight: 700;
+    white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    transition: all 0.12s;
+}
+.touch-cat-pill.active {
+    border-color: var(--cat-clr, #B9FF66);
+    background: color-mix(in srgb, var(--cat-clr, #B9FF66) 20%, #182132);
+    color: #ffffff;
+}
+.tcp-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cat-clr, #B9FF66);
+}
+.tcp-count {
+    font-size: 0.72rem; font-weight: 800; padding: 2px 7px;
+    border-radius: 999px; background: rgba(255, 255, 255, 0.09); color: #e2e8f0;
+}
+
+/* Büyük Dokunmatik Ürün Karoları */
+.touch-products {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 12px;
+    align-content: start;
+}
+.touch-tile {
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 148px;
+    padding: 14px; border-radius: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.09);
+    background: #172030; cursor: pointer; text-align: left;
+    position: relative; overflow: hidden;
+    transition: transform 0.08s ease, border-color 0.12s, box-shadow 0.12s;
+}
+.touch-tile::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--tile-clr, #B9FF66);
+}
+.touch-tile:hover {
+    border-color: var(--tile-clr, #B9FF66);
+    background: #1c273b;
+}
+.touch-tile:active {
+    transform: scale(0.95);
+    border-color: #B9FF66;
+}
+.touch-tile-in-cart {
+    border-color: rgba(185, 255, 102, 0.65);
+    box-shadow: 0 0 0 1px rgba(185, 255, 102, 0.25), 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+.touch-tile-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; margin-bottom: 8px;
+}
+.touch-tile-cat {
+    font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.4px; color: var(--tile-clr, #B9FF66);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.touch-tile-badges { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.touch-in-cart-qty {
+    padding: 2px 8px; border-radius: 999px;
+    background: #B9FF66; color: #0b111c;
+    font-size: 0.74rem; font-weight: 900;
+}
+.touch-fav-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: none;
+    background: rgba(255, 255, 255, 0.06); color: #64748b;
+    display: grid; place-items: center; cursor: pointer;
+}
+.touch-fav-btn.faved { color: #facc15; background: rgba(250, 204, 21, 0.14); }
+.touch-fav-btn .material-icons-outlined { font-size: 16px; }
+.touch-tile-name {
+    font-size: 0.92rem; font-weight: 700; color: #f8fafc;
+    line-height: 1.35; max-height: calc(1.35em * 2); min-height: calc(1.35em * 2);
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+}
+.touch-tile-footer {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.touch-tile-unit { font-size: 0.72rem; color: #94a3b8; font-weight: 600; }
+.touch-tile-price { font-size: 1.12rem; font-weight: 900; color: #B9FF66; }
+.touch-no-product {
+    grid-column: 1 / -1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    padding: 60px 20px; color: #94a3b8;
+}
+.touch-no-product .material-icons-outlined { font-size: 52px; opacity: 0.45; }
+.touch-reset-filter {
+    padding: 10px 18px; border-radius: 10px; border: 1px solid #B9FF66;
+    background: rgba(185, 255, 102, 0.12); color: #B9FF66;
+    font-weight: 700; cursor: pointer;
+}
+
+/* Kasa İçi Çapraz Satış Şeridi */
+.touch-cross-strip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px; overflow-x: auto; flex-shrink: 0;
+    background: #131c2c; border-top: 1px solid rgba(185, 255, 102, 0.22);
+}
+.tcs-label {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 0.76rem; font-weight: 800; color: #B9FF66; white-space: nowrap;
+}
+.tcs-label .material-icons-outlined { font-size: 16px; }
+.tcs-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid rgba(185, 255, 102, 0.3);
+    background: rgba(185, 255, 102, 0.08); color: #f8fafc;
+    font-size: 0.78rem; white-space: nowrap; cursor: pointer;
+}
+.tcs-chip strong { max-width: 175px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.tcs-chip span { color: #B9FF66; font-weight: 800; }
+
+/* ─── Sağ Panel (Altın Bölge): Sepet + Ödeme / Numpad ─────────────────── */
+.touch-cart-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
+    background: #141c2b;
+}
+.touch-cart-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: #182132; flex-shrink: 0;
+}
+.tch-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.94rem; font-weight: 800; color: #ffffff;
+}
+.tch-title .material-icons-outlined { color: #B9FF66; font-size: 20px; }
+.touch-cart-badge {
+    background: #B9FF66; color: #0b111c;
+    font-size: 0.74rem; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+}
+.tch-actions { display: flex; gap: 6px; }
+.tch-icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1); background: #202b40;
+    color: #cbd5e1; display: grid; place-items: center; cursor: pointer;
+}
+.tch-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.tch-icon-btn.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+.touch-cart-items { flex: 1; overflow-y: auto; padding: 8px 10px; min-height: 110px; }
+.touch-cart-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 36px 20px; text-align: center; color: #94a3b8;
+}
+.touch-cart-empty .material-icons-outlined { font-size: 42px; color: #B9FF66; opacity: 0.4; }
+.touch-cart-empty strong { color: #e2e8f0; font-size: 0.95rem; }
+.touch-cart-empty span { font-size: 0.78rem; }
+
+.touch-cart-row {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 10px 12px; margin-bottom: 7px; border-radius: 12px;
+    background: #1b2436; border: 1.5px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer; transition: border-color 0.12s;
+}
+.touch-cart-row.selected {
+    border-color: #B9FF66;
+    background: rgba(185, 255, 102, 0.07);
+}
+.touch-cart-info { display: flex; align-items: center; gap: 8px; }
+.touch-cart-idx {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #B9FF66; color: #0b111c;
+    font-size: 0.72rem; font-weight: 900; display: grid; place-items: center; flex-shrink: 0;
+}
+.touch-cart-title-wrap { flex: 1; min-width: 0; }
+.touch-cart-pname {
+    display: block; font-size: 0.88rem; font-weight: 700; color: #ffffff;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.touch-cart-unit-price { font-size: 0.72rem; color: #94a3b8; }
+.touch-qty-row { display: flex; align-items: center; gap: 8px; }
+.touch-qty-btn {
+    width: 42px; height: 40px; border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.14); background: #243047;
+    color: #ffffff; display: grid; place-items: center; cursor: pointer;
+}
+.touch-qty-btn.plus { background: rgba(185, 255, 102, 0.16); border-color: rgba(185, 255, 102, 0.4); color: #B9FF66; }
+.touch-qty-btn:active { transform: scale(0.92); }
+.touch-qty-val { font-size: 1.05rem; font-weight: 900; min-width: 28px; text-align: center; color: #ffffff; }
+.touch-cart-line-total {
+    flex: 1; text-align: right; font-size: 0.98rem; font-weight: 800; color: #B9FF66;
+}
+.touch-remove-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: none;
+    background: rgba(239, 68, 68, 0.14); color: #f87171;
+    display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+}
+
+/* Toplam Ekranı */
+.touch-totals {
+    padding: 10px 14px; border-top: 1px solid rgba(255, 255, 255, 0.09);
+    background: #101724; flex-shrink: 0;
+}
+.touch-total-meta {
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 0.74rem; color: #94a3b8; margin-bottom: 4px;
+}
+.tt-disc { color: #fb923c; font-weight: 700; }
+.touch-grand {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 0.92rem; font-weight: 800; color: #cbd5e1;
+}
+.touch-grand-val {
+    font-size: 1.65rem; font-weight: 900; color: #B9FF66;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Ödeme / Numpad Sekmeleri */
+.touch-pad-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    padding: 8px 12px 4px; background: #141c2b; flex-shrink: 0;
+}
+.tpt-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    height: 38px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1); background: #1b2436;
+    color: #94a3b8; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+}
+.tpt-btn.active {
+    background: rgba(185, 255, 102, 0.15); border-color: #B9FF66; color: #B9FF66;
+}
+.tpt-btn .material-icons-outlined { font-size: 18px; }
+
+/* Ödeme Yöntemleri (4'lü Grid) */
+.touch-pay-methods {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    padding: 8px 12px; flex-shrink: 0;
+}
+.touch-pay-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 58px; min-width: 0; border-radius: 11px;
+    border: 2px solid rgba(255, 255, 255, 0.1); background: #1b2436;
+    color: #94a3b8; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+}
+.touch-pay-btn .material-icons-outlined { font-size: 21px; }
+.touch-pay-cash.touch-pay-active   { background: rgba(78, 149, 106, 0.22); border-color: #4E956A; color: #86efac; }
+.touch-pay-card.touch-pay-active   { background: rgba(61, 85, 182, 0.24); border-color: #60a5fa; color: #93c5fd; }
+.touch-pay-split.touch-pay-active  { background: rgba(188, 95, 207, 0.22); border-color: #BC5FCF; color: #f0abfc; }
+.touch-pay-credit.touch-pay-active { background: rgba(220, 111, 49, 0.22); border-color: #DC6F31; color: #fdba74; }
+
+/* Hızlı Nakit Banknotları */
+.touch-quick-cash {
+    padding: 4px 12px 8px; flex-shrink: 0;
+}
+.tqc-bills {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+}
+.tqc-bill-btn {
+    height: 40px; border-radius: 9px;
+    border: 1.5px solid rgba(255, 255, 255, 0.12); background: #1c273b;
+    color: #e2e8f0; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+}
+.tqc-bill-btn.exact { border-color: rgba(185, 255, 102, 0.45); color: #B9FF66; }
+.tqc-bill-btn.selected { background: #B9FF66; border-color: #B9FF66; color: #0b111c; }
+.tqc-change-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 7px; padding: 7px 10px; border-radius: 9px;
+    background: rgba(185, 255, 102, 0.1); border: 1px solid rgba(185, 255, 102, 0.3);
+    font-size: 0.8rem; color: #cbd5e1;
+}
+.tqc-change-val strong { color: #B9FF66; font-size: 0.96rem; }
+
+/* Parçalı Ödeme Kutusu */
+.touch-split-box { padding: 4px 12px 8px; flex-shrink: 0; }
+.tsb-presets { display: flex; gap: 6px; margin-bottom: 7px; }
+.tsb-presets button {
+    flex: 1; height: 34px; border-radius: 8px;
+    border: 1px solid rgba(188, 95, 207, 0.4); background: rgba(188, 95, 207, 0.12);
+    color: #f0abfc; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+}
+.tsb-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tsb-inputs label, .tsb-card-rem {
+    padding: 7px 10px; border-radius: 10px; background: #1b2436;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex; flex-direction: column; gap: 2px;
+}
+.tsb-inputs label span, .tsb-card-rem span { font-size: 0.68rem; color: #94a3b8; font-weight: 700; }
+.tsb-inputs input {
+    width: 100%; border: none; background: transparent; color: #B9FF66;
+    font-size: 1rem; font-weight: 800; outline: none;
+}
+.tsb-card-rem strong { font-size: 1rem; font-weight: 800; color: #93c5fd; }
+
+/* Bağlamsal Numpad */
+.touch-numpad-box { padding: 6px 12px 8px; flex-shrink: 0; }
+.tnp-modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 6px; }
+.tnp-modes button {
+    height: 32px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #1b2436; color: #94a3b8; font-size: 0.7rem; font-weight: 700; cursor: pointer;
+}
+.tnp-modes button.active { background: #B9FF66; border-color: #B9FF66; color: #0b111c; }
+.tnp-display {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 12px; border-radius: 10px; background: #0d131f;
+    border: 1.5px solid rgba(185, 255, 102, 0.35); margin-bottom: 6px;
+}
+.tnp-mode-tag { font-size: 0.68rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.6px; }
+.tnp-display strong { font-size: 1.25rem; font-weight: 900; color: #B9FF66; font-variant-numeric: tabular-nums; }
+.tnp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.tnp-key {
+    height: 44px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1); background: #1e293d;
+    color: #ffffff; font-size: 1.05rem; font-weight: 800; cursor: pointer;
+    display: grid; place-items: center;
+}
+.tnp-key:active { transform: scale(0.94); background: #2c3a54; }
+.tnp-key.clear { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+.tnp-key.back { background: #25324a; color: #cbd5e1; }
+.tnp-key.apply {
+    grid-column: span 2;
+    background: #B9FF66; border-color: #B9FF66; color: #0b111c; font-size: 0.9rem; font-weight: 900;
+}
+
+/* Veresiye alıcı */
+.touch-buyer-wrap {
+    padding: 6px 12px 8px; flex-shrink: 0; position: relative;
+}
+.touch-buyer-search {
+    display: flex; align-items: center; gap: 8px;
+    background: #1b2436; border: 1.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px; padding: 0 12px; height: 42px;
+}
+.touch-buyer-search:focus-within { border-color: #B9FF66; }
+.touch-buyer-search .material-icons-outlined { font-size: 18px; color: #94a3b8; flex-shrink: 0; }
+.touch-buyer-search input {
+    flex: 1; border: none; background: transparent;
+    color: #ffffff; font-size: 0.9rem; outline: none;
+}
+.touch-buyer-dropdown {
+    position: absolute; bottom: 52px; left: 12px; right: 12px; z-index: 60;
+    background: #182132; border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+}
+.touch-buyer-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; width: 100%; background: none;
+    border: none; cursor: pointer; text-align: left; color: #f8fafc;
+}
+.touch-buyer-item:hover { background: #243047; }
+.touch-buyer-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #B9FF66; color: #0b111c;
+    font-weight: 800; font-size: 0.875rem;
+    display: grid; place-items: center; flex-shrink: 0;
+}
+.touch-buyer-name { font-size: 0.875rem; font-weight: 700; color: #ffffff; flex: 1; }
+.touch-buyer-phone { font-size: 0.75rem; color: #94a3b8; }
+.touch-buyer-selected {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: rgba(185, 255, 102, 0.1); border: 1.5px solid rgba(185, 255, 102, 0.35);
+    border-radius: 10px;
+}
+.touch-buyer-change {
+    margin-left: auto; display: grid; place-items: center;
+    background: none; border: none; color: #cbd5e1; cursor: pointer; padding: 4px;
+}
+
+/* Altın Bölge Alt Satış Butonları */
+.touch-checkout-bar {
+    display: flex; gap: 8px;
+    padding: 8px 12px 12px; flex-shrink: 0;
+    background: #101724; border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.touch-exact-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 64px; padding: 0 14px; border-radius: 14px;
+    border: 2px solid #B9FF66; background: rgba(185, 255, 102, 0.14);
+    color: #B9FF66; font-size: 0.82rem; font-weight: 900;
+    cursor: pointer; white-space: nowrap;
+}
+.touch-exact-btn:active { transform: scale(0.96); }
+.touch-complete-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 64px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #B9FF66 0%, #8be02c 100%);
+    color: #0b111c; font-size: 1rem; font-weight: 900; letter-spacing: 0.4px;
+    cursor: pointer; box-shadow: 0 6px 22px rgba(185, 255, 102, 0.35);
+    transition: transform 0.1s, opacity 0.15s;
+}
+.touch-complete-btn:active:not(:disabled) { transform: scale(0.97); }
+.touch-complete-btn:disabled {
+    background: #232d42; color: #64748b; box-shadow: none; cursor: not-allowed;
+}
+.touch-complete-btn .material-icons-outlined { font-size: 24px; }
+.touch-complete-amount {
+    font-size: 0.88rem; font-weight: 900;
+    background: rgba(11, 17, 28, 0.15);
+    padding: 3px 10px; border-radius: 999px;
+}
+
+@media (max-width: 1024px) {
+    .touch-main, .touch-left-handed .touch-main {
+        grid-template-columns: 1fr 370px;
+    }
+    .touch-products {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    }
+}
+@media (max-width: 780px) {
+    .touch-main, .touch-left-handed .touch-main {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+    }
+    .touch-cart-panel { max-height: 52vh; }
+}
+
+
+/* ── Numpad İçi Serbest Ürün Adı & Serbest Ürün Modalı ────────────────── */
+.tnp-name-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    margin-bottom: 6px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(185, 255, 102, 0.35);
+    background: #0d131f;
+    color: #ffffff;
+    font-size: 0.86rem;
+    font-weight: 600;
+    outline: none;
+    box-sizing: border-box;
+}
+.tnp-name-input:focus { border-color: #B9FF66; }
+
+.free-item-modal {
+    z-index: 1003;
+    max-width: 500px;
+    width: calc(100% - 32px);
+}
+.free-item-body {
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.free-item-desc {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+.free-item-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.free-preset-chip {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+}
+.free-preset-chip.active,
+.free-preset-chip:hover {
+    border-color: #B9FF66;
+    background: rgba(185, 255, 102, 0.14);
+    color: #B9FF66;
+}
+.free-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.free-field label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+.free-input {
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-input, var(--bg-secondary));
+    color: var(--text-primary);
+    font-size: 0.96rem;
+    font-weight: 600;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+.free-input:focus { border-color: #B9FF66; }
+.free-input-price {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #B9FF66;
+}
+.free-row-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 12px;
+}
+.free-qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.free-qty-btn {
+    width: 44px;
+    height: 46px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.free-qty-btn.plus {
+    border-color: rgba(185, 255, 102, 0.45);
+    background: rgba(185, 255, 102, 0.14);
+    color: #B9FF66;
+}
+.free-qty-input {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    text-align: center;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-input, var(--bg-secondary));
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 800;
+    outline: none;
+}
+.free-total-preview {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(185, 255, 102, 0.09);
+    border: 1px solid rgba(185, 255, 102, 0.32);
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+}
+.free-total-preview strong {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #B9FF66;
+}

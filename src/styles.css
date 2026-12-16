@@ -857,3 +857,16 @@ h6 {
     width: 100%;
   }
 }
+
+/* POS Tam Ekran Dokunmatik Kasa Modu — yan menü ve üst bar çakışmasını tamamen engeller */
+body.pos-touch-kiosk-active app-sidebar,
+body.pos-touch-kiosk-active app-header {
+  display: none !important;
+}
+
+body.pos-touch-kiosk-active .main-content {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh !important;
+  animation: none !important;
+}

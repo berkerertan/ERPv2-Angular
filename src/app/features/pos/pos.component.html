@@ -116,9 +116,9 @@
           }
         </div>
 
-        <button class="touch-free-btn" (click)="openFreeItemPad()">
-          <span class="material-icons-outlined">add_card</span>
-          <span>Serbest Tutar</span>
+        <button class="touch-free-btn" (click)="openFreeItemModal()">
+          <span class="material-icons-outlined">add_box</span>
+          <span>Serbest Ürün</span>
         </button>
       </div>
 
@@ -401,6 +401,10 @@
             <button [class.active]="numpadMode() === 'discount'" (click)="setNumpadMode('discount')">İsk %</button>
             <button [class.active]="numpadMode() === 'free'" (click)="setNumpadMode('free')">Serbest</button>
           </div>
+          @if (numpadMode() === 'free') {
+            <input type="text" class="tnp-name-input" placeholder="Ürün adı yazın (örn. Özel İşçilik)..."
+                   [(ngModel)]="freeItemName" />
+          }
           <div class="tnp-display">
             <span class="tnp-mode-tag">
               {{ numpadMode() === 'qty' ? 'ADET' : numpadMode() === 'price' ? 'FİYAT ₺' : numpadMode() === 'cash' ? 'ALINAN ₺' : numpadMode() === 'discount' ? 'İSKONTO %' : 'SERBEST ₺' }}
@@ -1057,9 +1061,79 @@
 </div>
 }
 
+<!-- ═══ SERBEST ÜRÜN EKLE MODALI (MANUEL İSİM & FİYAT) ═══ -->
+@if (showFreeItemModal()) {
+<div class="overlay overlay-top" (click)="closeFreeItemModal()"></div>
+<div class="modal free-item-modal">
+  <div class="modal-header">
+    <h2>
+      <span class="material-icons-outlined" style="color: var(--primary-400); vertical-align: middle; margin-right: 6px;">add_box</span>
+      Serbest Ürün Ekle
+    </h2>
+    <button class="modal-close" (click)="closeFreeItemModal()">
+      <span class="material-icons-outlined">close</span>
+    </button>
+  </div>
+  <div class="free-item-body">
+    <p class="free-item-desc">Katalogda kayıtlı olmayan bir ürün veya hizmet için isim, birim fiyat ve adet girerek anında sepete ekleyin.</p>
+
+    <div class="free-item-presets">
+      @for (preset of freeItemPresets; track preset) {
+        <button type="button" class="free-preset-chip" [class.active]="freeItemName === preset"
+                (click)="selectFreeItemPreset(preset)">
+          {{ preset }}
+        </button>
+      }
+    </div>
+
+    <div class="free-field">
+      <label for="free-item-name">Ürün / Hizmet Adı</label>
+      <input id="free-item-name" type="text" class="free-input"
+             placeholder="Örn: Özel Koli Bandı, Teknik Montaj, Paketleme..."
+             [(ngModel)]="freeItemName" (keydown.enter)="addCustomFreeItem()" />
+    </div>
+
+    <div class="free-row-grid">
+      <div class="free-field">
+        <label for="free-item-price">Birim Fiyat (₺)</label>
+        <input id="free-item-price" type="number" min="0.01" step="0.01" class="free-input free-input-price"
+               placeholder="0.00" [(ngModel)]="freeItemPrice" (keydown.enter)="addCustomFreeItem()" />
+      </div>
+
+      <div class="free-field">
+        <label>Adet</label>
+        <div class="free-qty-stepper">
+          <button type="button" class="free-qty-btn" (click)="adjustFreeItemQty(-1)">
+            <span class="material-icons-outlined">remove</span>
+          </button>
+          <input type="number" min="1" class="free-qty-input" [(ngModel)]="freeItemQty" />
+          <button type="button" class="free-qty-btn plus" (click)="adjustFreeItemQty(1)">
+            <span class="material-icons-outlined">add</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (freeItemPrice && freeItemPrice > 0) {
+      <div class="free-total-preview">
+        <span>Sepet Tutarı (KDV Hariç)</span>
+        <strong>₺{{ (freeItemPrice * (freeItemQty || 1)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</strong>
+      </div>
+    }
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" (click)="closeFreeItemModal()">Vazgeç</button>
+    <button class="btn btn-primary" (click)="addCustomFreeItem()" [disabled]="!freeItemPrice || freeItemPrice <= 0">
+      <span class="material-icons-outlined">add_shopping_cart</span>
+      Sepete Ekle
+    </button>
+  </div>
+</div>
+}
+
 <!-- ═══ NOTIFICATION TOAST ══════════════════════════════ -->
 @if (notification()) {
-<div class="pos-toast" [class.toast-success]="notification()!.type === 'success'"
+<div class="pos-toast" [class.pos-toast-top]="touchMode()" [class.toast-success]="notification()!.type === 'success'"
   [class.toast-warning]="notification()!.type === 'warning'" [class.toast-info]="notification()!.type === 'info'">
   <span class="material-icons-outlined">
     {{ notification()!.type === 'success' ? 'check_circle' : notification()!.type === 'warning' ? 'warning' : 'info' }}
