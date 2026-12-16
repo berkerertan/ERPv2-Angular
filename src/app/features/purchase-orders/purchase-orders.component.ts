@@ -495,12 +495,11 @@ export class PurchaseOrdersComponent implements OnInit {
             const results = await Promise.allSettled(attempts.map(async request =>
                 firstValueFrom(this.purchaseOrderService.create(request))));
             this.pendingSplitDrafts = attempts.filter((_, index) => results[index].status === 'rejected');
-            if (this.pendingSplitDrafts.length) {
-                const orders = await firstValueFrom(this.purchaseOrderService.getAll()).catch(() => []);
-                this.pendingSplitDrafts = this.pendingSplitDrafts.filter(request => !orders.some(order =>
-                    order.orderNo === request.orderNo && order.warehouseId === request.warehouseId
-                    && order.supplierCariAccountId === request.supplierCariAccountId));
-            }
+            const matches = await Promise.all(this.pendingSplitDrafts.map(async request => {
+                const order = await firstValueFrom(this.purchaseOrderService.findByNumber(request.orderNo)).catch(() => null);
+                return order?.warehouseId === request.warehouseId && order.supplierCariAccountId === request.supplierCariAccountId;
+            }));
+            this.pendingSplitDrafts = this.pendingSplitDrafts.filter((_, index) => !matches[index]);
         } finally {
             this.isCreatingSplitDrafts.set(false);
         }

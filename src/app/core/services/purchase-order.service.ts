@@ -25,6 +25,11 @@ export class PurchaseOrderService {
         return this.http.get<PurchaseOrder>(`${this.apiUrl}/${id}`);
     }
 
+    findByNumber(orderNo: string): Observable<Pick<PurchaseOrder, 'id' | 'supplierCariAccountId' | 'warehouseId'>> {
+        return this.http.get<Pick<PurchaseOrder, 'id' | 'supplierCariAccountId' | 'warehouseId'>>(
+            `${this.apiUrl}/by-number`, { params: { orderNo } });
+    }
+
     getRecommendations(params: {
         warehouseId: string;
         supplierCariAccountId?: string;

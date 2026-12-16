@@ -11,17 +11,20 @@ import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-d
 import { PurchaseOrdersComponent } from './purchase-orders.component';
 
 describe('Satın alma önerisini taslağa aktarma', () => {
-    it('Kısmi başarısızlıkta yalnız doğrulanamayan taslağı aynı sipariş numarasıyla yeniden gönderir', async () => {
+    it.each([true, false])('Yanıtı kaybolan siparişi numarasından arar (kayıt bulundu: %s)', async found => {
         const create = vi.fn((request: CreatePurchaseOrderRequest) =>
             request.supplierCariAccountId === 'a' ? of('id-a') : throwError(() => new Error('connection lost')));
         const getAll = vi.fn(() => of([]));
+        const findByNumber = vi.fn((orderNo: string) => found
+            ? of({ id: 'id-b', warehouseId: 'warehouse', supplierCariAccountId: 'b' })
+            : throwError(() => new Error(`Order ${orderNo} not found`)));
         TestBed.configureTestingModule({
             providers: [
                 ...[CariAccountService, ProductService, WarehouseService, ConfirmService].map(service => ({
                     provide: service, useValue: {}
                 })),
                 { provide: ToastService, useValue: { success: vi.fn() } },
-                { provide: PurchaseOrderService, useValue: { create, getAll } }
+                { provide: PurchaseOrderService, useValue: { create, getAll, findByNumber } }
             ]
         });
         const component = TestBed.runInInjectionContext(() => new PurchaseOrdersComponent());
@@ -35,8 +38,14 @@ describe('Satın alma önerisini taslağa aktarma', () => {
         })));
 
         await component.createSupplierSplitDrafts();
-        expect(component.recommendationError()).toContain('1 taslak doğrulanamadı');
         const pending = create.mock.calls[1][0];
+        expect(findByNumber).toHaveBeenCalledExactlyOnceWith(pending.orderNo);
+        if (found) {
+            expect(create).toHaveBeenCalledTimes(2);
+            expect(component.recommendationError()).toBe('');
+            return;
+        }
+        expect(component.recommendationError()).toContain('1 taslak doğrulanamadı');
         create.mockReturnValueOnce(of('id-b'));
         await component.createSupplierSplitDrafts();
 
