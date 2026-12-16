@@ -176,9 +176,15 @@
                 <td class="text-muted">{{ m.createdAt }}</td>
                 <td>
                   <div class="actions-cell">
+                    @if (m.transferRequestId && !m.reversesTransferId && m.movementType === 'Out') {
+                      <button class="btn btn-secondary btn-sm" [disabled]="reversingTransfer()" (click)="reverseTransfer(m.transferRequestId)">Ters kaydet</button>
+                    } @else if (m.reversesTransferId) {
+                      <span class="text-muted">Ters transfer</span>
+                    } @else if (!m.transferRequestId) {
                     <button class="action-btn delete" title="Sil" (click)="deleteMovement(m.id)">
                       <span class="material-icons-outlined">delete</span>
                     </button>
+                    }
                   </div>
                 </td>
               </tr>

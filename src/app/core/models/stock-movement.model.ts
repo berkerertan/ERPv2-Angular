@@ -24,6 +24,8 @@ export enum StockMovementReason {
 }
 
 export interface StockMovement {
+    transferRequestId?: string | null;
+    reversesTransferId?: string | null;
     id: string;
     warehouseId: string;
     productId: string;

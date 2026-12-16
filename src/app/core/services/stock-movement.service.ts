@@ -106,6 +106,10 @@ export class StockMovementService {
     }
 
     /** Fire/Zayi kanıt görseli/evrak yükleme */
+    reverseTransfer(id: string): Observable<TransferStockResult> {
+        return this.http.post<TransferStockResult>(`${this.apiUrl}/transfer/${id}/reverse`, {});
+    }
+
     uploadProof(file: File): Observable<StockMovementProofUploadResponse> {
         const formData = new FormData();
         formData.append('file', file);

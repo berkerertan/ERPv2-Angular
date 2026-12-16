@@ -15,6 +15,8 @@ import { sanitizeUrl } from '../../core/security/security.util';
 type TabType = 'movements' | 'balances' | 'alerts' | 'transfer';
 
 interface MovementRow {
+    transferRequestId?: string | null;
+    reversesTransferId?: string | null;
     id: string;
     productId: string;
     productName: string;
@@ -172,7 +174,9 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
                     quantity:     m.quantity,
                     unitPrice:    m.unitPrice || 0,
                     description:  m.referenceNo || '',
-                    createdAt:    m.movementDateUtc
+                    createdAt:    m.movementDateUtc,
+                    transferRequestId: m.transferRequestId,
+                    reversesTransferId: m.reversesTransferId
                         ? new Date(m.movementDateUtc).toLocaleDateString('tr-TR')
                         : '—'
                 })));
@@ -455,6 +459,30 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
 
     // ── Transfer ──────────────────────────────────────────────────────────────
     private transferRetry?: { signature: string; requestId: string };
+    reversingTransfer = signal(false);
+
+    async reverseTransfer(id: string): Promise<void> {
+        if (this.reversingTransfer()) return;
+        const confirmed = await this.confirmService.confirm({
+            title: 'Transferi ters kaydet',
+            message: 'Ürün, hedef depodan ilk çıkış deposuna geri aktarılacak.',
+            confirmText: 'Ters kaydet',
+            type: 'warning'
+        });
+        if (!confirmed || this.reversingTransfer()) return;
+        this.reversingTransfer.set(true);
+        this.stockService.reverseTransfer(id).subscribe({
+            next: () => {
+                this.reversingTransfer.set(false);
+                this.reload();
+                this.toastService.success('Transfer düzeltildi', 'Ters transfer kaydedildi.');
+            },
+            error: err => {
+                this.reversingTransfer.set(false);
+                this.toastService.error('Transfer düzeltilemedi', err.error?.detail || (typeof err.error === 'string' ? err.error : 'Hedef depo stoğunu kontrol edin.'));
+            }
+        });
+    }
 
     openTransferModal(): void {
         this.transferData = this.emptyTransfer();
