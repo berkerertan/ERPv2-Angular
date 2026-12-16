@@ -50,6 +50,12 @@ import { StockMovementsComponent } from '../../features/stock-movements/stock-mo
 import { PurchaseOrdersComponent } from '../../features/purchase-orders/purchase-orders.component';
 import { TreasuryComponent } from '../../features/treasury/treasury.component';
 import { PosComponent, computeQuickCashOptions } from '../../features/pos/pos.component';
+import { WarehouseMapComponent } from '../../features/warehouse-map/warehouse-map.component';
+import {
+    WarehouseLayoutService,
+    canPlaceElement,
+    findMaterialsAcrossLayouts
+} from './warehouse-layout.service';
 import { ActivatedRoute } from '@angular/router';
 import { BankTransactionType } from '../models/accounting.model';
 
@@ -1082,5 +1088,50 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         pos.exitTouchMode();
         expect(pos.touchMode()).toBe(false);
         expect(document.body.classList.contains('pos-touch-kiosk-active')).toBe(false);
+    });
+
+    it('WarehouseLayoutService & WarehouseMapComponent support 2D floor design, multi-floor collision checks, and material location search', () => {
+        const svc = TestBed.inject(WarehouseLayoutService);
+        svc.resetAllToDefaults();
+        const plans = svc.layouts();
+        expect(plans.length).toBeGreaterThanOrEqual(3);
+
+        // Multi-floor material search: Dell XPS lives on Floor 2 (index 1) of wh-1
+        const hits = findMaterialsAcrossLayouts(plans, 'Dell XPS');
+        expect(hits.length).toBeGreaterThanOrEqual(1);
+        expect(hits[0].warehouseId).toBe('wh-1');
+        expect(hits[0].floorIndex).toBe(1);
+        expect(hits[0].element.code).toBe('M2-KLT1');
+        expect(hits[0].distanceMeters).toBeGreaterThan(0);
+
+        // Collision check: occupied on floor 0 (el-a1 at x:1,y:1,w:3,h:1), free on floor 2
+        const mainPlan = plans[0];
+        expect(canPlaceElement(mainPlan, 1, 1, 2, 1, undefined, 0)).toBe(false);
+        expect(canPlaceElement(mainPlan, 1, 1, 2, 1, undefined, 2)).toBe(true);
+
+        // Component design & field locator operations
+        const comp = TestBed.runInInjectionContext(() => new WarehouseMapComponent());
+        comp.ngOnInit();
+        httpMock.expectOne(r => r.url.includes('/products')).flush([]);
+        comp.focusSearchHit(hits[0]);
+        expect(comp.activeFloorIndex()).toBe(1);
+        expect(comp.selectedElementId()).toBe(hits[0].element.id);
+
+        // Switch to design mode, place a new pallet on empty space (0, 5) on floor 1, then undo
+        comp.mode.set('design');
+        const beforeCount = comp.floorElements().length;
+        expect(comp.placeNewElement('pallet', 0, 5)).toBe(true);
+        expect(comp.floorElements().length).toBe(beforeCount + 1);
+
+        // Add custom material to newly placed pallet
+        comp.newItem.productName = 'Özel Bakır Bobin';
+        comp.newItem.qty = 25;
+        comp.newItem.level = 'Palet 1 · Zemin';
+        comp.addMaterialToSelected();
+        expect(comp.selectedElement()?.items.some(i => i.productName === 'Özel Bakır Bobin')).toBe(true);
+
+        // Undo restores prior layout cleanly
+        comp.undo();
+        expect(comp.floorElements().length).toBe(beforeCount);
     });
 });

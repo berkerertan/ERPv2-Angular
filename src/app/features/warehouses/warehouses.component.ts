@@ -1,32 +1,135 @@
-import { Component, signal } from '@angular/core'; import { CommonModule } from '@angular/common'; import { FormsModule } from '@angular/forms';
-@Component({ selector: 'app-warehouses', standalone: true, imports: [CommonModule, FormsModule], templateUrl: './warehouses.component.html', styleUrls: ['./warehouses.component.css', '../../shared/styles/crud-page.css'] })
+import { Component, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import {
+    WarehouseLayoutService,
+    calculateOccupancyPct
+} from '../../core/services/warehouse-layout.service';
+import { WarehouseMapComponent } from '../warehouse-map/warehouse-map.component';
+import { ToastService } from '../../core/services/toast.service';
+
+interface WarehouseRow {
+    id: string;
+    name: string;
+    branchName: string;
+    address: string;
+    isActive: boolean;
+}
+
+@Component({
+    selector: 'app-warehouses',
+    standalone: true,
+    imports: [CommonModule, FormsModule, WarehouseMapComponent],
+    templateUrl: './warehouses.component.html',
+    styleUrls: ['./warehouses.component.css', '../../shared/styles/crud-page.css']
+})
 export class WarehousesComponent {
-    searchTerm = ''; showModal = signal(false); editingItem = signal<any>(null);
-    formData = { name: '', address: '' };
+    private readonly layoutService = inject(WarehouseLayoutService);
+    private readonly toast = inject(ToastService);
+
+    activeTab = signal<'list' | 'designer'>('list');
+    activeMapWarehouseId = signal<string>('wh-1');
+
+    searchTerm = '';
+    showModal = signal(false);
+    editingItem = signal<WarehouseRow | null>(null);
+    formData = { name: '', branchName: 'İstanbul Merkez Şube', address: '' };
     sortColumn = '';
     sortDir: 'asc' | 'desc' = 'asc';
-    sort(col: string): void {
-        if (this.sortColumn === col) { this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc'; }
-        else { this.sortColumn = col; this.sortDir = 'asc'; }
-    }
-    items = signal([
-        { id: '1', name: 'Ana Depo', branchName: 'İstanbul Merkez Şube', address: 'İstanbul, Tuzla', isActive: true },
-        { id: '2', name: 'Şube Depo', branchName: 'Ankara Şube', address: 'Ankara, OSTİM', isActive: true },
-        { id: '3', name: 'İade Depo', branchName: 'İstanbul Merkez Şube', address: 'İstanbul, Tuzla', isActive: false },
+
+    items = signal<WarehouseRow[]>([
+        { id: 'wh-1', name: 'Merkez Ana Depo', branchName: 'İstanbul Tuzla Lojistik', address: 'İstanbul, Tuzla OSB 4. Cadde', isActive: true },
+        { id: 'wh-2', name: 'Ankara Bölge Deposu', branchName: 'Ankara OSTİM Şube', address: 'Ankara, OSTİM 100. Yıl Bulvarı', isActive: true },
+        { id: 'wh-3', name: 'İade & Kalite Kontrol Deposu', branchName: 'İstanbul Tuzla Ek Bina', address: 'İstanbul, Tuzla Ek Tesis', isActive: true }
     ]);
-    get filteredItems() {
-        const t = this.searchTerm.toLowerCase();
-        let list = !t ? this.items() : this.items().filter(i => i.name.toLowerCase().includes(t));
+
+    sort(col: string): void {
+        if (this.sortColumn === col) {
+            this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.sortColumn = col;
+            this.sortDir = 'asc';
+        }
+    }
+
+    get filteredItems(): WarehouseRow[] {
+        const t = this.searchTerm.toLowerCase().trim();
+        let list = !t
+            ? this.items()
+            : this.items().filter(i =>
+                i.name.toLowerCase().includes(t) ||
+                i.branchName.toLowerCase().includes(t) ||
+                i.address.toLowerCase().includes(t)
+            );
         if (this.sortColumn) {
             const dir = this.sortDir === 'asc' ? 1 : -1;
-            const col = this.sortColumn;
-            list = [...list].sort((a, b) => typeof (a as any)[col] === 'number' ? dir * ((a as any)[col] - (b as any)[col]) : dir * String((a as any)[col]).localeCompare(String((b as any)[col]), 'tr'));
+            const col = this.sortColumn as keyof WarehouseRow;
+            list = [...list].sort((a, b) =>
+                dir * String(a[col] ?? '').localeCompare(String(b[col] ?? ''), 'tr')
+            );
         }
         return list;
     }
-    openAddModal(): void { this.editingItem.set(null); this.formData = { name: '', address: '' }; this.showModal.set(true); }
-    openEditModal(item: any): void { this.editingItem.set(item); this.formData = { ...item }; this.showModal.set(true); }
-    closeModal(): void { this.showModal.set(false); }
-    save(): void { if (this.editingItem()) { this.items.update(l => l.map(i => i.id === this.editingItem().id ? { ...i, ...this.formData } : i)); } else { this.items.update(l => [...l, { id: Date.now().toString(), ...this.formData, branchName: 'Şube', isActive: true }]); } this.closeModal(); }
-    deleteItem(id: string): void { this.items.update(l => l.filter(i => i.id !== id)); }
+
+    warehouseStats(whId: string): { floors: number; elements: number; skus: number; occupancy: number } {
+        const plan = this.layoutService.getPlan(whId);
+        if (!plan) return { floors: 1, elements: 0, skus: 0, occupancy: 0 };
+        const storables = plan.elements.filter(e => e.capacity > 0);
+        const occupancy = storables.length
+            ? Math.round(storables.reduce((s, e) => s + calculateOccupancyPct(e), 0) / storables.length)
+            : 0;
+        const skus = plan.elements.reduce((s, e) => s + e.items.length, 0);
+        return {
+            floors: plan.floors?.length || 1,
+            elements: storables.length,
+            skus,
+            occupancy
+        };
+    }
+
+    openDesignerFor(wh: WarehouseRow): void {
+        this.layoutService.ensurePlan(wh.id, wh.name, wh.branchName);
+        this.activeMapWarehouseId.set(wh.id);
+        this.activeTab.set('designer');
+    }
+
+    openAddModal(): void {
+        this.editingItem.set(null);
+        this.formData = { name: '', branchName: 'İstanbul Merkez Şube', address: '' };
+        this.showModal.set(true);
+    }
+
+    openEditModal(item: WarehouseRow): void {
+        this.editingItem.set(item);
+        this.formData = { name: item.name, branchName: item.branchName, address: item.address };
+        this.showModal.set(true);
+    }
+
+    closeModal(): void {
+        this.showModal.set(false);
+    }
+
+    save(): void {
+        const name = this.formData.name.trim();
+        if (!name) return;
+        const editing = this.editingItem();
+        if (editing) {
+            this.items.update(l => l.map(i => i.id === editing.id ? { ...i, ...this.formData, name } : i));
+            const existingPlan = this.layoutService.getPlan(editing.id);
+            if (existingPlan) {
+                this.layoutService.savePlan({ ...existingPlan, warehouseName: name, branchName: this.formData.branchName });
+            }
+            this.toast.success('Depo Güncellendi', `${name} bilgileri kaydedildi.`);
+        } else {
+            const newId = `wh-${Date.now()}`;
+            this.items.update(l => [...l, { id: newId, name, branchName: this.formData.branchName || 'Merkez Şube', address: this.formData.address, isActive: true }]);
+            this.layoutService.ensurePlan(newId, name, this.formData.branchName || 'Merkez Şube');
+            this.toast.success('Yeni Depo Oluşturuldu', `${name} eklendi ve 2D krokisi tasarıma hazır.`);
+        }
+        this.closeModal();
+    }
+
+    deleteItem(id: string): void {
+        this.items.update(l => l.filter(i => i.id !== id));
+    }
 }

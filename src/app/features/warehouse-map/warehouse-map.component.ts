@@ -1,190 +1,672 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import {
+    ElementPaletteItem,
+    MaterialSearchHit,
+    STORAGE_CONDITIONS,
+    StorageCondition,
+    WAREHOUSE_PALETTE,
+    WarehouseElement,
+    WarehouseElementType,
+    WarehouseFloorPlan,
+    WarehouseLayoutService,
+    WarehouseStoredItem,
+    calculateOccupancyPct,
+    canPlaceElement,
+    computeWalkingDistanceMeters,
+    findMaterialsAcrossLayouts
+} from '../../core/services/warehouse-layout.service';
+import { ProductService } from '../../core/services/product.service';
 import { ToastService } from '../../core/services/toast.service';
-
-interface ShelfSlot {
-    code: string;
-    aisle: 'A' | 'B' | 'C';
-    occupancyPct: number;
-    sku: string;
-    productName: string;
-    qty: number;
-    unit: string;
-    lotNo: string;
-}
 
 @Component({
     selector: 'app-warehouse-map',
     standalone: true,
-    imports: [CommonModule],
-    template: `
-    <div class="erp-page">
-      <div class="erp-head">
-        <div>
-          <h1 class="erp-title">2D Depo Raf &amp; Doluluk Haritası<span class="curly">{{ '{' }}{{ slots().length }} Raf{{ '}' }}</span></h1>
-          <p class="erp-sub">A / B / C koridorları canlı doluluk ısı haritası, raf bazlı SKU/Lot inceleme ve hızlı stok takviyesi</p>
-        </div>
-        <div class="legend">
-          <span class="leg"><i style="background:var(--cat-green)"></i> Müsait (&lt;60%)</span>
-          <span class="leg"><i style="background:var(--cat-orange)"></i> Yoğun (60–85%)</span>
-          <span class="leg"><i style="background:var(--cat-red)"></i> Dolu (&gt;85%)</span>
-        </div>
-      </div>
-
-      <div class="kpi-strip">
-        <div class="kpi-box" style="--accent: var(--cat-lime)">
-          <span class="kpi-lbl">Ortalama Depo Doluluğu</span>
-          <strong class="kpi-num" style="color:var(--primary-400)">%{{ avgOccupancy() }}</strong>
-          <small>Merkez Depo · 3 koridor</small>
-        </div>
-        <div class="kpi-box" style="--accent: var(--cat-green)">
-          <span class="kpi-lbl">Müsait Raf</span>
-          <strong class="kpi-num">{{ availableCount() }}</strong>
-          <small>Mal kabul için uygun</small>
-        </div>
-        <div class="kpi-box" style="--accent: var(--cat-red)">
-          <span class="kpi-lbl">Kapasite Sınırında</span>
-          <strong class="kpi-num">{{ fullCount() }}</strong>
-          <small>%85 üzeri dolu raf</small>
-        </div>
-        <div class="kpi-box" style="--accent: var(--cat-cyan)">
-          <span class="kpi-lbl">Toplam Raftaki Birim</span>
-          <strong class="kpi-num">{{ totalUnits().toLocaleString('tr-TR') }}</strong>
-          <small>Barkodlu konum takibi</small>
-        </div>
-      </div>
-
-      <div class="map-layout">
-        <div class="aisles-panel">
-          @for (aisle of ['A', 'B', 'C']; track aisle) {
-          <div class="aisle-block">
-            <div class="aisle-title">Koridor {{ aisle }}</div>
-            <div class="shelf-grid">
-              @for (slot of slotsByAisle(aisle); track slot.code) {
-              <button type="button" class="shelf-cell"
-                [class.selected]="selectedCode() === slot.code"
-                [attr.data-level]="levelOf(slot.occupancyPct)"
-                (click)="selectedCode.set(slot.code)">
-                <span class="shelf-code">{{ slot.code }}</span>
-                <strong class="shelf-pct">%{{ slot.occupancyPct }}</strong>
-                <span class="shelf-sku">{{ slot.sku }}</span>
-              </button>
-              }
-            </div>
-          </div>
-          }
-        </div>
-
-        @if (selectedSlot(); as s) {
-        <aside class="inspector-panel">
-          <div class="ins-head">
-            <span class="code-pill">{{ s.code }}</span>
-            <span class="badge" [ngClass]="s.occupancyPct >= 85 ? 'badge-danger' : s.occupancyPct >= 60 ? 'badge-warning' : 'badge-success'">
-              %{{ s.occupancyPct }} Dolu
-            </span>
-          </div>
-          <h3>{{ s.productName }}</h3>
-          <p class="muted-txt">SKU: {{ s.sku }} · Lot: {{ s.lotNo }}</p>
-
-          <div class="ins-metrics">
-            <div><small>Mevcut Miktar</small><strong>{{ s.qty }} {{ s.unit }}</strong></div>
-            <div><small>Koridor</small><strong>Koridor {{ s.aisle }}</strong></div>
-          </div>
-
-          <div class="ins-actions">
-            <button type="button" class="btn btn-secondary btn-sm" (click)="adjustQty(s, -10)">-10 Çıkış</button>
-            <button type="button" class="btn btn-primary btn-sm" (click)="adjustQty(s, 10)">+10 Giriş</button>
-          </div>
-        </aside>
-        }
-      </div>
-    </div>
-    `,
-    styles: [`
-      .erp-page { max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
-      .erp-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
-      .erp-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
-      .curly { font-family: 'Space Grotesk', sans-serif; font-size: 0.78rem; color: var(--text-muted); vertical-align: super; margin-left: 4px; }
-      .erp-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
-      .legend { display: flex; gap: 14px; font-size: 0.76rem; color: var(--text-secondary); flex-wrap: wrap; }
-      .leg { display: inline-flex; align-items: center; gap: 6px; }
-      .leg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-      .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-      .kpi-box { background: var(--bg-card); border: 1px solid var(--border-color); border-top: 3px solid var(--accent); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
-      .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); }
-      .kpi-num { font-size: 1.48rem; font-weight: 700; color: var(--text-primary); }
-      .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
-      .map-layout { display: grid; grid-template-columns: minmax(0, 8fr) minmax(280px, 4fr); gap: 18px; align-items: start; }
-      .aisles-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
-      .aisle-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
-      .shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-      .shelf-cell { padding: 12px; border-radius: 16px; background: var(--bg-elevated); border: 1.5px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; text-align: left; transition: all 150ms; }
-      .shelf-cell[data-level="low"] { border-color: rgba(78,149,106,0.55); }
-      .shelf-cell[data-level="mid"] { border-color: rgba(220,111,49,0.65); }
-      .shelf-cell[data-level="high"] { border-color: rgba(197,80,80,0.75); }
-      .shelf-cell.selected { background: var(--bg-hover); box-shadow: 0 0 0 2px rgba(185,255,102,0.45); transform: translateY(-2px); }
-      .shelf-code { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
-      .shelf-pct { font-size: 1.15rem; color: var(--text-primary); }
-      .shelf-sku { font-size: 0.7rem; color: var(--primary-400); font-weight: 600; }
-      .inspector-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-      .ins-head { display: flex; justify-content: space-between; align-items: center; }
-      .code-pill { padding: 3px 10px; border-radius: 999px; background: rgba(185,255,102,0.14); color: var(--primary-400); font-weight: 700; font-size: 0.78rem; }
-      .ins-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--bg-elevated); padding: 12px; border-radius: 14px; }
-      .ins-metrics small { display: block; font-size: 0.7rem; color: var(--text-muted); }
-      .ins-metrics strong { font-size: 1rem; color: var(--text-primary); }
-      .ins-actions { display: flex; gap: 8px; }
-      .ins-actions .btn { flex: 1; }
-      .muted-txt { color: var(--text-muted); font-size: 0.78rem; }
-      @media (max-width: 960px) { .map-layout { grid-template-columns: 1fr; } .kpi-strip, .shelf-grid { grid-template-columns: repeat(2, 1fr); } }
-    `]
+    imports: [CommonModule, FormsModule],
+    templateUrl: './warehouse-map.component.html',
+    styleUrl: './warehouse-map.component.css'
 })
-export class WarehouseMapComponent {
-    private toast = inject(ToastService);
+export class WarehouseMapComponent implements OnInit, OnChanges {
+    @Input() initialWarehouseId?: string;
 
-    slots = signal<ShelfSlot[]>([
-        { code: 'A-01-01', aisle: 'A', occupancyPct: 92, sku: 'SKU-1042', productName: 'Endüstriyel Matkap Seti 18V',        qty: 92,  unit: 'Set',  lotNo: 'LOT-2026-S019' },
-        { code: 'A-01-02', aisle: 'A', occupancyPct: 48, sku: 'SKU-4012', productName: 'Akrilik Dış Cephe Boyası 15L',       qty: 48,  unit: 'Kova', lotNo: 'LOT-2026-A104' },
-        { code: 'A-02-01', aisle: 'A', occupancyPct: 76, sku: 'SKU-1189', productName: 'Bakır Kablo 3x2.5mm 100m',           qty: 76,  unit: 'Top',  lotNo: 'LOT-2026-K201' },
-        { code: 'A-02-02', aisle: 'A', occupancyPct: 30, sku: 'SKU-3304', productName: 'Pirinç Küresel Vana 1/2',            qty: 120, unit: 'Adet', lotNo: 'LOT-2026-V090' },
-        { code: 'A-03-01', aisle: 'A', occupancyPct: 84, sku: 'PHN-001',  productName: 'Apple iPhone 15 Pro 256GB (Kilitli)',qty: 28,  unit: 'Adet', lotNo: 'LOT-2026-IP15' },
-        { code: 'A-03-02', aisle: 'A', occupancyPct: 62, sku: 'PHN-002',  productName: 'Samsung Galaxy S24 Ultra 512GB',     qty: 24,  unit: 'Adet', lotNo: 'LOT-2026-S24U' },
-        { code: 'B-01-01', aisle: 'B', occupancyPct: 88, sku: 'SKU-9021', productName: 'LED Panel 60x60 40W',                qty: 220, unit: 'Adet', lotNo: 'LOT-2026-M310' },
-        { code: 'B-01-02', aisle: 'B', occupancyPct: 55, sku: 'SKU-5510', productName: 'Epoksi Yapıştırıcı 400ml',           qty: 55,  unit: 'Adet', lotNo: 'LOT-2025-K882' },
-        { code: 'B-02-01', aisle: 'B', occupancyPct: 22, sku: 'SKU-7741', productName: 'İş Güvenliği Montu',                 qty: 69,  unit: 'Adet', lotNo: 'LOT-2026-T410' },
-        { code: 'B-02-02', aisle: 'B', occupancyPct: 68, sku: 'SKU-7742', productName: 'Çelik Burunlu Ayakkabı S3',          qty: 68,  unit: 'Çift', lotNo: 'LOT-2026-T411' },
-        { code: 'B-03-01', aisle: 'B', occupancyPct: 79, sku: 'LPT-001',  productName: 'Apple MacBook Pro M3 14" 512GB',     qty: 14,  unit: 'Adet', lotNo: 'LOT-2026-MBP3' },
-        { code: 'B-03-02', aisle: 'B', occupancyPct: 44, sku: 'SES-001',  productName: 'Sony WH-1000XM5 ANC Kulaklık',       qty: 36,  unit: 'Adet', lotNo: 'LOT-2026-XM50' },
-        { code: 'C-01-01', aisle: 'C', occupancyPct: 95, sku: 'HM-ALU-60',productName: 'Alüminyum Kasa Çerçeve',             qty: 380, unit: 'Adet', lotNo: 'LOT-2026-H112' },
-        { code: 'C-01-02', aisle: 'C', occupancyPct: 40, sku: 'HM-DRV-40',productName: 'LED Sürücü 40W',                     qty: 160, unit: 'Adet', lotNo: 'LOT-2026-H115' },
-        { code: 'C-02-01', aisle: 'C', occupancyPct: 64, sku: 'HM-SAC-65',productName: 'DKP Sac Pano Gövdesi',               qty: 32,  unit: 'Adet', lotNo: 'LOT-2026-H208' },
-        { code: 'C-02-02', aisle: 'C', occupancyPct: 18, sku: 'HM-SIG-32',productName: 'Otomat Sigorta 32A',                 qty: 90,  unit: 'Adet', lotNo: 'LOT-2026-H210' },
-        { code: 'C-03-01', aisle: 'C', occupancyPct: 86, sku: 'HM-AKU-12V',productName: '12V 9Ah Kuru Tip UPS Aküsü',        qty: 96,  unit: 'Adet', lotNo: 'LOT-2026-AK90' },
-        { code: 'C-03-02', aisle: 'C', occupancyPct: 52, sku: 'STK-0029', productName: 'Endüstriyel Streç Film 23 Mikron',   qty: 110, unit: 'Rulo', lotNo: 'LOT-2026-STR2' }
-    ]);
+    private readonly layoutService = inject(WarehouseLayoutService);
+    private readonly productService = inject(ProductService, { optional: true });
+    private readonly route = inject(ActivatedRoute, { optional: true });
+    private readonly toast = inject(ToastService);
 
-    selectedCode = signal('A-01-01');
+    readonly palette = WAREHOUSE_PALETTE;
+    readonly storageConditions = STORAGE_CONDITIONS;
+    readonly storageConditionKeys = Object.keys(STORAGE_CONDITIONS) as StorageCondition[];
+    readonly quickSearchSamples = ['Matkap', 'iPhone 15', 'Dell XPS', 'LED Panel', 'Bakır Kablo', 'UPS Akü'];
+    readonly packagingPresets = [
+        'Orijinal Koli', 'Streçli Euro Palet', 'Köpük Korumalı Kutu',
+        'Orijinal Güvenlik Mühürlü', 'Avrupa Kasa', 'MSDS Etiketli Koli', 'Antistatik Paket'
+    ];
 
-    readonly selectedSlot = computed(() => this.slots().find(s => s.code === this.selectedCode()) ?? this.slots()[0]);
-    readonly avgOccupancy = computed(() => Math.round(this.slots().reduce((s, x) => s + x.occupancyPct, 0) / this.slots().length));
-    readonly availableCount = computed(() => this.slots().filter(s => s.occupancyPct < 60).length);
-    readonly fullCount = computed(() => this.slots().filter(s => s.occupancyPct >= 85).length);
-    readonly totalUnits = computed(() => this.slots().reduce((s, x) => s + x.qty, 0));
+    // ── Core State ────────────────────────────────────────────
+    readonly allPlans = this.layoutService.layouts;
+    selectedWarehouseId = signal<string>('wh-1');
+    activeFloorIndex = signal<number>(0);
+    mode = signal<'locator' | 'design'>('locator');
+    showHeatmap = signal<boolean>(false);
+    showRoute = signal<boolean>(true);
+    searchAllWarehouses = signal<boolean>(true);
+    conditionFilter = signal<'all' | StorageCondition>('all');
 
-    slotsByAisle(a: string): ShelfSlot[] {
-        return this.slots().filter(s => s.aisle === a);
+    searchQuery = signal<string>('');
+    selectedElementId = signal<string | null>(null);
+    highlightedItemId = signal<string | null>(null);
+
+    // ── Design Mode Tool & Drag State ─────────────────────────
+    activeTool = signal<WarehouseElementType | null>(null);
+    dragPayload = signal<{ kind: 'palette'; type: WarehouseElementType } | { kind: 'move'; elementId: string } | null>(null);
+    hoverCell = signal<{ x: number; y: number } | null>(null);
+    private undoStack = signal<WarehouseFloorPlan[]>([]);
+
+    // ── Add / Move Material State ─────────────────────────────
+    showAddItemForm = signal<boolean>(false);
+    erpCatalog = signal<Array<{ id: string; code: string; name: string; barcode: string; unit: string }>>([]);
+    newItem = {
+        sku: '',
+        productName: '',
+        barcode: '',
+        qty: 10,
+        unit: 'Adet',
+        level: 'Kat 1 · Göz A',
+        packaging: 'Orijinal Koli',
+        lotNo: ''
+    };
+    movingItemId = signal<string | null>(null);
+    moveTargetElementId = '';
+
+    // ── Computed Active Plan & Floor Elements ─────────────────
+    readonly currentPlan = computed<WarehouseFloorPlan>(() => {
+        const list = this.allPlans();
+        return list.find(p => p.warehouseId === this.selectedWarehouseId()) ?? list[0];
+    });
+
+    readonly floorNames = computed<string[]>(() => {
+        const plan = this.currentPlan();
+        return plan.floors && plan.floors.length > 0 ? plan.floors : ['1. Kat (Zemin)'];
+    });
+
+    readonly floorElements = computed<WarehouseElement[]>(() => {
+        const plan = this.currentPlan();
+        const floor = this.activeFloorIndex();
+        return plan.elements.filter(e => (e.floor ?? 0) === floor);
+    });
+
+    readonly colIndices = computed(() => Array.from({ length: this.currentPlan().cols }, (_, i) => i));
+    readonly rowIndices = computed(() => Array.from({ length: this.currentPlan().rows }, (_, i) => i));
+
+    readonly gridCells = computed(() => {
+        const cols = this.currentPlan().cols;
+        const rows = this.currentPlan().rows;
+        const cells: Array<{ x: number; y: number }> = [];
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                cells.push({ x, y });
+            }
+        }
+        return cells;
+    });
+
+    readonly searchHits = computed<MaterialSearchHit[]>(() => {
+        const q = this.searchQuery().trim();
+        if (!q) return [];
+        const onlyWh = this.searchAllWarehouses() ? undefined : this.selectedWarehouseId();
+        return findMaterialsAcrossLayouts(this.allPlans(), q, onlyWh);
+    });
+
+    readonly matchedElementIds = computed<Set<string>>(() => {
+        const wh = this.currentPlan().warehouseId;
+        const fl = this.activeFloorIndex();
+        return new Set(
+            this.searchHits()
+                .filter(h => h.warehouseId === wh && h.floorIndex === fl)
+                .map(h => h.element.id)
+        );
+    });
+
+    readonly selectedElement = computed<WarehouseElement | null>(() => {
+        const id = this.selectedElementId();
+        if (!id) return null;
+        return this.currentPlan().elements.find(e => e.id === id) ?? null;
+    });
+
+    readonly storableElementsOnFloor = computed(() =>
+        this.floorElements().filter(e => this.isStorable(e.type))
+    );
+
+    // ── KPIs ──────────────────────────────────────────────────
+    readonly kpiAvgOccupancy = computed(() => {
+        const storables = this.currentPlan().elements.filter(e => this.isStorable(e.type) && e.capacity > 0);
+        if (!storables.length) return 0;
+        const sum = storables.reduce((s, e) => s + calculateOccupancyPct(e), 0);
+        return Math.round(sum / storables.length);
+    });
+
+    readonly kpiTotalUnits = computed(() =>
+        this.currentPlan().elements.reduce((s, e) => s + e.items.reduce((a, it) => a + it.qty, 0), 0)
+    );
+
+    readonly kpiTotalSkus = computed(() =>
+        this.currentPlan().elements.reduce((s, e) => s + e.items.length, 0)
+    );
+
+    readonly kpiStorableCount = computed(() =>
+        this.currentPlan().elements.filter(e => this.isStorable(e.type)).length
+    );
+
+    // ── SVG Bird's-Eye Route Path (Entrance/Elevator -> Target Rack) ──
+    readonly routePath = computed<{
+        viewBox: string;
+        points: string;
+        startX: number;
+        startY: number;
+        endX: number;
+        endY: number;
+        distanceMeters: number;
+    } | null>(() => {
+        if (!this.showRoute() || this.mode() === 'design') return null;
+        const target = this.selectedElement();
+        const plan = this.currentPlan();
+        if (!target || (target.floor ?? 0) !== this.activeFloorIndex()) return null;
+        if (!this.isStorable(target.type)) return null;
+
+        const floorEls = this.floorElements();
+        const anchor = floorEls.find(e => e.type === 'dispatch' || e.type === 'receiving');
+        const cell = 100;
+        const sx = anchor ? (anchor.x + anchor.w / 2) * cell : 50;
+        const sy = anchor ? (anchor.y + anchor.h / 2) * cell : (plan.rows - 0.5) * cell;
+        const ex = (target.x + target.w / 2) * cell;
+        const ey = (target.y + target.h / 2) * cell;
+        if (Math.abs(sx - ex) < 10 && Math.abs(sy - ey) < 10) return null;
+
+        // Corridor-aware L-bend via nearest forklift corridor column if present
+        const corridor = floorEls.find(e => e.type === 'forklift');
+        let points: string;
+        if (corridor) {
+            const cx = (corridor.x + corridor.w / 2) * cell;
+            points = `${sx},${sy} ${cx},${sy} ${cx},${ey} ${ex},${ey}`;
+        } else {
+            points = `${sx},${sy} ${sx},${ey} ${ex},${ey}`;
+        }
+        return {
+            viewBox: `0 0 ${plan.cols * cell} ${plan.rows * cell}`,
+            points,
+            startX: sx,
+            startY: sy,
+            endX: ex,
+            endY: ey,
+            distanceMeters: computeWalkingDistanceMeters(plan, target)
+        };
+    });
+
+    ngOnInit(): void {
+        const qpWh = this.route?.snapshot.queryParamMap.get('warehouseId');
+        const qpMode = this.route?.snapshot.queryParamMap.get('mode');
+        const targetWh = this.initialWarehouseId || qpWh;
+        if (targetWh && this.allPlans().some(p => p.warehouseId === targetWh)) {
+            this.selectedWarehouseId.set(targetWh);
+        } else if (this.allPlans().length > 0) {
+            this.selectedWarehouseId.set(this.allPlans()[0].warehouseId);
+        }
+        if (qpMode === 'design') {
+            this.mode.set('design');
+        }
+        this.selectFirstStorable();
+        this.loadErpProducts();
     }
 
-    levelOf(pct: number): string {
+    ngOnChanges(changes: SimpleChanges): void {
+        if (changes['initialWarehouseId'] && this.initialWarehouseId) {
+            const exists = this.allPlans().some(p => p.warehouseId === this.initialWarehouseId);
+            if (exists) {
+                this.selectedWarehouseId.set(this.initialWarehouseId);
+                this.activeFloorIndex.set(0);
+                this.selectFirstStorable();
+            }
+        }
+    }
+
+    private loadErpProducts(): void {
+        this.productService?.getAll().subscribe({
+            next: rows => {
+                this.erpCatalog.set(rows.map(p => ({
+                    id: p.id,
+                    code: p.code || `SKU-${p.id.slice(0, 5).toUpperCase()}`,
+                    name: p.name,
+                    barcode: p.barcodeEan13 || p.barcode || '',
+                    unit: p.unit || 'Adet'
+                })));
+            },
+            error: () => { /* optional */ }
+        });
+    }
+
+    private selectFirstStorable(): void {
+        const first = this.floorElements().find(e => this.isStorable(e.type));
+        this.selectedElementId.set(first?.id ?? null);
+    }
+
+    // ── Helpers ───────────────────────────────────────────────
+    colLetter(index: number): string {
+        return String.fromCharCode(65 + index);
+    }
+
+    paletteInfo(type: WarehouseElementType): ElementPaletteItem {
+        return this.palette.find(p => p.type === type) ?? this.palette[0];
+    }
+
+    isStorable(type: WarehouseElementType): boolean {
+        return this.paletteInfo(type).storable;
+    }
+
+    occupancyPct(el: WarehouseElement): number {
+        return calculateOccupancyPct(el);
+    }
+
+    occupancyLevel(el: WarehouseElement): 'low' | 'mid' | 'high' | 'none' {
+        if (!this.isStorable(el.type)) return 'none';
+        const pct = this.occupancyPct(el);
         return pct >= 85 ? 'high' : pct >= 60 ? 'mid' : 'low';
     }
 
-    adjustQty(s: ShelfSlot, delta: number): void {
-        this.slots.update(list => list.map(x => {
-            if (x.code !== s.code) return x;
-            const nextQty = Math.max(0, x.qty + delta);
-            const nextPct = Math.max(0, Math.min(100, x.occupancyPct + (delta > 0 ? 5 : -5)));
-            return { ...x, qty: nextQty, occupancyPct: nextPct };
-        }));
-        this.toast.success('Raf Güncellendi', `${s.code} (${s.sku}) stok hareketi işlendi.`);
+    elementTotalQty(el: WarehouseElement): number {
+        return el.items.reduce((s, i) => s + i.qty, 0);
+    }
+
+    elementMatchesFilter(el: WarehouseElement): boolean {
+        const cf = this.conditionFilter();
+        if (cf !== 'all' && el.storageCondition !== cf) return false;
+        const hits = this.matchedElementIds();
+        if (this.searchQuery().trim() && hits.size > 0) {
+            return hits.has(el.id);
+        }
+        return true;
+    }
+
+    walkingDistance(el: WarehouseElement): number {
+        return computeWalkingDistanceMeters(this.currentPlan(), el);
+    }
+
+    // ── Navigation & Search Selection ─────────────────────────
+    selectWarehouse(whId: string): void {
+        this.selectedWarehouseId.set(whId);
+        this.activeFloorIndex.set(0);
+        this.undoStack.set([]);
+        this.highlightedItemId.set(null);
+        this.selectFirstStorable();
+    }
+
+    selectFloor(index: number): void {
+        this.activeFloorIndex.set(index);
+        this.selectFirstStorable();
+    }
+
+    addFloor(): void {
+        const plan = this.currentPlan();
+        const floors = [...this.floorNames()];
+        const nextNum = floors.length + 1;
+        floors.push(`${nextNum}. Kat`);
+        this.pushUndo();
+        this.layoutService.savePlan({ ...plan, floors });
+        this.activeFloorIndex.set(floors.length - 1);
+        this.selectedElementId.set(null);
+        this.toast.success('Yeni Kat Eklendi', `${plan.warehouseName} için ${nextNum}. Kat oluşturuldu.`);
+    }
+
+    focusSearchHit(hit: MaterialSearchHit): void {
+        if (this.selectedWarehouseId() !== hit.warehouseId) {
+            this.selectedWarehouseId.set(hit.warehouseId);
+        }
+        this.activeFloorIndex.set(hit.floorIndex);
+        this.selectedElementId.set(hit.element.id);
+        this.highlightedItemId.set(hit.item.id);
+        this.mode.set('locator');
+    }
+
+    applyQuickSearch(term: string): void {
+        this.searchQuery.set(term);
+        const hits = this.searchHits();
+        if (hits.length > 0) {
+            this.focusSearchHit(hits[0]);
+        }
+    }
+
+    clearSearch(): void {
+        this.searchQuery.set('');
+        this.highlightedItemId.set(null);
+    }
+
+    // ── Design Mode: Drag & Drop + Click-to-Place ─────────────
+    private pushUndo(): void {
+        const snap = JSON.parse(JSON.stringify(this.currentPlan())) as WarehouseFloorPlan;
+        this.undoStack.update(stack => [...stack.slice(-14), snap]);
+    }
+
+    canUndo(): boolean {
+        return this.undoStack().length > 0;
+    }
+
+    undo(): void {
+        const stack = this.undoStack();
+        if (!stack.length) return;
+        const prev = stack[stack.length - 1];
+        this.undoStack.set(stack.slice(0, -1));
+        this.layoutService.savePlan(prev);
+        this.toast.info('Geri Alındı', 'Son yerleşim değişikliği geri alındı.');
+    }
+
+    selectPaletteTool(type: WarehouseElementType): void {
+        this.activeTool.set(this.activeTool() === type ? null : type);
+    }
+
+    onPaletteDragStart(event: DragEvent, type: WarehouseElementType): void {
+        this.dragPayload.set({ kind: 'palette', type });
+        event.dataTransfer?.setData('text/plain', `palette:${type}`);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+    }
+
+    onElementDragStart(event: DragEvent, el: WarehouseElement): void {
+        if (this.mode() !== 'design') {
+            event.preventDefault();
+            return;
+        }
+        this.dragPayload.set({ kind: 'move', elementId: el.id });
+        event.dataTransfer?.setData('text/plain', `move:${el.id}`);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    }
+
+    onDragEnd(): void {
+        this.dragPayload.set(null);
+        this.hoverCell.set(null);
+    }
+
+    onCellDragOver(event: DragEvent, x: number, y: number): void {
+        if (this.mode() !== 'design') return;
+        event.preventDefault();
+        this.hoverCell.set({ x, y });
+    }
+
+    onCellDrop(event: DragEvent, x: number, y: number): void {
+        if (this.mode() !== 'design') return;
+        event.preventDefault();
+        const payload = this.dragPayload();
+        this.hoverCell.set(null);
+        this.dragPayload.set(null);
+        if (!payload) return;
+
+        if (payload.kind === 'palette') {
+            this.placeNewElement(payload.type, x, y);
+        } else {
+            this.moveElementTo(payload.elementId, x, y);
+        }
+    }
+
+    onCellClick(x: number, y: number): void {
+        if (this.mode() !== 'design') return;
+        const tool = this.activeTool();
+        if (!tool) return;
+        this.placeNewElement(tool, x, y);
+    }
+
+    canDropPreview(x: number, y: number): boolean {
+        const hover = this.hoverCell();
+        if (!hover || hover.x !== x || hover.y !== y) return false;
+        const payload = this.dragPayload();
+        const plan = this.currentPlan();
+        const floor = this.activeFloorIndex();
+        if (!payload) return false;
+        if (payload.kind === 'palette') {
+            const p = this.paletteInfo(payload.type);
+            return canPlaceElement(plan, x, y, p.defaultW, p.defaultH, undefined, floor);
+        }
+        const existing = plan.elements.find(e => e.id === payload.elementId);
+        if (!existing) return false;
+        return canPlaceElement(plan, x, y, existing.w, existing.h, existing.id, floor);
+    }
+
+    placeNewElement(type: WarehouseElementType, x: number, y: number): boolean {
+        const plan = this.currentPlan();
+        const floor = this.activeFloorIndex();
+        const info = this.paletteInfo(type);
+        let w = info.defaultW;
+        let h = info.defaultH;
+        // Auto-fit to 1x1 if default footprint doesn't fit at edge
+        if (!canPlaceElement(plan, x, y, w, h, undefined, floor)) {
+            if (canPlaceElement(plan, x, y, 1, 1, undefined, floor)) {
+                w = 1;
+                h = 1;
+            } else {
+                this.toast.warning('Alan Dolu', 'Bu hücrede başka bir depo öğesi bulunuyor.');
+                return false;
+            }
+        }
+
+        const sameTypeCount = plan.elements.filter(e => e.type === type).length + 1;
+        const floorPrefix = floor > 0 ? `K${floor + 1}-` : '';
+        const code = `${floorPrefix}${info.codePrefix}-${String(sameTypeCount).padStart(2, '0')}`;
+        const el: WarehouseElement = {
+            id: `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            type,
+            code,
+            label: `${info.label} ${sameTypeCount}`,
+            floor,
+            x,
+            y,
+            w,
+            h,
+            levels: info.defaultLevels,
+            capacity: info.defaultCapacity,
+            storageCondition: info.defaultCondition,
+            storageNote: STORAGE_CONDITIONS[info.defaultCondition].hint,
+            items: []
+        };
+        this.pushUndo();
+        this.layoutService.savePlan({ ...plan, elements: [...plan.elements, el] });
+        this.selectedElementId.set(el.id);
+        this.toast.success('Öğe Yerleştirildi', `${el.code} (${el.label}) 2D plana eklendi.`);
+        return true;
+    }
+
+    moveElementTo(elementId: string, x: number, y: number): boolean {
+        const plan = this.currentPlan();
+        const el = plan.elements.find(e => e.id === elementId);
+        if (!el) return false;
+        const floor = el.floor ?? 0;
+        if (!canPlaceElement(plan, x, y, el.w, el.h, el.id, floor)) {
+            this.toast.warning('Çakışma', 'Öğe bu konuma sığmıyor veya başka bir raf ile çakışıyor.');
+            return false;
+        }
+        this.pushUndo();
+        this.layoutService.savePlan({
+            ...plan,
+            elements: plan.elements.map(e => e.id === elementId ? { ...e, x, y } : e)
+        });
+        this.selectedElementId.set(elementId);
+        return true;
+    }
+
+    rotateSelectedElement(): void {
+        const el = this.selectedElement();
+        if (!el) return;
+        const plan = this.currentPlan();
+        const nextW = el.h;
+        const nextH = el.w;
+        if (!canPlaceElement(plan, el.x, el.y, nextW, nextH, el.id, el.floor ?? 0)) {
+            this.toast.warning('Döndürülemedi', '90° döndürme için çevrede boş alan gerekiyor.');
+            return;
+        }
+        this.pushUndo();
+        this.layoutService.savePlan({
+            ...plan,
+            elements: plan.elements.map(e => e.id === el.id ? { ...e, w: nextW, h: nextH } : e)
+        });
+    }
+
+    updateSelectedField(patch: Partial<WarehouseElement>): void {
+        const el = this.selectedElement();
+        if (!el) return;
+        const plan = this.currentPlan();
+        const nextW = patch.w ?? el.w;
+        const nextH = patch.h ?? el.h;
+        if ((patch.w !== undefined || patch.h !== undefined) && !canPlaceElement(plan, el.x, el.y, nextW, nextH, el.id, el.floor ?? 0)) {
+            this.toast.warning('Boyut Sığmıyor', 'Yeni boyut sınırları aşıyor veya başka öğeyle çakışıyor.');
+            return;
+        }
+        this.layoutService.savePlan({
+            ...plan,
+            elements: plan.elements.map(e => e.id === el.id ? { ...e, ...patch } : e)
+        });
+    }
+
+    duplicateSelectedElement(): void {
+        const el = this.selectedElement();
+        if (!el) return;
+        const plan = this.currentPlan();
+        const floor = el.floor ?? 0;
+        // Find first free cell near element
+        for (let y = 0; y < plan.rows; y++) {
+            for (let x = 0; x < plan.cols; x++) {
+                if (canPlaceElement(plan, x, y, el.w, el.h, undefined, floor)) {
+                    this.pushUndo();
+                    const copy: WarehouseElement = {
+                        ...el,
+                        id: `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                        code: `${el.code}-K`,
+                        label: `${el.label} (Kopya)`,
+                        x,
+                        y,
+                        items: []
+                    };
+                    this.layoutService.savePlan({ ...plan, elements: [...plan.elements, copy] });
+                    this.selectedElementId.set(copy.id);
+                    this.toast.success('Kopyalandı', `${copy.code} boş alana eklendi.`);
+                    return;
+                }
+            }
+        }
+        this.toast.warning('Boş Alan Yok', 'Kopyalamak için ızgarada uygun boşluk bulunamadı.');
+    }
+
+    deleteSelectedElement(): void {
+        const el = this.selectedElement();
+        if (!el) return;
+        const plan = this.currentPlan();
+        this.pushUndo();
+        this.layoutService.savePlan({
+            ...plan,
+            elements: plan.elements.filter(e => e.id !== el.id)
+        });
+        this.selectedElementId.set(null);
+        this.toast.info('Kaldırıldı', `${el.code} 2D plandan silindi.`);
+    }
+
+    resizeGrid(cols: number, rows: number): void {
+        const plan = this.currentPlan();
+        this.pushUndo();
+        const clampedElements = plan.elements.filter(e => e.x + e.w <= cols && e.y + e.h <= rows);
+        this.layoutService.savePlan({ ...plan, cols, rows, elements: clampedElements });
+        this.toast.info('Izgara Güncellendi', `Depo boyutu ${cols}×${rows} (${Math.round(cols * plan.cellMeters)}m × ${Math.round(rows * plan.cellMeters)}m) ayarlandı.`);
+    }
+
+    loadPreset(preset: 'kobi' | 'ecommerce' | 'coldchain'): void {
+        this.pushUndo();
+        this.layoutService.applyPresetTemplate(this.currentPlan().warehouseId, preset);
+        this.activeFloorIndex.set(0);
+        this.selectFirstStorable();
+        this.toast.success('Şablon Yüklendi', 'Hazır 2D depo düzeni uygulandı.');
+    }
+
+    saveDesignExplicitly(): void {
+        this.layoutService.savePlan(this.currentPlan());
+        this.toast.success('Depo Planı Kaydedildi', `${this.currentPlan().warehouseName} 2D düzeni tüm personel için güncellendi.`);
+    }
+
+    // ── Field Staff: Material Placement, Qty Adjust & Move ────
+    selectCatalogProduct(productId: string): void {
+        const prod = this.erpCatalog().find(p => p.id === productId);
+        if (!prod) return;
+        this.newItem.sku = prod.code;
+        this.newItem.productName = prod.name;
+        this.newItem.barcode = prod.barcode;
+        this.newItem.unit = prod.unit;
+    }
+
+    addMaterialToSelected(): void {
+        const el = this.selectedElement();
+        if (!el) return;
+        const name = this.newItem.productName.trim();
+        if (!name || this.newItem.qty <= 0) {
+            this.toast.warning('Eksik Bilgi', 'Malzeme adı ve 0’dan büyük miktar zorunludur.');
+            return;
+        }
+        const item: WarehouseStoredItem = {
+            id: `it-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            sku: this.newItem.sku.trim() || `SKU-${String(Date.now()).slice(-4)}`,
+            productName: name,
+            barcode: this.newItem.barcode.trim() || undefined,
+            qty: Math.round(this.newItem.qty),
+            unit: this.newItem.unit.trim() || 'Adet',
+            level: this.newItem.level.trim() || 'Kat 1 · Göz A',
+            packaging: this.newItem.packaging || 'Orijinal Koli',
+            lotNo: this.newItem.lotNo.trim() || undefined
+        };
+        const plan = this.currentPlan();
+        this.layoutService.savePlan({
+            ...plan,
+            elements: plan.elements.map(e => e.id === el.id ? { ...e, items: [...e.items, item] } : e)
+        });
+        this.newItem = { sku: '', productName: '', barcode: '', qty: 10, unit: 'Adet', level: 'Kat 1 · Göz A', packaging: 'Orijinal Koli', lotNo: '' };
+        this.showAddItemForm.set(false);
+        this.toast.success('Malzeme Yerleştirildi', `${item.productName} → ${el.code} (${item.level}) konumuna kaydedildi.`);
+    }
+
+    adjustItemQty(el: WarehouseElement, item: WarehouseStoredItem, delta: number): void {
+        const plan = this.currentPlan();
+        const nextQty = Math.max(0, item.qty + delta);
+        this.layoutService.savePlan({
+            ...plan,
+            elements: plan.elements.map(e => {
+                if (e.id !== el.id) return e;
+                const nextItems = nextQty === 0
+                    ? e.items.filter(i => i.id !== item.id)
+                    : e.items.map(i => i.id === item.id ? { ...i, qty: nextQty } : i);
+                return { ...e, items: nextItems };
+            })
+        });
+        this.toast.info('Stok Güncellendi', `${el.code} · ${item.productName}: ${nextQty} ${item.unit}`);
+    }
+
+    startMoveItem(item: WarehouseStoredItem): void {
+        this.movingItemId.set(this.movingItemId() === item.id ? null : item.id);
+        this.moveTargetElementId = '';
+    }
+
+    confirmMoveItem(sourceEl: WarehouseElement, item: WarehouseStoredItem): void {
+        if (!this.moveTargetElementId || this.moveTargetElementId === sourceEl.id) return;
+        const plan = this.currentPlan();
+        const targetEl = plan.elements.find(e => e.id === this.moveTargetElementId);
+        if (!targetEl) return;
+
+        this.layoutService.savePlan({
+            ...plan,
+            elements: plan.elements.map(e => {
+                if (e.id === sourceEl.id) {
+                    return { ...e, items: e.items.filter(i => i.id !== item.id) };
+                }
+                if (e.id === targetEl.id) {
+                    return { ...e, items: [...e.items, item] };
+                }
+                return e;
+            })
+        });
+        this.movingItemId.set(null);
+        this.selectedElementId.set(targetEl.id);
+        this.toast.success('Raf Değiştirildi', `${item.productName} → ${sourceEl.code} konumundan ${targetEl.code} konumuna taşındı.`);
     }
 }

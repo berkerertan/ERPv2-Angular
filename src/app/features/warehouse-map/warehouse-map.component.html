@@ -1,0 +1,543 @@
+<div class="wm-page">
+
+  <!-- ═══ ÜST BAŞLIK & MOD GEÇİŞİ ═══════════════════════════════════════ -->
+  <div class="wm-header">
+    <div>
+      <h1 class="wm-title">
+        2D Depo Tasarım &amp; Malzeme Bulucu
+        <span class="wm-curly">{{ '{' }}{{ kpiStorableCount() }} Alan · {{ kpiTotalSkus() }} Kalem{{ '}' }}</span>
+      </h1>
+      <p class="wm-sub">
+        Yöneticiler sürükle-bırak ile 2D depo krokisi çizer; saha personeli malzeme adıyla kuş bakışı konum, kat, raf ve muhafaza bilgisini anında görür.
+      </p>
+    </div>
+
+    <div class="wm-mode-switch">
+      <button type="button" class="wm-mode-btn" [class.active]="mode() === 'locator'" (click)="mode.set('locator')">
+        <span class="material-icons-outlined">travel_explore</span>
+        Saha &amp; Malzeme Bulucu
+      </button>
+      <button type="button" class="wm-mode-btn design" [class.active]="mode() === 'design'" (click)="mode.set('design')">
+        <span class="material-icons-outlined">design_services</span>
+        2D Tasarım Stüdyosu
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ SAHA MALZEME BULUCU ARAMA ÇUBUĞU ══════════════════════════════ -->
+  <div class="wm-locator-hero">
+    <div class="wm-search-box">
+      <span class="material-icons-outlined wm-search-icon">search</span>
+      <input type="text" class="wm-search-input"
+             placeholder="Malzeme adı, SKU, barkod, lot veya raf kodu yazın... (Örn: iPhone, Matkap, Dell, Kablo)"
+             [ngModel]="searchQuery()"
+             (ngModelChange)="searchQuery.set($event)" />
+      @if (searchQuery()) {
+        <button type="button" class="wm-search-clear" (click)="clearSearch()" title="Temizle">
+          <span class="material-icons-outlined">close</span>
+        </button>
+      }
+      <button type="button" class="wm-scope-btn" [class.active]="searchAllWarehouses()"
+              (click)="searchAllWarehouses.set(!searchAllWarehouses())"
+              title="Tüm depolarda veya yalnızca seçili depoda ara">
+        <span class="material-icons-outlined">{{ searchAllWarehouses() ? 'public' : 'warehouse' }}</span>
+        {{ searchAllWarehouses() ? 'Tüm Depolar' : 'Bu Depo' }}
+      </button>
+    </div>
+
+    <!-- Hızlı Örnek Aramalar (boşken) -->
+    @if (!searchQuery().trim()) {
+      <div class="wm-quick-chips">
+        <span class="wm-qc-lbl">Hızlı Ara:</span>
+        @for (sample of quickSearchSamples; track sample) {
+          <button type="button" class="wm-qc-btn" (click)="applyQuickSearch(sample)">{{ sample }}</button>
+        }
+      </div>
+    } @else {
+      <!-- Canlı Arama Sonuç Kartları -->
+      <div class="wm-hits-bar">
+        @if (searchHits().length === 0) {
+          <div class="wm-hits-empty">
+            <span class="material-icons-outlined">search_off</span>
+            <span>"<strong>{{ searchQuery() }}</strong>" ile eşleşen malzeme bulunamadı.</span>
+          </div>
+        } @else {
+          <div class="wm-hits-head">
+            <span class="material-icons-outlined" style="color:var(--primary-400)">location_on</span>
+            <strong>{{ searchHits().length }} konumda bulundu</strong> — haritada görmek için tıklayın:
+          </div>
+          <div class="wm-hits-grid">
+            @for (hit of searchHits(); track hit.warehouseId + hit.element.id + hit.item.id) {
+              <button type="button" class="wm-hit-card"
+                      [class.active]="highlightedItemId() === hit.item.id"
+                      (click)="focusSearchHit(hit)">
+                <div class="wm-hit-top">
+                  <span class="wm-hit-name">{{ hit.item.productName }}</span>
+                  <span class="wm-hit-qty">{{ hit.item.qty }} {{ hit.item.unit }}</span>
+                </div>
+                <div class="wm-hit-path">
+                  <span class="wm-pill-lime">{{ hit.element.code }}</span>
+                  <span>{{ hit.warehouseName }}</span>
+                  <span>·</span>
+                  <strong>{{ hit.floorName }}</strong>
+                  <span>·</span>
+                  <span>{{ hit.item.level }}</span>
+                </div>
+                <div class="wm-hit-meta">
+                  <span class="wm-cond-tag" [style.--c]="storageConditions[hit.element.storageCondition].color">
+                    <span class="material-icons-outlined">{{ storageConditions[hit.element.storageCondition].icon }}</span>
+                    {{ storageConditions[hit.element.storageCondition].label }}
+                  </span>
+                  <span class="wm-pack-tag">{{ hit.item.packaging }}</span>
+                  <span class="wm-dist-tag">~{{ hit.distanceMeters }} m</span>
+                </div>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- ═══ DEPO SEÇİCİ + KAT SEKMELERİ + GÖRÜNÜM KONTROLLERİ ═════════════ -->
+  <div class="wm-control-bar">
+    <div class="wm-wh-tabs">
+      @for (plan of allPlans(); track plan.warehouseId) {
+        <button type="button" class="wm-wh-tab" [class.active]="currentPlan().warehouseId === plan.warehouseId"
+                (click)="selectWarehouse(plan.warehouseId)">
+          <span class="material-icons-outlined">warehouse</span>
+          <span>{{ plan.warehouseName }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="wm-floor-tabs">
+      @for (fl of floorNames(); track $index) {
+        <button type="button" class="wm-floor-btn" [class.active]="activeFloorIndex() === $index"
+                (click)="selectFloor($index)">
+          <span class="material-icons-outlined">layers</span>
+          {{ fl }}
+        </button>
+      }
+      @if (mode() === 'design') {
+        <button type="button" class="wm-floor-add" (click)="addFloor()" title="Depoya yeni kat / asma kat ekle">
+          <span class="material-icons-outlined">add</span> Kat Ekle
+        </button>
+      }
+    </div>
+
+    <div class="wm-view-toggles">
+      <button type="button" class="wm-toggle-pill" [class.active]="showHeatmap()" (click)="showHeatmap.set(!showHeatmap())">
+        <span class="material-icons-outlined">local_fire_department</span>
+        Isı Haritası
+      </button>
+      <button type="button" class="wm-toggle-pill" [class.active]="showRoute()" (click)="showRoute.set(!showRoute())">
+        <span class="material-icons-outlined">route</span>
+        Rota Çizgisi
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ TASARIM MODU: SÜRÜKLE-BIRAK PALETİ & ŞABLONLAR ═══════════════ -->
+  @if (mode() === 'design') {
+    <div class="wm-design-bar">
+      <div class="wm-palette-strip">
+        <span class="wm-pal-hint">
+          <span class="material-icons-outlined">drag_indicator</span>
+          Sürükleyip bırakın veya seçip haritaya tıklayın:
+        </span>
+        @for (p of palette; track p.type) {
+          <button type="button" class="wm-pal-item"
+                  draggable="true"
+                  [class.active]="activeTool() === p.type"
+                  [style.--pclr]="p.color"
+                  (dragstart)="onPaletteDragStart($event, p.type)"
+                  (dragend)="onDragEnd()"
+                  (click)="selectPaletteTool(p.type)">
+            <span class="material-icons-outlined">{{ p.icon }}</span>
+            <span>{{ p.shortLabel }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="wm-design-actions">
+        <select class="wm-mini-select" (change)="loadPreset($any($event.target).value); $any($event.target).value = ''">
+          <option value="">Hazır Şablon Yükle...</option>
+          <option value="kobi">Standart KOBİ Deposu</option>
+          <option value="ecommerce">E-Ticaret Hızlı Toplama</option>
+          <option value="coldchain">Soğuk Zincir &amp; Palet</option>
+        </select>
+
+        <select class="wm-mini-select"
+                [ngModel]="currentPlan().cols + 'x' + currentPlan().rows"
+                (ngModelChange)="resizeGrid(+$event.split('x')[0], +$event.split('x')[1])">
+          <option value="12x8">Izgara 12×8 (18×12m)</option>
+          <option value="14x9">Izgara 14×9 (21×13.5m)</option>
+          <option value="16x10">Izgara 16×10 (24×15m)</option>
+        </select>
+
+        <button type="button" class="btn btn-secondary btn-sm" (click)="undo()" [disabled]="!canUndo()">
+          <span class="material-icons-outlined">undo</span> Geri Al
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="saveDesignExplicitly()">
+          <span class="material-icons-outlined">save</span> Planı Kaydet
+        </button>
+      </div>
+    </div>
+  } @else {
+    <!-- Saha Modu: Muhafaza Koşulu Filtresi & KPI Şeridi -->
+    <div class="wm-filter-kpi-row">
+      <div class="wm-cond-filters">
+        <button type="button" class="wm-cf-pill" [class.active]="conditionFilter() === 'all'" (click)="conditionFilter.set('all')">
+          Tüm Alanlar
+        </button>
+        @for (ck of storageConditionKeys; track ck) {
+          <button type="button" class="wm-cf-pill" [class.active]="conditionFilter() === ck"
+                  [style.--c]="storageConditions[ck].color"
+                  (click)="conditionFilter.set(ck)">
+            <span class="material-icons-outlined">{{ storageConditions[ck].icon }}</span>
+            {{ storageConditions[ck].label.split('·')[0].trim() }}
+          </button>
+        }
+      </div>
+
+      <div class="wm-mini-kpis">
+        <span>Doluluk: <strong style="color:var(--primary-400)">%{{ kpiAvgOccupancy() }}</strong></span>
+        <span>Toplam Birim: <strong>{{ kpiTotalUnits().toLocaleString('tr-TR') }}</strong></span>
+      </div>
+    </div>
+  }
+
+  <!-- ═══ ANA 2D KUŞ BAKIŞI HARİTA + SAĞ İNCELEME / DÜZENLEME PANELİ ═══ -->
+  <div class="wm-workspace">
+
+    <!-- 2D Kuş Bakışı Krokisi -->
+    <div class="wm-canvas-card" [class.design-active]="mode() === 'design'">
+      <div class="wm-canvas-meta">
+        <span class="wm-cm-title">
+          <span class="material-icons-outlined">map</span>
+          {{ currentPlan().warehouseName }} · {{ floorNames()[activeFloorIndex()] }}
+          <small>({{ currentPlan().cols * currentPlan().cellMeters }}m × {{ currentPlan().rows * currentPlan().cellMeters }}m)</small>
+        </span>
+        <div class="wm-legend">
+          @if (showHeatmap()) {
+            <span class="wm-leg"><i style="background:#4E956A"></i> &lt;60% Müsait</span>
+            <span class="wm-leg"><i style="background:#DC6F31"></i> 60–85% Yoğun</span>
+            <span class="wm-leg"><i style="background:#C55050"></i> &gt;85% Dolu</span>
+          } @else {
+            <span class="wm-leg"><i style="background:#3D55B6"></i> Raf</span>
+            <span class="wm-leg"><i style="background:#DC6F31"></i> Palet</span>
+            <span class="wm-leg"><i style="background:#459BBE"></i> Soğuk</span>
+            <span class="wm-leg"><i style="background:#BC5FCF"></i> Kilitli</span>
+            <span class="wm-leg"><i style="background:#B9FF66"></i> Sevkiyat</span>
+          }
+        </div>
+      </div>
+
+      <div class="wm-blueprint-scroll">
+        <!-- Üst Sütun Harfleri (A, B, C...) -->
+        <div class="wm-col-headers" [style.grid-template-columns]="'28px repeat(' + currentPlan().cols + ', minmax(54px, 1fr))'">
+          <span></span>
+          @for (c of colIndices(); track c) {
+            <span class="wm-axis-lbl">{{ colLetter(c) }}</span>
+          }
+        </div>
+
+        <div class="wm-grid-with-rows">
+          <!-- Sol Satır Numaraları (1, 2, 3...) -->
+          <div class="wm-row-headers" [style.grid-template-rows]="'repeat(' + currentPlan().rows + ', 58px)'">
+            @for (r of rowIndices(); track r) {
+              <span class="wm-axis-lbl">{{ r + 1 }}</span>
+            }
+          </div>
+
+          <!-- 2D Grid Konteyner -->
+          <div class="wm-grid-stage"
+               [style.grid-template-columns]="'repeat(' + currentPlan().cols + ', minmax(54px, 1fr))'"
+               [style.grid-template-rows]="'repeat(' + currentPlan().rows + ', 58px)'">
+
+            <!-- Arka Plan Izgara Hücreleri (Drop Hedefleri) -->
+            @for (cell of gridCells(); track cell.x + '-' + cell.y) {
+              <div class="wm-grid-cell"
+                   [style.grid-column]="cell.x + 1"
+                   [style.grid-row]="cell.y + 1"
+                   [class.drop-ok]="canDropPreview(cell.x, cell.y)"
+                   [class.drop-bad]="hoverCell()?.x === cell.x && hoverCell()?.y === cell.y && !canDropPreview(cell.x, cell.y)"
+                   [class.clickable-cell]="mode() === 'design' && activeTool() !== null"
+                   (dragover)="onCellDragOver($event, cell.x, cell.y)"
+                   (drop)="onCellDrop($event, cell.x, cell.y)"
+                   (click)="onCellClick(cell.x, cell.y)">
+              </div>
+            }
+
+            <!-- Canlı Kuş Bakışı Yürüme Rota Çizgisi (SVG) -->
+            @if (routePath(); as rp) {
+              <svg class="wm-route-svg" [attr.viewBox]="rp.viewBox" preserveAspectRatio="none">
+                <polyline class="wm-route-line" [attr.points]="rp.points" fill="none" />
+                <circle class="wm-route-start" [attr.cx]="rp.startX" [attr.cy]="rp.startY" r="14" />
+                <circle class="wm-route-end" [attr.cx]="rp.endX" [attr.cy]="rp.endY" r="18" />
+              </svg>
+            }
+
+            <!-- 2D Depo Öğeleri (Raflar, Paletler, Soğuk Odalar, Kilitli Kasalar...) -->
+            @for (el of floorElements(); track el.id) {
+              <div class="wm-element"
+                   [class.wm-el-selected]="selectedElementId() === el.id"
+                   [class.wm-el-matched]="matchedElementIds().has(el.id)"
+                   [class.wm-el-dimmed]="!elementMatchesFilter(el)"
+                   [class.wm-el-heatmap]="showHeatmap() && isStorable(el.type)"
+                   [class.wm-el-aisle]="el.type === 'forklift'"
+                   [class.wm-el-wall]="el.type === 'wall'"
+                   [attr.data-occ]="occupancyLevel(el)"
+                   [style.grid-column]="(el.x + 1) + ' / span ' + el.w"
+                   [style.grid-row]="(el.y + 1) + ' / span ' + el.h"
+                   [style.--el-clr]="paletteInfo(el.type).color"
+                   [attr.draggable]="mode() === 'design'"
+                   (dragstart)="onElementDragStart($event, el)"
+                   (dragend)="onDragEnd()"
+                   (click)="selectedElementId.set(el.id); $event.stopPropagation()">
+
+                @if (matchedElementIds().has(el.id)) {
+                  <span class="wm-beacon-pill">HEDEF</span>
+                }
+
+                <div class="wm-el-top">
+                  <span class="material-icons-outlined wm-el-icon">{{ paletteInfo(el.type).icon }}</span>
+                  <strong class="wm-el-code">{{ el.code }}</strong>
+                  @if (isStorable(el.type)) {
+                    <span class="material-icons-outlined wm-el-cond-ico"
+                          [style.color]="storageConditions[el.storageCondition].color"
+                          [title]="storageConditions[el.storageCondition].label">
+                      {{ storageConditions[el.storageCondition].icon }}
+                    </span>
+                  }
+                </div>
+
+                <div class="wm-el-label">{{ el.label }}</div>
+
+                @if (isStorable(el.type)) {
+                  <div class="wm-el-foot">
+                    <span>{{ el.items.length }} kalem · {{ elementTotalQty(el) }} br</span>
+                    <strong>%{{ occupancyPct(el) }}</strong>
+                  </div>
+                  <div class="wm-el-bar">
+                    <div class="wm-el-bar-fill" [style.width.%]="occupancyPct(el)"></div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SAĞ PANEL: SAHA İNCELEYİCİ veya YÖNETİCİ ÖZELLİK EDİTÖRÜ ═════ -->
+    <aside class="wm-inspector">
+      @if (selectedElement(); as sel) {
+
+        <!-- Panel Üst Başlığı -->
+        <div class="wm-ins-head">
+          <div class="wm-ins-badge-row">
+            <span class="wm-code-pill" [style.border-color]="paletteInfo(sel.type).color">
+              <span class="material-icons-outlined">{{ paletteInfo(sel.type).icon }}</span>
+              {{ sel.code }}
+            </span>
+            <span class="wm-floor-chip">{{ floorNames()[sel.floor ?? 0] }}</span>
+          </div>
+          @if (isStorable(sel.type)) {
+            <span class="wm-dist-chip">
+              <span class="material-icons-outlined">directions_walk</span>
+              ~{{ walkingDistance(sel) }} m
+            </span>
+          }
+        </div>
+
+        @if (mode() === 'design') {
+          <!-- ── YÖNETİCİ TASARIM ÖZELLİK DÜZENLEYİCİ ── -->
+          <div class="wm-prop-form">
+            <div class="wm-prop-row-2">
+              <label>
+                <span>Raf / Alan Kodu</span>
+                <input type="text" [ngModel]="sel.code" (ngModelChange)="updateSelectedField({ code: $event })" />
+              </label>
+              <label>
+                <span>Kat Sayısı</span>
+                <input type="number" min="0" max="10" [ngModel]="sel.levels" (ngModelChange)="updateSelectedField({ levels: +$event || 0 })" />
+              </label>
+            </div>
+
+            <label>
+              <span>Alan / Raf Adı</span>
+              <input type="text" [ngModel]="sel.label" (ngModelChange)="updateSelectedField({ label: $event })" />
+            </label>
+
+            <div class="wm-prop-row-3">
+              <label>
+                <span>Genişlik</span>
+                <input type="number" min="1" max="8" [ngModel]="sel.w" (ngModelChange)="updateSelectedField({ w: +$event || 1 })" />
+              </label>
+              <label>
+                <span>Yükseklik</span>
+                <input type="number" min="1" max="8" [ngModel]="sel.h" (ngModelChange)="updateSelectedField({ h: +$event || 1 })" />
+              </label>
+              <label>
+                <span>Kapasite</span>
+                <input type="number" min="0" step="10" [ngModel]="sel.capacity" (ngModelChange)="updateSelectedField({ capacity: +$event || 0 })" />
+              </label>
+            </div>
+
+            <label>
+              <span>Muhafaza Koşulu (Nasıl Saklanıyor?)</span>
+              <select [ngModel]="sel.storageCondition" (ngModelChange)="updateSelectedField({ storageCondition: $event })">
+                @for (ck of storageConditionKeys; track ck) {
+                  <option [value]="ck">{{ storageConditions[ck].label }}</option>
+                }
+              </select>
+            </label>
+
+            <label>
+              <span>Muhafaza / İstif Talimatı</span>
+              <textarea rows="2" placeholder="Örn: Max 3 koli üst üste, dikey yerleştiriniz..."
+                        [ngModel]="sel.storageNote || ''"
+                        (ngModelChange)="updateSelectedField({ storageNote: $event })"></textarea>
+            </label>
+
+            <div class="wm-prop-actions">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="rotateSelectedElement()">
+                <span class="material-icons-outlined">rotate_90_degrees_cw</span> 90° Döndür
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="duplicateSelectedElement()">
+                <span class="material-icons-outlined">content_copy</span> Kopyala
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" (click)="deleteSelectedElement()">
+                <span class="material-icons-outlined">delete</span> Sil
+              </button>
+            </div>
+          </div>
+        } @else {
+          <!-- ── SAHA PERSONELİ KONUM & MUHAFAZA İNCELEYİCİSİ ── -->
+          <h3 class="wm-ins-title">{{ sel.label }}</h3>
+
+          <!-- Muhafaza Şekli Kartı -->
+          <div class="wm-cond-card" [style.--c]="storageConditions[sel.storageCondition].color">
+            <span class="material-icons-outlined">{{ storageConditions[sel.storageCondition].icon }}</span>
+            <div>
+              <strong>{{ storageConditions[sel.storageCondition].label }}</strong>
+              <p>{{ sel.storageNote || storageConditions[sel.storageCondition].hint }}</p>
+            </div>
+          </div>
+
+          @if (isStorable(sel.type)) {
+            <!-- Doluluk & Kapasite -->
+            <div class="wm-ins-stats">
+              <div><small>Doluluk</small><strong style="color:var(--primary-400)">%{{ occupancyPct(sel) }}</strong></div>
+              <div><small>Toplam Birim</small><strong>{{ elementTotalQty(sel) }} / {{ sel.capacity }}</strong></div>
+              <div><small>Raf Katı</small><strong>{{ sel.levels }} Kat</strong></div>
+            </div>
+
+            <!-- Malzeme Listesi Başlığı -->
+            <div class="wm-items-head">
+              <strong>Bu Alandaki Malzemeler ({{ sel.items.length }})</strong>
+              <button type="button" class="btn btn-primary btn-xs" (click)="showAddItemForm.set(!showAddItemForm())">
+                <span class="material-icons-outlined">{{ showAddItemForm() ? 'close' : 'add' }}</span>
+                {{ showAddItemForm() ? 'Kapat' : 'Malzeme Yerleştir' }}
+              </button>
+            </div>
+
+            <!-- Yeni Malzeme Yerleştirme Formu -->
+            @if (showAddItemForm()) {
+              <div class="wm-add-item-box">
+                @if (erpCatalog().length > 0) {
+                  <select class="wm-add-input" (change)="selectCatalogProduct($any($event.target).value)">
+                    <option value="">ERP Ürün Kataloğundan Hızlı Seç...</option>
+                    @for (p of erpCatalog(); track p.id) {
+                      <option [value]="p.id">{{ p.name }} ({{ p.code }})</option>
+                    }
+                  </select>
+                }
+                <input type="text" class="wm-add-input" placeholder="Malzeme adı *" [(ngModel)]="newItem.productName" />
+                <div class="wm-add-row2">
+                  <input type="text" class="wm-add-input" placeholder="SKU / Kod" [(ngModel)]="newItem.sku" />
+                  <input type="text" class="wm-add-input" placeholder="Kat / Göz (Örn: Kat 2 · B)" [(ngModel)]="newItem.level" />
+                </div>
+                <div class="wm-add-row2">
+                  <input type="number" min="1" class="wm-add-input" placeholder="Miktar" [(ngModel)]="newItem.qty" />
+                  <select class="wm-add-input" [(ngModel)]="newItem.packaging">
+                    @for (pk of packagingPresets; track pk) {
+                      <option [value]="pk">{{ pk }}</option>
+                    }
+                  </select>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm w-full" (click)="addMaterialToSelected()">
+                  <span class="material-icons-outlined">check</span>
+                  {{ sel.code }} Konumuna Yerleştir
+                </button>
+              </div>
+            }
+
+            <!-- Yerleştirilmiş Malzemeler -->
+            <div class="wm-items-list">
+              @if (sel.items.length === 0) {
+                <div class="wm-items-empty">
+                  <span class="material-icons-outlined">inventory</span>
+                  <span>Bu rafta henüz kayıtlı malzeme yok.</span>
+                </div>
+              }
+              @for (it of sel.items; track it.id) {
+                <div class="wm-item-card" [class.highlighted]="highlightedItemId() === it.id">
+                  <div class="wm-ic-top">
+                    <strong>{{ it.productName }}</strong>
+                    <span class="wm-ic-qty">{{ it.qty }} {{ it.unit }}</span>
+                  </div>
+                  <div class="wm-ic-tags">
+                    <span class="wm-ic-tag level">{{ it.level }}</span>
+                    <span class="wm-ic-tag">{{ it.packaging }}</span>
+                    <span class="wm-ic-tag sku">{{ it.sku }}</span>
+                    @if (it.lotNo) { <span class="wm-ic-tag">{{ it.lotNo }}</span> }
+                  </div>
+                  <div class="wm-ic-actions">
+                    <button type="button" class="wm-mini-btn" (click)="adjustItemQty(sel, it, -1)">-1</button>
+                    <button type="button" class="wm-mini-btn" (click)="adjustItemQty(sel, it, 1)">+1</button>
+                    <button type="button" class="wm-mini-btn" (click)="adjustItemQty(sel, it, 10)">+10</button>
+                    <button type="button" class="wm-mini-btn move" (click)="startMoveItem(it)">
+                      <span class="material-icons-outlined">swap_horiz</span> Taşı
+                    </button>
+                  </div>
+
+                  @if (movingItemId() === it.id) {
+                    <div class="wm-move-box">
+                      <select [(ngModel)]="moveTargetElementId">
+                        <option value="">Hedef raf/palet seçin...</option>
+                        @for (t of storableElementsOnFloor(); track t.id) {
+                          @if (t.id !== sel.id) {
+                            <option [value]="t.id">{{ t.code }} — {{ t.label }}</option>
+                          }
+                        }
+                      </select>
+                      <button type="button" class="btn btn-primary btn-xs" (click)="confirmMoveItem(sel, it)" [disabled]="!moveTargetElementId">
+                        Onayla
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="wm-nonstorable-hint">Bu öğe geçiş koridoru veya yapısal bölmedir. Stok yerleştirmek için bir Raf, Palet, Soğuk Oda veya Kilitli Kasa seçin.</p>
+          }
+        }
+      } @else {
+        <div class="wm-ins-empty">
+          <span class="material-icons-outlined">touch_app</span>
+          <strong>Bir depo alanı seçin</strong>
+          <p>
+            {{ mode() === 'design'
+              ? 'Düzenlemek için haritadaki bir rafa/palete tıklayın veya üst paletten yeni bir öğeyi ızgaraya sürükleyin.'
+              : 'İçindeki malzemeleri ve muhafaza şartlarını görmek için 2D haritadan bir raf veya palet seçin.' }}
+          </p>
+        </div>
+      }
+    </aside>
+  </div>
+
+</div>
