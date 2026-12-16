@@ -1,16 +1,19 @@
 <div class="page-container">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Depolar &amp; 3D Yerleşim</h1>
-            <p class="page-subtitle">Depolarınızı yönetin, 3D maket üzerinde raf ve paletleri tasarlayın, malzeme yerini anında görün</p>
+            <h1 class="page-title">Depolar</h1>
+            <p class="page-subtitle">Depo listesi, 3D malzeme bulucu ve yönetici depo tasarım ekranı</p>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <div style="display:inline-flex; padding:3px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-color); gap:4px;">
                 <button class="btn btn-sm" [class.btn-primary]="activeTab() === 'list'" [class.btn-ghost]="activeTab() !== 'list'" (click)="activeTab.set('list')">
-                    <span class="material-icons-outlined">warehouse</span> Depo Listesi
+                    <span class="material-icons-outlined">warehouse</span> Depolar
                 </button>
-                <button class="btn btn-sm" [class.btn-primary]="activeTab() === 'designer'" [class.btn-ghost]="activeTab() !== 'designer'" (click)="activeTab.set('designer')">
-                    <span class="material-icons-outlined">view_in_ar</span> 3D Maket &amp; Malzeme Bulucu
+                <button class="btn btn-sm" [class.btn-primary]="activeTab() === 'locator'" [class.btn-ghost]="activeTab() !== 'locator'" (click)="activeTab.set('locator')">
+                    <span class="material-icons-outlined">search</span> Malzeme Bul
+                </button>
+                <button class="btn btn-sm" [class.btn-primary]="activeTab() === 'design'" [class.btn-ghost]="activeTab() !== 'design'" (click)="activeTab.set('design')">
+                    <span class="material-icons-outlined">design_services</span> Depo Tasarla
                 </button>
             </div>
             @if (activeTab() === 'list') {
@@ -21,8 +24,12 @@
         </div>
     </div>
 
-    @if (activeTab() === 'designer') {
-        <app-warehouse-map [initialWarehouseId]="activeMapWarehouseId()"></app-warehouse-map>
+    @if (activeTab() === 'locator' || activeTab() === 'design') {
+        <app-warehouse-map
+            [initialWarehouseId]="activeMapWarehouseId()"
+            [initialMode]="activeTab() === 'design' ? 'design' : 'locator'"
+            (modeChange)="activeTab.set($event)">
+        </app-warehouse-map>
     } @else {
         <div class="toolbar">
             <div class="toolbar-search">
@@ -76,9 +83,13 @@
                         </td>
                         <td>
                             <div class="actions-cell">
-                                <button class="btn btn-primary btn-sm" (click)="openDesignerFor(i)" title="3D Depo Maketini Aç">
-                                    <span class="material-icons-outlined">view_in_ar</span>
-                                    3D Maket &amp; Ara
+                                <button class="btn btn-secondary btn-sm" (click)="openWarehouseView(i, 'locator')" title="3D Malzeme Bulucu">
+                                    <span class="material-icons-outlined">search</span>
+                                    Malzeme Bul
+                                </button>
+                                <button class="btn btn-primary btn-sm" (click)="openWarehouseView(i, 'design')" title="Yönetici 3D Depo Tasarım Ekranı">
+                                    <span class="material-icons-outlined">design_services</span>
+                                    Depoyu Tasarla
                                 </button>
                                 <button class="action-btn edit" (click)="openEditModal(i)" title="Düzenle">
                                     <span class="material-icons-outlined">edit</span>

@@ -2,10 +2,12 @@ import {
     AfterViewInit,
     Component,
     ElementRef,
+    EventEmitter,
     Input,
     OnChanges,
     OnDestroy,
     OnInit,
+    Output,
     SimpleChanges,
     ViewChild,
     computed,
@@ -44,6 +46,8 @@ import { CameraPreset, Warehouse3DScene } from './warehouse-3d-scene';
 })
 export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
     @Input() initialWarehouseId?: string;
+    @Input() initialMode?: 'locator' | 'design';
+    @Output() modeChange = new EventEmitter<'locator' | 'design'>();
     @ViewChild('viewport3d') viewport3d?: ElementRef<HTMLElement>;
 
     private readonly layoutService = inject(WarehouseLayoutService);
@@ -205,7 +209,9 @@ export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, 
         } else if (this.allPlans().length > 0) {
             this.selectedWarehouseId.set(this.allPlans()[0].warehouseId);
         }
-        if (qpMode === 'design') {
+        if (this.initialMode) {
+            this.mode.set(this.initialMode);
+        } else if (qpMode === 'design') {
             this.mode.set('design');
         }
         this.selectFirstStorable();
@@ -256,6 +262,9 @@ export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, 
                 this.activeFloorIndex.set(0);
                 this.selectFirstStorable();
             }
+        }
+        if (changes['initialMode'] && this.initialMode) {
+            this.setMode(this.initialMode);
         }
     }
 
@@ -311,6 +320,7 @@ export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, 
         this.mode.set(next);
         this.activeTool.set(null);
         this.relocatingElementId.set(null);
+        this.modeChange.emit(next);
     }
 
     selectWarehouse(whId: string): void {

@@ -27,7 +27,7 @@ export class WarehousesComponent {
     private readonly layoutService = inject(WarehouseLayoutService);
     private readonly toast = inject(ToastService);
 
-    activeTab = signal<'list' | 'designer'>('list');
+    activeTab = signal<'list' | 'locator' | 'design'>('list');
     activeMapWarehouseId = signal<string>('wh-1');
 
     searchTerm = '';
@@ -87,10 +87,10 @@ export class WarehousesComponent {
         };
     }
 
-    openDesignerFor(wh: WarehouseRow): void {
+    openWarehouseView(wh: WarehouseRow, targetMode: 'locator' | 'design'): void {
         this.layoutService.ensurePlan(wh.id, wh.name, wh.branchName);
         this.activeMapWarehouseId.set(wh.id);
-        this.activeTab.set('designer');
+        this.activeTab.set(targetMode);
     }
 
     openAddModal(): void {
