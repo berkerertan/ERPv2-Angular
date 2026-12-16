@@ -252,6 +252,81 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 
     // ── SATIN ALMA SİPARİŞLERİ ───────────────────────────────────────────────
     if (path.startsWith('/api/purchase-orders')) {
+        if (path.includes('/by-number')) {
+            const orderNo = (req.params.get('orderNo') || '').trim();
+            const found = DEMO_PURCHASE_ORDERS.find(p => p.orderNo === orderNo);
+            if (!found) {
+                return throwError(() => ({ status: 404, message: 'not-found' }));
+            }
+            return ok({ id: found.id, supplierCariAccountId: found.supplierCariAccountId, warehouseId: found.warehouseId });
+        }
+        if (path.includes('/recommendations/history')) {
+            return ok([]);
+        }
+        if (path.includes('/recommendations')) {
+            const warehouseId = req.params.get('warehouseId') || DEMO_WH_ID;
+            const criticalItems = DEMO_CRITICAL_STOCK_ALERTS.slice(0, 5).map((a, idx) => {
+                const prod = DEMO_PRODUCTS.find(pr => pr.id === a.productId) ?? DEMO_PRODUCTS[idx];
+                const sup = DEMO_SUPPLIERS[idx % DEMO_SUPPLIERS.length];
+                const recQty = Math.max(4, a.missingQuantity * 2);
+                const price = prod.lastPurchasePrice || 15000;
+                return {
+                    productId: prod.id,
+                    productCode: prod.code,
+                    productName: prod.name,
+                    barcode: prod.barcodeEan13 || '',
+                    unit: prod.unit,
+                    suggestedSupplierCariAccountId: sup.id,
+                    suggestedSupplierName: sup.name,
+                    onHandQuantity: a.currentQuantity,
+                    incomingDraftQuantity: 0,
+                    availableQuantity: a.currentQuantity,
+                    averageDailySales: Number((1.2 + idx * 0.4).toFixed(1)),
+                    daysOfCover: Math.max(1, Math.round(a.currentQuantity / (1.2 + idx * 0.4))),
+                    supplierLeadTimeDays: 4 + idx,
+                    planningDays: 14,
+                    criticalStockLevel: a.criticalStockLevel,
+                    minimumStockLevel: prod.minimumStockLevel,
+                    maximumStockLevel: prod.minimumStockLevel * 3,
+                    targetStockLevel: prod.minimumStockLevel * 2,
+                    recommendedOrderQuantity: recQty,
+                    suggestedUnitPrice: price,
+                    estimatedCost: recQty * price,
+                    isCritical: true,
+                    recommendationReason: `Stok kritik seviyenin (${a.criticalStockLevel}) altında; tedarik süresi ${4 + idx} gün.`
+                };
+            });
+            const groupMap = new Map<string, any>();
+            for (const it of criticalItems) {
+                const key = it.suggestedSupplierCariAccountId || 'none';
+                const prev = groupMap.get(key) ?? {
+                    supplierCariAccountId: it.suggestedSupplierCariAccountId,
+                    supplierName: it.suggestedSupplierName || 'Genel Tedarikçi',
+                    supplierLeadTimeDays: it.supplierLeadTimeDays,
+                    itemCount: 0,
+                    totalRecommendedQuantity: 0,
+                    totalEstimatedCost: 0
+                };
+                prev.itemCount += 1;
+                prev.totalRecommendedQuantity += it.recommendedOrderQuantity;
+                prev.totalEstimatedCost += it.estimatedCost;
+                groupMap.set(key, prev);
+            }
+            return ok({
+                warehouseId,
+                supplierCariAccountId: req.params.get('supplierCariAccountId') || null,
+                analysisDays: Number(req.params.get('analysisDays') || 30),
+                coverageDays: Number(req.params.get('coverageDays') || 14),
+                summary: {
+                    totalItems: criticalItems.length,
+                    criticalItems: criticalItems.length,
+                    totalRecommendedQuantity: criticalItems.reduce((sum, x) => sum + x.recommendedOrderQuantity, 0),
+                    totalEstimatedCost: criticalItems.reduce((sum, x) => sum + x.estimatedCost, 0),
+                },
+                supplierGroups: Array.from(groupMap.values()),
+                items: criticalItems,
+            });
+        }
         if (method === 'POST') {
             if (path.includes('/approve') || path.includes('/cancel')) return noContent();
             return ok(`"${newMockId()}"`);
@@ -266,6 +341,14 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 
     // ── STOK HAREKETLERİ ─────────────────────────────────────────────────────
     if (path.startsWith('/api/stock-movements')) {
+        if (path.includes('/transfer')) {
+            return ok({
+                outMovementId: newMockId(),
+                inMovementId: newMockId(),
+                referenceNo: path.includes('/reverse') ? `TRF-REV-${String(++_mockSeq).slice(-3)}` : `TRF-${String(++_mockSeq).slice(-3)}`,
+                movementDateUtc: new Date().toISOString()
+            });
+        }
         if (path.includes('/inventory-count-sessions')) {
             if (method === 'POST') return ok(`"${newMockId()}"`);
             const seg = path.split('/inventory-count-sessions/')[1]?.split('/')[0];

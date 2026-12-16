@@ -27,6 +27,7 @@ interface QuickProduct {
     name: string;
     barcode: string;
     unitPrice: number;
+    purchaseCost: number;
     category: string;
     unit: string;
 }
@@ -69,6 +70,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     paymentMethod = signal<string>('cash');
     cart = signal<CartItem[]>([]);
     isScanning = signal(false);
+    hideProfit = signal(false);
 
     // ─── Buyer search (Veresiye) ───────────────────────
     buyerSearchTerm = '';
@@ -138,6 +140,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
                     name: p.name,
                     barcode: p.barcodeEan13 || '',
                     unitPrice: p.defaultSalePrice,
+                    purchaseCost: p.lastPurchasePrice && p.lastPurchasePrice > 0 ? p.lastPurchasePrice : Math.round(p.defaultSalePrice * 0.78),
                     category: p.category || '',
                     unit: p.unit || 'Adet'
                 }));
@@ -170,6 +173,47 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
 
     get cartItemCount(): number {
         return this.cart().reduce((sum, item) => sum + item.quantity, 0);
+    }
+
+    get cartEstimatedProfit(): number {
+        return this.cart().reduce((sum, item) => {
+            const prod = this.productCatalog.find(p => p.id === item.productId);
+            const cost = prod?.purchaseCost ?? Math.round(item.unitPrice * 0.78);
+            return sum + (item.unitPrice - cost) * item.quantity;
+        }, 0);
+    }
+
+    get cartMarginPct(): number {
+        if (this.cartTotal <= 0) return 0;
+        return Number(((this.cartEstimatedProfit / this.cartTotal) * 100).toFixed(1));
+    }
+
+    /** Sepetteki ürün kategorisine göre akıllı çapraz satış (Cross-Sell) önerileri */
+    get crossSellSuggestions(): QuickProduct[] {
+        const items = this.cart();
+        if (items.length === 0 || this.productCatalog.length === 0) return [];
+        const inCartIds = new Set(items.map(i => i.productId));
+        const cartCats = items
+            .map(i => this.productCatalog.find(p => p.id === i.productId)?.category || '')
+            .join(' ')
+            .toLowerCase();
+
+        const preferredKeywords: string[] = [];
+        if (cartCats.includes('telefon')) preferredKeywords.push('saat', 'ses', 'aksesuar');
+        if (cartCats.includes('bilgisayar') || cartCats.includes('tablet')) preferredKeywords.push('aksesuar', 'depolama', 'ses');
+        if (cartCats.includes('tv')) preferredKeywords.push('ses', 'aksesuar');
+        if (cartCats.includes('beyaz')) preferredKeywords.push('küçük ev', 'aksesuar');
+
+        const candidates = this.productCatalog.filter(p => !inCartIds.has(p.id));
+        const ranked = [...candidates].sort((a, b) => {
+            const aMatch = preferredKeywords.some(k => a.category.toLowerCase().includes(k)) ? 1 : 0;
+            const bMatch = preferredKeywords.some(k => b.category.toLowerCase().includes(k)) ? 1 : 0;
+            if (aMatch !== bMatch) return bMatch - aMatch;
+            const aMargin = a.unitPrice > 0 ? (a.unitPrice - a.purchaseCost) / a.unitPrice : 0;
+            const bMargin = b.unitPrice > 0 ? (b.unitPrice - b.purchaseCost) / b.unitPrice : 0;
+            return bMargin - aMargin;
+        });
+        return ranked.slice(0, 3);
     }
 
     get selectedCustomerName(): string {

@@ -131,3 +131,55 @@
     color: var(--text-primary);
     cursor: pointer;
 }
+
+
+/* ── Akıllı Likidite & Ekstre Mutabakat Radarı ──────────────────────────── */
+.liquidity-radar-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+}
+.lr-section {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.lr-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+.lr-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    overflow: hidden;
+    display: flex;
+}
+.lr-fill-bank {
+    background: var(--primary-400);
+    transition: width 0.3s ease;
+}
+.lr-fill-cash {
+    background: #459BBE;
+    transition: width 0.3s ease;
+}
+.lr-meta {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+}
+.lr-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}

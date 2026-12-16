@@ -1,6 +1,7 @@
 ﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { PurchaseOrderService } from '../../core/services/purchase-order.service';
 import { OrderStatus } from '../../core/models/sales-order.model';
 import {
@@ -41,7 +42,7 @@ type OrderTimelineItem = {
 @Component({
     selector: 'app-purchase-orders',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterLink],
     templateUrl: './purchase-orders.component.html',
     styleUrls: ['./purchase-orders.component.css', '../../shared/styles/crud-page.css']
 })
@@ -109,6 +110,17 @@ export class PurchaseOrdersComponent implements OnInit {
     };
 
     rejectTargetId = signal<string | null>(null);
+
+    // Akıllı Satın Alma: Erken Ödeme / Peşin İskonto Tasarruf Simülatörü
+    earlyPayDiscountPct = signal(3.5);
+    readonly draftTotalAmount = computed(() =>
+        this.orders()
+            .filter(o => o.status === 'Draft')
+            .reduce((sum, o) => sum + (o.totalAmount || 0), 0)
+    );
+    readonly estimatedEarlyPaySavings = computed(() =>
+        Math.round(this.draftTotalAmount() * (this.earlyPayDiscountPct() / 100) * 100) / 100
+    );
     rejectReason = '';
 
     readonly filteredOrders = computed(() => {

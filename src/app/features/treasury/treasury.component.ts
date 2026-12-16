@@ -11,6 +11,7 @@ import {
 } from '../../core/models/accounting.model';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
+import { ErpCopilotService } from '../../core/services/erp-copilot.service';
 
 type ActiveTab = 'bank' | 'cash';
 
@@ -25,6 +26,7 @@ export class TreasuryComponent implements OnInit {
     private accountingService = inject(AccountingService);
     private confirmService = inject(ConfirmService);
     private toastService = inject(ToastService);
+    private copilot = inject(ErpCopilotService, { optional: true });
 
     activeTab = signal<ActiveTab>('bank');
 
@@ -80,6 +82,29 @@ export class TreasuryComponent implements OnInit {
     readonly visibleBankTransactions = computed(() =>
         this.onlyUnmatched() ? this.unmatchedBankTransactions() : this.bankTransactions()
     );
+    readonly liquidityRadar = computed(() => {
+        const banks = this.bankAccounts();
+        const cashes = this.cashAccounts();
+        const bankSum = banks.reduce((s, a) => s + (a.balance || 0), 0);
+        const cashSum = cashes.reduce((s, a) => s + (a.balance || 0), 0);
+        const total = bankSum + cashSum;
+        const bankSharePct = total > 0 ? Math.round((bankSum / total) * 100) : 0;
+        const cashSharePct = total > 0 ? 100 - bankSharePct : 0;
+        const fxAccounts = [...banks, ...cashes].filter(a => (a.currency || 'TRY').toUpperCase() !== 'TRY').length;
+        const unmatched = this.unmatchedSummary();
+        return {
+            bankSharePct,
+            cashSharePct,
+            fxAccounts,
+            unmatchedCount: unmatched.count,
+            unmatchedVolume: Math.round((unmatched.collections + unmatched.payments) * 100) / 100
+        };
+    });
+
+    askCopilotLiquidity(): void {
+        this.copilot?.open('Bugün toplam nakit, banka ve POS valör durumu nedir?');
+    }
+
     readonly unmatchedSummary = computed(() => {
         const rows = this.unmatchedBankTransactions();
         const collectionCents = rows.filter(tx => tx.type === BankTransactionType.Deposit)

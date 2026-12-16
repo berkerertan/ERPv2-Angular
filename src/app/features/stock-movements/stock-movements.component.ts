@@ -46,6 +46,19 @@ interface MovementFormData {
     proofImagePublicId: string;
 }
 
+export interface StockRebalanceSuggestion {
+    productId: string;
+    productName: string;
+    targetWarehouseId: string;
+    targetWarehouseName: string;
+    sourceWarehouseId: string;
+    sourceWarehouseName: string;
+    currentQty: number;
+    missingQty: number;
+    sourceAvailableQty: number;
+    suggestedTransferQty: number;
+}
+
 interface TransferFormData {
     sourceWarehouseId: string;
     destinationWarehouseId: string;
@@ -123,6 +136,60 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
     readonly inCount    = computed(() => this.movements().filter(m => m.movementType === 'In').length);
     readonly outCount   = computed(() => this.movements().filter(m => m.movementType === 'Out').length);
     readonly wasteCount = computed(() => this.movements().filter(m => m.reason === StockMovementReason.WasteScrap).length);
+
+    /** Akıllı Depolar Arası Stok Dengeleme Önerileri: kritik stoklu ürünü başka depoda fazlası olan depodan eşler */
+    readonly rebalanceSuggestions = computed<StockRebalanceSuggestion[]>(() => {
+        const allAlerts = this.alerts();
+        const allBalances = this.balances();
+        const allWarehouses = this.warehouses();
+        if (!allAlerts.length || !allBalances.length) return [];
+
+        const resolveBalanceWarehouseId = (b: StockBalance & { warehouseId?: string }): string => {
+            if (b.warehouseId) return b.warehouseId;
+            if (b.warehouseName) {
+                const match = allWarehouses.find(w => w.name.toLowerCase() === b.warehouseName!.toLowerCase());
+                if (match) return match.id;
+            }
+            return '';
+        };
+
+        const results: StockRebalanceSuggestion[] = [];
+        for (const alert of allAlerts) {
+            const safetyFloor = Math.max(alert.criticalStockLevel || 0, 5);
+            const candidates = allBalances
+                .map(b => {
+                    const whId = resolveBalanceWarehouseId(b as StockBalance & { warehouseId?: string });
+                    const fallbackWh = !whId ? allWarehouses.find(w => w.id !== alert.warehouseId) : undefined;
+                    const resolvedId = whId || fallbackWh?.id || '';
+                    const resolvedName = b.warehouseName || this.warehouseMap[resolvedId] || fallbackWh?.name || 'Merkez Depo';
+                    return {
+                        balance: b,
+                        warehouseId: resolvedId,
+                        warehouseName: resolvedName,
+                        surplus: Math.floor((b.balance ?? 0) - safetyFloor)
+                    };
+                })
+                .filter(c => c.balance.productId === alert.productId && c.warehouseId && c.warehouseId !== alert.warehouseId && c.surplus > 0)
+                .sort((a, b) => b.surplus - a.surplus);
+
+            if (!candidates.length) continue;
+            const best = candidates[0];
+            const needed = Math.max(Math.ceil(alert.missingQuantity || 1), 1);
+            results.push({
+                productId: alert.productId,
+                productName: alert.productName || best.balance.productName || alert.productId,
+                targetWarehouseId: alert.warehouseId,
+                targetWarehouseName: alert.warehouseCode || this.warehouseName(alert.warehouseId),
+                sourceWarehouseId: best.warehouseId,
+                sourceWarehouseName: best.warehouseName,
+                currentQty: alert.currentQuantity,
+                missingQty: needed,
+                sourceAvailableQty: best.balance.balance,
+                suggestedTransferQty: Math.min(best.surplus, needed)
+            });
+        }
+        return results;
+    });
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
     ngOnInit(): void {
@@ -562,6 +629,25 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
 
     alertSeverity(a: CriticalStockAlertDto): 'critical' | 'low' {
         return a.currentQuantity <= 0 ? 'critical' : 'low';
+    }
+
+    rebalanceForAlert(a: CriticalStockAlertDto): StockRebalanceSuggestion | undefined {
+        return this.rebalanceSuggestions().find(s => s.productId === a.productId && s.targetWarehouseId === a.warehouseId);
+    }
+
+    openRebalanceTransfer(s: StockRebalanceSuggestion): void {
+        const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        this.transferData = {
+            sourceWarehouseId: s.sourceWarehouseId,
+            destinationWarehouseId: s.targetWarehouseId,
+            productId: s.productId,
+            productName: s.productName,
+            quantity: s.suggestedTransferQty,
+            unitPrice: 0,
+            referenceNo: `AI-DENGE-${stamp}`
+        };
+        this.showTransferSuggestions.set(false);
+        this.showTransferModal.set(true);
     }
 
     openAlertRestockModal(a: CriticalStockAlertDto): void {

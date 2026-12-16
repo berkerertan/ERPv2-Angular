@@ -12,19 +12,19 @@ export const routes: Routes = [
         path: 'gizlilik-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'privacy' },
-        title: 'Gizlilik Politikas� | StokNet'
+        title: 'Gizlilik Politikası | StokNet'
     },
     {
         path: 'kullanim-kosullari',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'terms' },
-        title: 'Kullan�m Ko�ullar� | StokNet'
+        title: 'Kullanım Koşulları | StokNet'
     },
     {
         path: 'cerez-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'cookies' },
-        title: '�erez Politikas� | StokNet'
+        title: 'Çerez Politikası | StokNet'
     },
     {
         path: 'auth/register',

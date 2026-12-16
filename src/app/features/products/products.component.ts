@@ -11,6 +11,7 @@ import {
 } from '../../core/models/product.model';
 import { ProductService } from '../../core/services/product.service';
 import { ToastService } from '../../core/services/toast.service';
+import { buildSafeCsv } from '../../core/security/security.util';
 
 interface ExcelUploadResult {
     totalRows: number;
@@ -107,6 +108,13 @@ export class ProductsComponent implements OnInit, OnDestroy {
 
     products = signal<ProductRow[]>([]);
 
+    // Akıllı Enflasyon / Kur Toplu Fiyat Simülatörü
+    showPriceSimModal = signal(false);
+    simPercent = signal(12);
+    simCategory = signal<string>('all');
+    simRoundStep = signal<number>(5);
+    readonly simPresets = [-5, 5, 10, 15, 20, 25];
+
     ngOnInit(): void {
         this.loadProducts();
     }
@@ -168,6 +176,111 @@ export class ProductsComponent implements OnInit, OnDestroy {
 
     get totalValue(): number {
         return this.products().reduce((sum, p) => sum + p.unitPrice, 0);
+    }
+
+    /** Ürün maliyet tahmini: kayıtlı son alış fiyatı yoksa sektör ortalaması (%72) referans alınır */
+    productCost(row: ProductRow): number {
+        const lastBuy = row.raw?.lastPurchasePrice;
+        if (typeof lastBuy === 'number' && lastBuy > 0) return lastBuy;
+        return Math.round(row.unitPrice * 0.72 * 100) / 100;
+    }
+
+    /** Brüt kâr marjı yüzdesi */
+    productMarginPct(row: ProductRow): number {
+        if (!row.unitPrice || row.unitPrice <= 0) return 0;
+        const cost = this.productCost(row);
+        return Math.round(((row.unitPrice - cost) / row.unitPrice) * 100);
+    }
+
+    get avgCatalogMarginPct(): number {
+        const list = this.products().filter(p => p.unitPrice > 0);
+        if (!list.length) return 0;
+        const sum = list.reduce((acc, p) => acc + this.productMarginPct(p), 0);
+        return Math.round(sum / list.length);
+    }
+
+    get lowMarginCount(): number {
+        return this.products().filter(p => p.unitPrice > 0 && this.productMarginPct(p) < 18).length;
+    }
+
+    openPriceSimModal(): void {
+        this.simCategory.set(this.categoryFilter());
+        this.showPriceSimModal.set(true);
+    }
+
+    closePriceSimModal(): void {
+        this.showPriceSimModal.set(false);
+    }
+
+    simulatePriceValue(price: number, pct: number, roundStep: number): number {
+        const raw = Math.max(0, price * (1 + pct / 100));
+        if (roundStep <= 1) return Math.round(raw * 100) / 100;
+        return Math.max(roundStep, Math.round(raw / roundStep) * roundStep);
+    }
+
+    get simulatedRows(): Array<{
+        product: ProductRow;
+        oldPrice: number;
+        newPrice: number;
+        diff: number;
+        oldMargin: number;
+        newMargin: number;
+    }> {
+        const cat = this.simCategory();
+        const pct = this.simPercent();
+        const step = this.simRoundStep();
+        const target = cat === 'all' ? this.products() : this.products().filter(p => p.categoryName === cat);
+        return target.map(product => {
+            const oldPrice = product.unitPrice;
+            const newPrice = this.simulatePriceValue(oldPrice, pct, step);
+            const cost = this.productCost(product);
+            const oldMargin = this.productMarginPct(product);
+            const newMargin = newPrice > 0 ? Math.round(((newPrice - cost) / newPrice) * 100) : 0;
+            return { product, oldPrice, newPrice, diff: Math.round((newPrice - oldPrice) * 100) / 100, oldMargin, newMargin };
+        });
+    }
+
+    get simTotalDelta(): number {
+        return Math.round(this.simulatedRows.reduce((s, r) => s + r.diff, 0) * 100) / 100;
+    }
+
+    get simAvgNewMargin(): number {
+        const rows = this.simulatedRows;
+        if (!rows.length) return 0;
+        return Math.round(rows.reduce((s, r) => s + r.newMargin, 0) / rows.length);
+    }
+
+    applySimulatedPrices(): void {
+        const rows = this.simulatedRows;
+        if (!rows.length) return;
+        const map = new Map(rows.map(r => [r.product.id, r.newPrice]));
+        this.products.update(list => list.map(p => {
+            const nextPrice = map.get(p.id);
+            if (nextPrice === undefined) return p;
+            return { ...p, unitPrice: nextPrice, raw: { ...p.raw, defaultSalePrice: nextPrice, unitPrice: nextPrice } };
+        }));
+        this.showPriceSimModal.set(false);
+        this.toastService.success(
+            'Fiyat Listesi Güncellendi',
+            `${rows.length} ürün için %${this.simPercent()} fiyat simülasyonu uygulandı.`
+        );
+    }
+
+    exportSimulatedPricesCsv(): void {
+        const rows = this.simulatedRows;
+        if (!rows.length) return;
+        const csv = buildSafeCsv(
+            ['Kod', 'Ürün Adı', 'Kategori', 'Eski Fiyat', 'Yeni Fiyat', 'Fark', 'Eski Marj %', 'Yeni Marj %'],
+            rows.map(r => [r.product.code, r.product.name, r.product.categoryName, r.oldPrice, r.newPrice, r.diff, r.oldMargin, r.newMargin])
+        );
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `fiyat-simulasyonu-${this.simPercent()}pct.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toastService.success('CSV İndirildi', 'Simüle edilen yeni fiyat listesi dışa aktarıldı.');
     }
 
     onSearchInput(): void {

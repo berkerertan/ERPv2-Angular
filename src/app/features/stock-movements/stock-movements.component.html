@@ -260,6 +260,35 @@
         <p>Tüm ürünler minimum stok seviyesinin üzerinde.</p>
       </div>
     } @else {
+      @if (rebalanceSuggestions().length > 0) {
+        <div class="rebalance-panel">
+          <div class="rebalance-head">
+            <span class="material-icons-outlined rebalance-icon">auto_awesome</span>
+            <div>
+              <strong>Akıllı Depolar Arası Stok Dengeleme Önerisi</strong>
+              <p>Dış satın alma yapmadan, diğer depolardaki fazla stoktan {{ rebalanceSuggestions().length }} kritik ürünü hemen aktarabilirsiniz.</p>
+            </div>
+          </div>
+          <div class="rebalance-list">
+            @for (s of rebalanceSuggestions().slice(0, 4); track s.productId + s.targetWarehouseId) {
+              <div class="rebalance-row">
+                <div class="rebalance-info">
+                  <span class="rebalance-prod">{{ s.productName }}</span>
+                  <span class="rebalance-route">
+                    {{ s.sourceWarehouseName }} ({{ s.sourceAvailableQty }} mevcut)
+                    → <strong>{{ s.targetWarehouseName }}</strong>
+                    · Öneri: <strong>{{ s.suggestedTransferQty }} adet</strong>
+                  </span>
+                </div>
+                <button class="btn btn-sm btn-primary" (click)="openRebalanceTransfer(s)">
+                  <span class="material-icons-outlined">swap_horiz</span>
+                  Transferi Başlat
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
       <div class="alerts-grid">
         @for (a of alerts(); track a.productId + a.warehouseId) {
           <div class="alert-card" [class.alert-card--critical]="alertSeverity(a)==='critical'">
@@ -289,11 +318,22 @@
                 <span class="alert-stat-value" style="color:var(--danger)">{{ a.missingQuantity }}</span>
               </div>
             </div>
-            <button class="btn btn-sm btn-primary alert-action-btn"
-                    (click)="openAlertRestockModal(a)">
-              <span class="material-icons-outlined">add</span>
-              Stok Girişi Yap
-            </button>
+            <div class="alert-actions-row">
+              @if (rebalanceForAlert(a); as rb) {
+                <button class="btn btn-sm btn-primary alert-action-btn"
+                        (click)="openRebalanceTransfer(rb)">
+                  <span class="material-icons-outlined">swap_horiz</span>
+                  Depodan Transfer ({{ rb.suggestedTransferQty }})
+                </button>
+              }
+              <button class="btn btn-sm alert-action-btn"
+                      [class.btn-primary]="!rebalanceForAlert(a)"
+                      [class.btn-secondary]="!!rebalanceForAlert(a)"
+                      (click)="openAlertRestockModal(a)">
+                <span class="material-icons-outlined">add</span>
+                Stok Girişi
+              </button>
+            </div>
           </div>
         }
       </div>

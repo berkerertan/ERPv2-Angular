@@ -32,6 +32,42 @@
         </div>
     </div>
 
+    <!-- AI Morning Briefing / Today's Smart Action Plan -->
+    @if (aiActionCards().length > 0) {
+    <section class="ai-plan-strip">
+        <div class="ai-plan-head">
+            <div class="ai-plan-title">
+                <span class="material-icons-outlined ai-plan-ico">auto_awesome</span>
+                <strong>Günün KOBİ AI Aksiyon Planı</strong>
+                <span class="ai-plan-sub">Canlı ERP verilerinizden önceliklendirilen acil aksiyonlar</span>
+            </div>
+            <button type="button" class="ai-plan-open-btn" (click)="copilot.open('Bugünün genel KOBİ yönetici özetini çıkar')">
+                <span class="material-icons-outlined">forum</span>
+                <span>AI Asistan ile Analiz Et</span>
+            </button>
+        </div>
+        <div class="ai-plan-grid">
+            @for (card of aiActionCards(); track card.id) {
+            <div class="ai-act-card" [attr.data-urgency]="card.urgency">
+                <div class="ai-act-top">
+                    <span class="ai-act-domain">
+                        <span class="material-icons-outlined">{{ card.icon }}</span>
+                        {{ card.domain }}
+                    </span>
+                    <span class="ai-act-metric">{{ card.metricLabel }}</span>
+                </div>
+                <strong class="ai-act-title">{{ card.title }}</strong>
+                <p class="ai-act-detail">{{ card.detail }}</p>
+                <div class="ai-act-foot">
+                    <a class="ai-act-cta" [routerLink]="card.route" [queryParams]="card.queryParams">{{ card.ctaLabel }} →</a>
+                    <button type="button" class="ai-act-ask" (click)="copilot.open(card.domain + ' detay analizi')">Sor</button>
+                </div>
+            </div>
+            }
+        </div>
+    </section>
+    }
+
     <!-- ROW 1: Vibrant Categorical Cards (8 cols) + Color-Ringed Calendar (4 cols) -->
     <div class="bento-row bento-row--top">
         <!-- Left Bento: Active ERP Modules -->

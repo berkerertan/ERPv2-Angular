@@ -13,6 +13,7 @@ import { ContractService } from '../../core/services/contract.service';
 import { ReorderMrpService, evaluateReorder } from '../../core/services/reorder-mrp.service';
 import { PosSettlementService } from '../../core/services/pos-settlement.service';
 import { TaxCalendarService, daysUntilDue } from '../../core/services/tax-calendar.service';
+import { CopilotActionCard, ErpCopilotService } from '../../core/services/erp-copilot.service';
 import { SalesOrder, OrderStatus } from '../../core/models/sales-order.model';
 import { catchError, forkJoin, of } from 'rxjs';
 
@@ -71,8 +72,10 @@ export class DashboardComponent implements OnInit {
     private reorderMrpService = inject(ReorderMrpService);
     private posSettlementService = inject(PosSettlementService);
     private taxCalendarService = inject(TaxCalendarService);
+    public copilot = inject(ErpCopilotService);
 
     pulseItems = signal<PulseItem[]>([]);
+    aiActionCards = signal<CopilotActionCard[]>([]);
 
     readonly currentMonthLabel = new Intl.DateTimeFormat('tr-TR', { month: 'long' }).format(new Date());
 
@@ -190,6 +193,7 @@ export class DashboardComponent implements OnInit {
         this.loadDashboardFromSummary();
         this.loadOrdersAndCalendar();
         this.loadOperationalPulse();
+        this.copilot.getTodayActionPlan().subscribe(cards => this.aiActionCards.set(cards));
     }
 
     private loadOperationalPulse(): void {

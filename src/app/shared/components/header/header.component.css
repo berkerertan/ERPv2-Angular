@@ -672,3 +672,37 @@
         right: -40px;
     }
 }
+
+.ai-copilot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(185, 255, 102, 0.16), rgba(69, 155, 190, 0.14));
+    border: 1px solid rgba(185, 255, 102, 0.42);
+    color: var(--primary-400);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 150ms ease;
+    white-space: nowrap;
+}
+.ai-copilot-pill:hover {
+    background: var(--cat-lime);
+    color: #0b0f17;
+    box-shadow: 0 0 20px rgba(185, 255, 102, 0.35);
+}
+.ai-copilot-ico { font-size: 16px; }
+.ai-copilot-kbd {
+    font-size: 0.65rem;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.25);
+    color: inherit;
+    opacity: 0.85;
+}
+@media (max-width: 1120px) {
+    .ai-copilot-txt, .ai-copilot-kbd { display: none; }
+    .ai-copilot-pill { padding: 8px; }
+}

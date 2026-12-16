@@ -42,6 +42,14 @@ import { CashSimulatorComponent } from '../../features/cash-simulator/cash-simul
 import { B2bPortalComponent } from '../../features/b2b-portal/b2b-portal.component';
 import { LoanLeasingComponent } from '../../features/loan-leasing/loan-leasing.component';
 import { MarginPricingComponent } from '../../features/margin-pricing/margin-pricing.component';
+import { classifyCopilotIntent, ErpCopilotService } from './erp-copilot.service';
+import { CollectionPlansComponent } from '../../features/collection-plans/collection-plans.component';
+import { QuotesComponent } from '../../features/quotes/quotes.component';
+import { ProductsComponent } from '../../features/products/products.component';
+import { StockMovementsComponent } from '../../features/stock-movements/stock-movements.component';
+import { PurchaseOrdersComponent } from '../../features/purchase-orders/purchase-orders.component';
+import { TreasuryComponent } from '../../features/treasury/treasury.component';
+import { BankTransactionType } from '../models/accounting.model';
 
 describe('StokNet KOBİ ERP Core Logic Suite', () => {
     let httpMock: HttpTestingController;
@@ -866,5 +874,132 @@ describe('StokNet KOBİ ERP Core Logic Suite', () => {
         const trendyol = comparison.find(c => c.name === 'Trendyol')!;
         const b2b = comparison.find(c => c.name === 'B2B')!;
         expect(b2b.calc.netProfit).toBeGreaterThan(trendyol.calc.netProfit);
+    });
+
+    // ── Innovative KOBİ ERP Features Tests ─────────────────────────────────
+    it('classifyCopilotIntent classifies Turkish ERP intents accurately and provides contextual prompts', () => {
+        expect(classifyCopilotIntent('Kritik stokta hangi ürünler var?')).toBe('stock');
+        expect(classifyCopilotIntent('Bugün nakit ve banka bakiyem nedir?')).toBe('cash');
+        expect(classifyCopilotIntent('Vadesi geçmiş tahsilatlar kimler?')).toBe('collections');
+        expect(classifyCopilotIntent('Yaklaşan KDV ve SGK vergi ödemeleri')).toBe('tax');
+        expect(classifyCopilotIntent('Bu ay kâr marjı ve FAVÖK nasıl?')).toBe('pnl');
+        expect(classifyCopilotIntent('CRM fırsat hunisi ve müşteri teklifleri')).toBe('crm');
+        expect(classifyCopilotIntent('Aktif üretim iş emirleri durumu')).toBe('production');
+        expect(classifyCopilotIntent('Bekleyen onaylar neler?')).toBe('approvals');
+        expect(classifyCopilotIntent('Filo araç ve bakım planı')).toBe('fleet_cmms');
+        expect(classifyCopilotIntent('Bugün genel brifing ver')).toBe('briefing');
+
+        const copilot = TestBed.inject(ErpCopilotService);
+        expect(copilot.getContextualPrompts('/products').length).toBeGreaterThanOrEqual(3);
+        expect(copilot.getContextualPrompts('/treasury').some(p => p.toLowerCase().includes('nakit'))).toBe(true);
+    });
+
+    it('CollectionPlansComponent scores payment behavior and builds WhatsApp messages for all 3 tones', () => {
+        const comp = TestBed.runInInjectionContext(() => new CollectionPlansComponent());
+        const baseItem = {
+            id: 'c1', cariAccountId: 'ca1', cariCode: 'CRI-01', cariName: 'Anadolu Teknik',
+            status: 1, priority: 3, suggestedPriority: 3, suggestedAction: 'Hatırlatma gönder', title: 'Vade Takibi',
+            currentBalance: 45000, overdueAmount: 18000,
+            overdueDays: 4, riskLimit: 100000, riskUsageRate: 0.45,
+            dueDateUtc: '2026-12-20T00:00:00Z'
+        };
+        const riskyItem = { ...baseItem, id: 'c2', overdueDays: 42, riskUsageRate: 1.15, status: 5 };
+        expect(comp.paymentBehaviorScore(baseItem)).toBeGreaterThan(comp.paymentBehaviorScore(riskyItem));
+        expect(comp.paymentBehaviorScore(riskyItem)).toBeGreaterThanOrEqual(12);
+
+        comp.openWhatsapp(riskyItem);
+        expect(comp.waTone()).toBe('installment');
+        expect(comp.buildWhatsappMessage()).toContain('eşit taksitli');
+
+        comp.waTone.set('friendly');
+        expect(comp.buildWhatsappMessage()).toContain('Merhaba Anadolu Teknik');
+
+        comp.waTone.set('formal');
+        expect(comp.buildWhatsappMessage()).toContain('3 iş günü');
+    });
+
+    it('QuotesComponent seeds 6 realistic quotes and computes margin health badges', () => {
+        const comp = TestBed.runInInjectionContext(() => new QuotesComponent());
+        expect(comp.quotes().length).toBeGreaterThanOrEqual(6);
+        const healthy = comp.calcQuoteHealth({
+            ...comp.quotes()[0],
+            overallDiscountPercent: 0,
+            lines: [{ id: '1', productName: 'Test', unit: 'Adet', quantity: 1, unitPrice: 1000, discountPercent: 0 }]
+        });
+        const lowMargin = comp.calcQuoteHealth({
+            ...comp.quotes()[0],
+            overallDiscountPercent: 25,
+            lines: [{ id: '1', productName: 'Test', unit: 'Adet', quantity: 1, unitPrice: 1000, discountPercent: 10 }]
+        });
+        expect(healthy.score).toBeGreaterThan(lowMargin.score);
+        expect(healthy.cls).toBe('badge-success');
+        expect(lowMargin.cls).toBe('badge-danger');
+    });
+
+    it('ProductsComponent calculates gross margin and simulates bulk inflation price updates', () => {
+        const comp = TestBed.runInInjectionContext(() => new ProductsComponent());
+        comp.products.set([
+            {
+                id: 'p1', code: 'PRD-1', name: 'Test Ürün', barcode: '8690001',
+                unitPrice: 1000, unit: 'EA', categoryName: 'Elektronik', description: '', isActive: true,
+                raw: { id: 'p1', name: 'Test Ürün', isActive: true, defaultSalePrice: 1000, lastPurchasePrice: 700, criticalStockLevel: 5 }
+            }
+        ]);
+        expect(comp.productMarginPct(comp.products()[0])).toBe(30);
+        expect(comp.simulatePriceValue(1000, 15, 10)).toBe(1150);
+
+        comp.simPercent.set(10);
+        comp.simRoundStep.set(10);
+        comp.applySimulatedPrices();
+        expect(comp.products()[0].unitPrice).toBe(1100);
+        expect(comp.productMarginPct(comp.products()[0])).toBe(36);
+    });
+
+    it('StockMovementsComponent suggests inter-warehouse transfer when another warehouse holds surplus stock', () => {
+        const comp = TestBed.runInInjectionContext(() => new StockMovementsComponent());
+        comp.warehouses.set([
+            { id: 'wh-ist', branchId: 'br-1', code: 'IST', name: 'İstanbul Merkez' },
+            { id: 'wh-ank', branchId: 'br-2', code: 'ANK', name: 'Ankara Şube' }
+        ]);
+        comp.alerts.set([
+            {
+                warehouseId: 'wh-ank', warehouseCode: 'ANK',
+                productId: 'p-1', productCode: 'PRD-1', productName: 'Laptop HP',
+                currentQuantity: 2, criticalStockLevel: 10, missingQuantity: 8
+            }
+        ]);
+        comp.balances.set([
+            { productId: 'p-1', productName: 'Laptop HP', warehouseName: 'İstanbul Merkez', balance: 40, totalValue: 40000 }
+        ]);
+
+        const suggestions = comp.rebalanceSuggestions();
+        expect(suggestions.length).toBe(1);
+        expect(suggestions[0].sourceWarehouseId).toBe('wh-ist');
+        expect(suggestions[0].targetWarehouseId).toBe('wh-ank');
+        expect(suggestions[0].suggestedTransferQty).toBe(8);
+    });
+
+    it('PurchaseOrdersComponent calculates early-pay discount savings and TreasuryComponent computes liquidity radar', () => {
+        const po = TestBed.runInInjectionContext(() => new PurchaseOrdersComponent());
+        po.orders.set([
+            { id: 'o1', orderNumber: 'PO-1', cariAccountName: 'Ted A', status: 'Draft', totalAmount: 100000, createdAt: '2026-12-16' },
+            { id: 'o2', orderNumber: 'PO-2', cariAccountName: 'Ted B', status: 'Approved', totalAmount: 50000, createdAt: '2026-12-16' }
+        ]);
+        po.earlyPayDiscountPct.set(5);
+        expect(po.draftTotalAmount()).toBe(100000);
+        expect(po.estimatedEarlyPaySavings()).toBe(5000);
+
+        const tr = TestBed.runInInjectionContext(() => new TreasuryComponent());
+        tr.bankAccounts.set([{ id: 'b1', bankName: 'Garanti', balance: 75000, currency: 'TRY', isActive: true } as any]);
+        tr.cashAccounts.set([{ id: 'c1', name: 'Merkez Kasa', balance: 25000, currency: 'USD', isActive: true } as any]);
+        tr.bankTransactions.set([
+            { id: 't1', bankAccountId: 'b1', type: BankTransactionType.Deposit, amount: 12000, transactionDateUtc: '', createdAtUtc: '' }
+        ]);
+        const radar = tr.liquidityRadar();
+        expect(radar.bankSharePct).toBe(75);
+        expect(radar.cashSharePct).toBe(25);
+        expect(radar.fxAccounts).toBe(1);
+        expect(radar.unmatchedCount).toBe(1);
+        expect(radar.unmatchedVolume).toBe(12000);
     });
 });

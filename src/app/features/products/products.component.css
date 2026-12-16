@@ -696,3 +696,100 @@
     font-size: 0.875rem;
 }
 
+
+
+/* ── Brüt Kâr Marjı Rozeti & Fiyat Simülatörü ───────────────────────────── */
+.margin-pill {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 700;
+}
+.margin-high {
+    background: rgba(78, 149, 106, 0.16);
+    color: var(--success);
+}
+.margin-mid {
+    background: rgba(220, 111, 49, 0.16);
+    color: var(--warning);
+}
+.margin-low {
+    background: rgba(197, 80, 80, 0.18);
+    color: var(--danger);
+}
+.sim-modal {
+    width: min(760px, 94vw);
+    max-height: 88vh;
+    overflow-y: auto;
+}
+.sim-sub {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+.sim-controls {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 12px;
+    padding: 0 20px;
+}
+.sim-presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 20px 0;
+}
+.sim-preset-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.sim-preset-btn.active {
+    background: var(--primary-400);
+    color: #0b111c;
+    border-color: var(--primary-400);
+}
+.sim-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 14px 20px;
+}
+.sim-kpi {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.sim-kpi span {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+}
+.sim-kpi strong {
+    font-size: 1.05rem;
+    color: var(--text-primary);
+}
+.sim-preview-wrap {
+    padding: 0 20px 10px;
+    max-height: 260px;
+    overflow-y: auto;
+}
+.sim-more {
+    margin: 8px 0 0;
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    text-align: center;
+}
+@media (max-width: 680px) {
+    .sim-controls, .sim-kpis { grid-template-columns: 1fr; }
+}

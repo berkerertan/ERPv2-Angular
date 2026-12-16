@@ -8,6 +8,10 @@
       <p class="page-subtitle">Urun katalogunuzu yonetin</p>
     </div>
     <div class="page-header-actions">
+      <button class="btn btn-secondary" (click)="openPriceSimModal()">
+        <span class="material-icons-outlined">trending_up</span>
+        Fiyat Simülatörü
+      </button>
       <button class="btn btn-secondary" (click)="openExcelModal()">
         <span class="material-icons-outlined">upload_file</span>
         Excel Yükle
@@ -45,6 +49,15 @@
       <div class="stat-info">
         <span class="stat-value">{{ categories.length }}</span>
         <span class="stat-label">Kategori</span>
+      </div>
+    </div>
+    <div class="stat-card" style="cursor:pointer" (click)="openPriceSimModal()" title="Enflasyon & Kur Fiyat Simülatörünü Aç">
+      <div class="stat-icon" style="background: rgba(185, 255, 102, 0.14); color: var(--primary-400)">
+        <span class="material-icons-outlined">show_chart</span>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">%{{ avgCatalogMarginPct }}</span>
+        <span class="stat-label">Ort. Brüt Marj · {{ lowMarginCount }} düşük</span>
       </div>
     </div>
   </div>
@@ -160,7 +173,15 @@
                 <td>
                   <span class="category-chip"><span [innerHTML]="highlightMatch(product.categoryName)"></span></span>
                 </td>
-                <td class="amount">{{ product.unitPrice | number:'1.2-2' }} TRY</td>
+                <td class="amount">
+                  <div>{{ product.unitPrice | number:'1.2-2' }} ₺</div>
+                  <span class="margin-pill"
+                        [class.margin-high]="productMarginPct(product) >= 25"
+                        [class.margin-mid]="productMarginPct(product) >= 18 && productMarginPct(product) < 25"
+                        [class.margin-low]="productMarginPct(product) < 18">
+                    %{{ productMarginPct(product) }} marj
+                  </span>
+                </td>
                 <td>{{ product.unit }}</td>
                 <td>
                   <span class="badge" [class.badge-success]="product.isActive" [class.badge-danger]="!product.isActive">
@@ -505,6 +526,117 @@
           }
         </button>
       }
+    </div>
+  </div>
+}
+
+
+<!-- ═══ ENFLASYON & KUR TOPLU FİYAT SİMÜLATÖRÜ MODALI ═══ -->
+@if (showPriceSimModal()) {
+  <div class="overlay" (click)="closePriceSimModal()"></div>
+  <div class="modal sim-modal">
+    <div class="modal-header">
+      <div>
+        <h2>Enflasyon &amp; Kur Fiyat Simülatörü</h2>
+        <p class="sim-sub">Katalog fiyat artışlarını uygulamadan önce kâr marjı ve toplam değer etkisini canlı simüle edin.</p>
+      </div>
+      <button class="modal-close" (click)="closePriceSimModal()">
+        <span class="material-icons-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="sim-controls">
+      <div class="sim-field">
+        <label class="form-label">Kategori Kapsamı</label>
+        <select class="form-input" [ngModel]="simCategory()" (ngModelChange)="simCategory.set($event)">
+          <option value="all">Tüm Katalog ({{ products().length }} ürün)</option>
+          @for (cat of categories; track cat) {
+            <option [value]="cat">{{ cat }}</option>
+          }
+        </select>
+      </div>
+      <div class="sim-field">
+        <label class="form-label">Değişim Oranı (%)</label>
+        <input class="form-input" type="number" [ngModel]="simPercent()" (ngModelChange)="simPercent.set(+$event || 0)" />
+      </div>
+      <div class="sim-field">
+        <label class="form-label">Psikolojik Yuvarlama</label>
+        <select class="form-input" [ngModel]="simRoundStep()" (ngModelChange)="simRoundStep.set(+$event)">
+          <option [ngValue]="1">Tam (1 ₺)</option>
+          <option [ngValue]="5">En yakın 5 ₺</option>
+          <option [ngValue]="10">En yakın 10 ₺</option>
+          <option [ngValue]="50">En yakın 50 ₺</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sim-presets">
+      @for (p of simPresets; track p) {
+        <button type="button" class="sim-preset-btn" [class.active]="simPercent() === p" (click)="simPercent.set(p)">
+          {{ p > 0 ? '+' + p : p }}%
+        </button>
+      }
+    </div>
+
+    <div class="sim-kpis">
+      <div class="sim-kpi">
+        <span>Etkilenen Ürün</span>
+        <strong>{{ simulatedRows.length }}</strong>
+      </div>
+      <div class="sim-kpi">
+        <span>Liste Toplam Farkı</span>
+        <strong [style.color]="simTotalDelta >= 0 ? 'var(--primary-400)' : 'var(--danger)'">
+          {{ simTotalDelta >= 0 ? '+' : '' }}{{ simTotalDelta | number:'1.2-2' }} ₺
+        </strong>
+      </div>
+      <div class="sim-kpi">
+        <span>Yeni Ort. Brüt Marj</span>
+        <strong style="color: var(--success)">%{{ simAvgNewMargin }}</strong>
+      </div>
+    </div>
+
+    <div class="sim-preview-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ürün</th>
+            <th>Eski Fiyat</th>
+            <th>Yeni Fiyat</th>
+            <th>Fark</th>
+            <th>Marj Değişimi</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of simulatedRows.slice(0, 10); track r.product.id) {
+            <tr>
+              <td class="font-medium">{{ r.product.name }}</td>
+              <td class="text-muted">{{ r.oldPrice | number:'1.2-2' }} ₺</td>
+              <td class="amount">{{ r.newPrice | number:'1.2-2' }} ₺</td>
+              <td [style.color]="r.diff >= 0 ? 'var(--primary-400)' : 'var(--danger)'">
+                {{ r.diff >= 0 ? '+' : '' }}{{ r.diff | number:'1.2-2' }} ₺
+              </td>
+              <td>%{{ r.oldMargin }} → <strong>%{{ r.newMargin }}</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (simulatedRows.length > 10) {
+        <p class="sim-more">+{{ simulatedRows.length - 10 }} ürün daha simülasyona dahil.</p>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="exportSimulatedPricesCsv()">
+        <span class="material-icons-outlined">download</span>
+        CSV Dışa Aktar
+      </button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" (click)="closePriceSimModal()">Vazgeç</button>
+        <button class="btn btn-primary" (click)="applySimulatedPrices()">
+          <span class="material-icons-outlined">check</span>
+          Yeni Fiyatları Uygula
+        </button>
+      </div>
     </div>
   </div>
 }

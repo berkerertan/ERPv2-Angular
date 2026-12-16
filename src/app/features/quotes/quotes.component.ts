@@ -91,15 +91,64 @@ export class QuotesComponent {
         },
         {
             id: '2', quoteNumber: 'TKF-2026-002',
-            customerName: 'XYZ Ticaret Ltd.', customerPhone: '0312 444 55 66', customerEmail: 'info@xyz.com',
-            date: '2026-03-18', validUntil: '2026-04-18',
+            customerName: 'Anadolu Teknik A.Ş.', customerPhone: '0212 444 01 90', customerEmail: 'satinalma@anadoluteknik.com.tr',
+            date: '2026-12-10', validUntil: '2026-12-30',
             lines: [
-                { id: '1', productName: 'Ofis Sandalye Ergonomik', unit: 'Adet', quantity: 10, unitPrice: 8500, discountPercent: 15 },
+                { id: '1', productName: 'Ofis Sandalye Ergonomik', unit: 'Adet', quantity: 10, unitPrice: 8500, discountPercent: 10 },
                 { id: '2', productName: 'A4 Fotokopi Kağıdı', unit: 'Paket', quantity: 50, unitPrice: 180, discountPercent: 0 },
             ],
-            overallDiscountPercent: 0, taxPercent: 18,
-            notes: '',
+            overallDiscountPercent: 0, taxPercent: 20,
+            notes: 'Yerinde kurulum fiyata dahildir.',
             status: 'draft',
+        },
+        {
+            id: '3', quoteNumber: 'TKF-2026-003',
+            customerName: 'Teknosa İç ve Dış Ticaret A.Ş.', customerPhone: '0850 200 96 00', customerEmail: 'kurumsal@teknosa.com',
+            date: '2026-12-12', validUntil: '2027-01-12',
+            lines: [
+                { id: '1', productName: 'Laptop HP ProBook', unit: 'Adet', quantity: 12, unitPrice: 35000, discountPercent: 8 },
+                { id: '2', productName: 'Samsung Monitor 27"', unit: 'Adet', quantity: 12, unitPrice: 12500, discountPercent: 5 },
+            ],
+            overallDiscountPercent: 3, taxPercent: 20,
+            notes: 'Yıllık bayi kotası özel fiyatlandırması.',
+            status: 'accepted',
+        },
+        {
+            id: '4', quoteNumber: 'TKF-2026-004',
+            customerName: 'Koç Sistem Bilgi ve İletişim A.Ş.', customerPhone: '0850 225 56 00', customerEmail: 'ticaret@kocsistem.com.tr',
+            date: '2026-12-14', validUntil: '2027-01-15',
+            lines: [
+                { id: '1', productName: 'Laptop HP ProBook', unit: 'Adet', quantity: 8, unitPrice: 35000, discountPercent: 5 },
+                { id: '2', productName: 'Webcam HD 1080p', unit: 'Adet', quantity: 15, unitPrice: 1800, discountPercent: 0 },
+                { id: '3', productName: 'USB-C Hub', unit: 'Adet', quantity: 15, unitPrice: 1200, discountPercent: 0 },
+            ],
+            overallDiscountPercent: 2, taxPercent: 20,
+            notes: '45 gün vadeli kurumsal alım teklifi.',
+            status: 'sent',
+        },
+        {
+            id: '5', quoteNumber: 'TKF-2026-005',
+            customerName: 'Marmara Yapı Market Ltd.', customerPhone: '0216 555 20 10', customerEmail: 'tedarik@marmarayapi.com',
+            date: '2026-12-15', validUntil: '2027-01-05',
+            lines: [
+                { id: '1', productName: 'Mekanik Klavye', unit: 'Adet', quantity: 25, unitPrice: 2800, discountPercent: 6 },
+                { id: '2', productName: 'Wireless Mouse Logitech', unit: 'Adet', quantity: 25, unitPrice: 950, discountPercent: 5 },
+            ],
+            overallDiscountPercent: 0, taxPercent: 20,
+            notes: 'Kadıköy şube teslim.',
+            status: 'sent',
+        },
+        {
+            id: '6', quoteNumber: 'TKF-2026-006',
+            customerName: 'Ege Lojistik A.Ş.', customerPhone: '0232 456 78 90', customerEmail: 'operasyon@egelojistik.com',
+            date: '2026-12-08', validUntil: '2026-12-28',
+            lines: [
+                { id: '1', productName: 'Toner HP LaserJet', unit: 'Adet', quantity: 30, unitPrice: 2200, discountPercent: 12 },
+                { id: '2', productName: 'Ethernet Kablosu Cat6', unit: 'Metre', quantity: 400, unitPrice: 120, discountPercent: 5 },
+            ],
+            overallDiscountPercent: 4, taxPercent: 20,
+            notes: 'İzmir Bornova depoya kargo dahil.',
+            status: 'accepted',
         },
     ]);
 
@@ -234,6 +283,30 @@ export class QuotesComponent {
     }
 
     deleteQuote(id: string): void { this.quotes.update(list => list.filter(q => q.id !== id)); }
+
+    /** Teklif iskonto ve geçerlilik verisinden kazanma/kârlılık skoru (0-100) */
+    calcQuoteHealth(q: Quote): { score: number; label: string; cls: string } {
+        const avgLineDisc = q.lines.length
+            ? q.lines.reduce((s, l) => s + (l.discountPercent || 0), 0) / q.lines.length
+            : 0;
+        const effectiveDisc = avgLineDisc + (q.overallDiscountPercent || 0);
+        const estMargin = Math.max(5, Math.round(28 - effectiveDisc));
+        if (estMargin >= 20) return { score: estMargin, label: `Sağlıklı (%${estMargin} marj)`, cls: 'badge-success' };
+        if (estMargin >= 13) return { score: estMargin, label: `Dengeli (%${estMargin} marj)`, cls: 'badge-warning' };
+        return { score: estMargin, label: `Düşük Marj (%${estMargin})`, cls: 'badge-danger' };
+    }
+
+    /** Tek tıkla WhatsApp üzerinden Proforma Teklif Özeti paylaş */
+    shareQuoteWhatsapp(q: Quote): void {
+        const total = this.calcGrandTotal(q).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const linesText = q.lines
+            .map((l, i) => `${i + 1}. ${l.productName} × ${l.quantity} ${l.unit} — ₺${l.unitPrice.toLocaleString('tr-TR')}`)
+            .join('\n');
+        const msg = `Sayın ${q.customerName},\n\n${q.quoteNumber} numaralı proforma teklifimiz hazırdır (Geçerlilik: ${q.validUntil}):\n${linesText}\n\nGenel Toplam (KDV Dahil): ₺${total}\nOnayınızla birlikte sevkiyat planlamasını başlatabiliriz. — ${this.companyName}`;
+        navigator.clipboard?.writeText(msg).catch(() => { /* ignore */ });
+        const win = window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        if (win) win.opener = null;
+    }
 
     statusLabel(s: Quote['status']): string {
         return { draft: 'Taslak', sent: 'Gönderildi', accepted: 'Kabul Edildi', rejected: 'Reddedildi' }[s];

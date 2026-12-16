@@ -50,6 +50,35 @@
         </div>
     </div>
 
+    <!-- Akıllı Likidite & Mutabakat Radarı -->
+    <div class="liquidity-radar-bar">
+        <div class="lr-section">
+            <span class="lr-label">Banka / Kasa Likidite Dağılımı</span>
+            <div class="lr-bar">
+                <div class="lr-fill-bank" [style.width.%]="liquidityRadar().bankSharePct"></div>
+                <div class="lr-fill-cash" [style.width.%]="liquidityRadar().cashSharePct"></div>
+            </div>
+            <span class="lr-meta">
+                Banka %{{ liquidityRadar().bankSharePct }} · Kasa %{{ liquidityRadar().cashSharePct }}
+                @if (liquidityRadar().fxAccounts > 0) {
+                    · {{ liquidityRadar().fxAccounts }} döviz hesabı
+                }
+            </span>
+        </div>
+        <div class="lr-actions">
+            @if (liquidityRadar().unmatchedCount > 0) {
+                <button class="btn btn-secondary btn-sm" (click)="onlyUnmatched.set(!onlyUnmatched())">
+                    <span class="material-icons-outlined">rule</span>
+                    {{ liquidityRadar().unmatchedCount }} Açık Ekstre ({{ fc(liquidityRadar().unmatchedVolume) }})
+                </button>
+            }
+            <button class="btn btn-primary btn-sm" (click)="askCopilotLiquidity()">
+                <span class="material-icons-outlined">auto_awesome</span>
+                AI Nakit &amp; Valör Analizi
+            </button>
+        </div>
+    </div>
+
     <!-- Tabs -->
     <div class="filter-bar">
         <div class="tabs">

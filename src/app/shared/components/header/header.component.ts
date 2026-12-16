@@ -6,6 +6,7 @@ import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppNotification, NotificationService } from '../../../core/services/notification.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { ErpCopilotService } from '../../../core/services/erp-copilot.service';
 
 interface NavSubItem {
     icon: string;
@@ -43,6 +44,7 @@ export class HeaderComponent {
     public authService = inject(AuthService);
     public notificationService = inject(NotificationService);
     public themeService = inject(ThemeService);
+    public copilotService = inject(ErpCopilotService);
     private router = inject(Router);
 
     readonly navGroups: TopNavGroup[] = [

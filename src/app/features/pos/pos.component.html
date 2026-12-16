@@ -377,6 +377,29 @@
           </tbody>
         </table>
       </div>
+      @if (crossSellSuggestions.length > 0) {
+      <div class="pos-cross-sell">
+        <div class="pos-cs-head">
+          <span class="material-icons-outlined">auto_awesome</span>
+          <strong>Akıllı Çapraz Satış Önerisi</strong>
+          <small>Sepete uyumlu yüksek marjlı tamamlayıcı ürünler</small>
+        </div>
+        <div class="pos-cs-grid">
+          @for (sg of crossSellSuggestions; track sg.id) {
+          <button type="button" class="pos-cs-card" (click)="addProductFromSearch(sg)">
+            <div class="pos-cs-info">
+              <span class="pos-cs-name">{{ sg.name }}</span>
+              <span class="pos-cs-cat">{{ sg.category }}</span>
+            </div>
+            <div class="pos-cs-right">
+              <strong>₺{{ sg.unitPrice.toLocaleString('tr-TR') }}</strong>
+              <span class="pos-cs-add">+ Ekle</span>
+            </div>
+          </button>
+          }
+        </div>
+      </div>
+      }
       } @else {
       <div class="empty-cart">
         <div class="empty-cart-icon-wrap">
@@ -413,6 +436,21 @@
           <span>Genel Toplam</span>
           <span>₺{{ cartGrandTotal.toFixed(2) }}</span>
         </div>
+        @if (cart().length > 0) {
+        <div class="pos-profit-shield">
+          <div class="pos-profit-copy">
+            <span class="material-icons-outlined">trending_up</span>
+            @if (!hideProfit()) {
+              <span>Tahmini Brüt Kâr: <strong [class.low-margin]="cartMarginPct < 15">₺{{ cartEstimatedProfit.toLocaleString('tr-TR', {maximumFractionDigits:0}) }} (%{{ cartMarginPct }})</strong></span>
+            } @else {
+              <span>Kâr Göstergesi Gizli (Müşteri Modu)</span>
+            }
+          </div>
+          <button type="button" class="pos-eye-btn" (click)="hideProfit.set(!hideProfit())" [title]="hideProfit() ? 'Kârı Göster' : 'Müşteriden Kârı Gizle'">
+            <span class="material-icons-outlined">{{ hideProfit() ? 'visibility' : 'visibility_off' }}</span>
+          </button>
+        </div>
+        }
       </div>
 
       <!-- Payment Method -->

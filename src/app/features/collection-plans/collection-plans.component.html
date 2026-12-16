@@ -57,6 +57,7 @@
           <th>Gecikmiş</th>
           <th>Gün</th>
           <th>Risk</th>
+          <th>Ödeme Skoru</th>
           <th>Öncelik</th>
           <th>Plan</th>
           <th>Öneri</th>
@@ -73,16 +74,25 @@
             <td>{{ item.overdueAmount | number:'1.2-2' }} TL</td>
             <td>{{ item.overdueDays }}</td>
             <td>%{{ (item.riskUsageRate * 100) | number:'1.0-0' }}</td>
+            <td>
+              <span class="score-pill"
+                    [class.score-good]="paymentBehaviorScore(item) >= 70"
+                    [class.score-mid]="paymentBehaviorScore(item) >= 45 && paymentBehaviorScore(item) < 70"
+                    [class.score-low]="paymentBehaviorScore(item) < 45">
+                {{ paymentBehaviorScore(item) }}/100
+              </span>
+            </td>
             <td><span class="priority-pill p{{ item.priority }}">{{ priorityLabel(item.priority) }}</span></td>
             <td>{{ statusLabel(item.status) }}</td>
             <td>{{ item.suggestedAction }}</td>
             <td class="actions">
+              <button class="btn btn-wa btn-sm" (click)="openWhatsapp(item)" title="WhatsApp Tahsilat & Taksit Mesajı">WhatsApp</button>
               <button class="btn btn-secondary btn-sm" (click)="openPlan(item)">Planla</button>
               <button class="btn btn-success btn-sm" (click)="markStatus(item, 4)">Tahsil</button>
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="8" class="empty-state">Kayıt bulunamadı.</td></tr>
+          <tr><td colspan="9" class="empty-state">Kayıt bulunamadı.</td></tr>
         }
       </tbody>
     </table>
@@ -134,6 +144,50 @@
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closePlanModal()">Vazgeç</button>
         <button class="btn btn-primary" [disabled]="isSaving()" (click)="savePlan()">{{ isSaving() ? 'Kaydediliyor...' : 'Kaydet' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showWhatsappModal() && waTarget()) {
+  <div class="modal-overlay" (click)="closeWhatsapp()">
+    <div class="modal-card wa-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>WhatsApp Akıllı Tahsilat — {{ waTarget()!.cariName }}</h3>
+        <button class="icon-btn" (click)="closeWhatsapp()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-strip">
+          <span>Gecikmiş: <strong>{{ waTarget()!.overdueAmount | number:'1.0-0' }} TL</strong></span>
+          <span>{{ waTarget()!.overdueDays }} gün gecikme</span>
+          <span>Ödeme Skoru: <strong>{{ paymentBehaviorScore(waTarget()!) }}/100</strong></span>
+        </div>
+
+        <div class="wa-tone-row">
+          <button type="button" class="wa-tone-pill" [class.active]="waTone() === 'friendly'" (click)="waTone.set('friendly')">Nazik Hatırlatma</button>
+          <button type="button" class="wa-tone-pill" [class.active]="waTone() === 'formal'" (click)="waTone.set('formal')">Resmi Vade Bildirimi</button>
+          <button type="button" class="wa-tone-pill" [class.active]="waTone() === 'installment'" (click)="waTone.set('installment')">Taksit Yapılandırma</button>
+        </div>
+
+        @if (waTone() === 'installment') {
+          <div class="wa-inst-bar">
+            <label>Taksit Sayısı:
+              <select class="form-input" style="width:90px;display:inline-block;margin-left:8px" [ngModel]="waInstallments()" (ngModelChange)="waInstallments.set(+$event)">
+                <option [ngValue]="2">2 Ay</option>
+                <option [ngValue]="3">3 Ay</option>
+                <option [ngValue]="4">4 Ay</option>
+                <option [ngValue]="6">6 Ay</option>
+              </select>
+            </label>
+            <span class="wa-inst-sum">Aylık taksit: <strong>₺{{ (waTarget()!.overdueAmount / waInstallments()) | number:'1.0-0' }}</strong></span>
+          </div>
+        }
+
+        <textarea class="form-input wa-preview" rows="8" readonly [value]="buildWhatsappMessage()"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="copyWhatsappMessage()">Mesajı Kopyala</button>
+        <button class="btn btn-primary" (click)="openWhatsappWeb()">WhatsApp'ta Gönder</button>
       </div>
     </div>
   </div>

@@ -31,6 +31,31 @@
         </div>
     </div>
 
+    <!-- Akıllı Satın Alma & Erken Ödeme İskonto Radarı -->
+    <div class="po-smart-radar">
+        <div class="po-radar-left">
+            <span class="material-icons-outlined po-radar-icon">savings</span>
+            <div>
+                <strong>Peşin / Erken Ödeme İskonto Simülatörü</strong>
+                <p>
+                    Onay bekleyen <strong>₺{{ draftTotalAmount().toLocaleString('tr-TR') }}</strong> taslak siparişte
+                    <select class="po-disc-select" [ngModel]="earlyPayDiscountPct()" (ngModelChange)="earlyPayDiscountPct.set(+$event)">
+                        <option [ngValue]="2">%2</option>
+                        <option [ngValue]="3.5">%3.5</option>
+                        <option [ngValue]="5">%5</option>
+                        <option [ngValue]="7">%7</option>
+                    </select>
+                    peşin iskonto pazarlığı ile tahmini kazanç:
+                    <strong class="po-savings-val">₺{{ estimatedEarlyPaySavings().toLocaleString('tr-TR') }}</strong>
+                </p>
+            </div>
+        </div>
+        <a class="btn btn-secondary btn-sm" routerLink="/hub/after-sales" [queryParams]="{ tab: 'rfq-matrix' }">
+            <span class="material-icons-outlined">compare_arrows</span>
+            Tedarikçi İhale Matrisi
+        </a>
+    </div>
+
     <div class="tabs">
         <button class="tab" [class.active]="activeTab() === 'all'" (click)="activeTab.set('all')">Tümü</button>
         <button class="tab" [class.active]="activeTab() === 'Draft'" (click)="activeTab.set('Draft')">Taslak</button>
