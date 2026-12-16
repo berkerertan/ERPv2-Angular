@@ -1,4 +1,18 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
+import {
+    AfterViewInit,
+    Component,
+    ElementRef,
+    Input,
+    OnChanges,
+    OnDestroy,
+    OnInit,
+    SimpleChanges,
+    ViewChild,
+    computed,
+    effect,
+    inject,
+    signal
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -15,11 +29,11 @@ import {
     WarehouseStoredItem,
     calculateOccupancyPct,
     canPlaceElement,
-    computeWalkingDistanceMeters,
     findMaterialsAcrossLayouts
 } from '../../core/services/warehouse-layout.service';
 import { ProductService } from '../../core/services/product.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CameraPreset, Warehouse3DScene } from './warehouse-3d-scene';
 
 @Component({
     selector: 'app-warehouse-map',
@@ -28,13 +42,16 @@ import { ToastService } from '../../core/services/toast.service';
     templateUrl: './warehouse-map.component.html',
     styleUrl: './warehouse-map.component.css'
 })
-export class WarehouseMapComponent implements OnInit, OnChanges {
+export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
     @Input() initialWarehouseId?: string;
+    @ViewChild('viewport3d') viewport3d?: ElementRef<HTMLElement>;
 
     private readonly layoutService = inject(WarehouseLayoutService);
     private readonly productService = inject(ProductService, { optional: true });
     private readonly route = inject(ActivatedRoute, { optional: true });
     private readonly toast = inject(ToastService);
+
+    private scene3d: Warehouse3DScene | null = null;
 
     readonly palette = WAREHOUSE_PALETTE;
     readonly storageConditions = STORAGE_CONDITIONS;
@@ -51,18 +68,16 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
     activeFloorIndex = signal<number>(0);
     mode = signal<'locator' | 'design'>('locator');
     showHeatmap = signal<boolean>(false);
-    showRoute = signal<boolean>(true);
     searchAllWarehouses = signal<boolean>(true);
-    conditionFilter = signal<'all' | StorageCondition>('all');
+    cameraPreset = signal<CameraPreset>('iso');
 
     searchQuery = signal<string>('');
     selectedElementId = signal<string | null>(null);
     highlightedItemId = signal<string | null>(null);
 
-    // ── Design Mode Tool & Drag State ─────────────────────────
+    // ── 3D Design Tool & Relocation State ─────────────────────
     activeTool = signal<WarehouseElementType | null>(null);
-    dragPayload = signal<{ kind: 'palette'; type: WarehouseElementType } | { kind: 'move'; elementId: string } | null>(null);
-    hoverCell = signal<{ x: number; y: number } | null>(null);
+    relocatingElementId = signal<string | null>(null);
     private undoStack = signal<WarehouseFloorPlan[]>([]);
 
     // ── Add / Move Material State ─────────────────────────────
@@ -98,21 +113,6 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         return plan.elements.filter(e => (e.floor ?? 0) === floor);
     });
 
-    readonly colIndices = computed(() => Array.from({ length: this.currentPlan().cols }, (_, i) => i));
-    readonly rowIndices = computed(() => Array.from({ length: this.currentPlan().rows }, (_, i) => i));
-
-    readonly gridCells = computed(() => {
-        const cols = this.currentPlan().cols;
-        const rows = this.currentPlan().rows;
-        const cells: Array<{ x: number; y: number }> = [];
-        for (let y = 0; y < rows; y++) {
-            for (let x = 0; x < cols; x++) {
-                cells.push({ x, y });
-            }
-        }
-        return cells;
-    });
-
     readonly searchHits = computed<MaterialSearchHit[]>(() => {
         const q = this.searchQuery().trim();
         if (!q) return [];
@@ -140,7 +140,6 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         this.floorElements().filter(e => this.isStorable(e.type))
     );
 
-    // ── KPIs ──────────────────────────────────────────────────
     readonly kpiAvgOccupancy = computed(() => {
         const storables = this.currentPlan().elements.filter(e => this.isStorable(e.type) && e.capacity > 0);
         if (!storables.length) return 0;
@@ -160,50 +159,42 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         this.currentPlan().elements.filter(e => this.isStorable(e.type)).length
     );
 
-    // ── SVG Bird's-Eye Route Path (Entrance/Elevator -> Target Rack) ──
-    readonly routePath = computed<{
-        viewBox: string;
-        points: string;
-        startX: number;
-        startY: number;
-        endX: number;
-        endY: number;
-        distanceMeters: number;
-    } | null>(() => {
-        if (!this.showRoute() || this.mode() === 'design') return null;
-        const target = this.selectedElement();
-        const plan = this.currentPlan();
-        if (!target || (target.floor ?? 0) !== this.activeFloorIndex()) return null;
-        if (!this.isStorable(target.type)) return null;
+    constructor() {
+        // Reactively sync Three.js 3D scene whenever plan, floor, selection, search or tool changes
+        effect(() => {
+            const plan = this.currentPlan();
+            const floorIndex = this.activeFloorIndex();
+            const selectedId = this.selectedElementId();
+            const matchedIds = this.matchedElementIds();
+            const showHeatmap = this.showHeatmap();
+            const designMode = this.mode() === 'design';
+            const tool = this.activeTool();
+            const relocId = this.relocatingElementId();
 
-        const floorEls = this.floorElements();
-        const anchor = floorEls.find(e => e.type === 'dispatch' || e.type === 'receiving');
-        const cell = 100;
-        const sx = anchor ? (anchor.x + anchor.w / 2) * cell : 50;
-        const sy = anchor ? (anchor.y + anchor.h / 2) * cell : (plan.rows - 0.5) * cell;
-        const ex = (target.x + target.w / 2) * cell;
-        const ey = (target.y + target.h / 2) * cell;
-        if (Math.abs(sx - ex) < 10 && Math.abs(sy - ey) < 10) return null;
+            let placementSpec: { w: number; h: number; type: WarehouseElementType; ignoreId?: string } | null = null;
+            if (designMode) {
+                if (relocId) {
+                    const relocEl = plan.elements.find(e => e.id === relocId);
+                    if (relocEl) {
+                        placementSpec = { w: relocEl.w, h: relocEl.h, type: relocEl.type, ignoreId: relocEl.id };
+                    }
+                } else if (tool) {
+                    const info = this.paletteInfo(tool);
+                    placementSpec = { w: info.defaultW, h: info.defaultH, type: tool };
+                }
+            }
 
-        // Corridor-aware L-bend via nearest forklift corridor column if present
-        const corridor = floorEls.find(e => e.type === 'forklift');
-        let points: string;
-        if (corridor) {
-            const cx = (corridor.x + corridor.w / 2) * cell;
-            points = `${sx},${sy} ${cx},${sy} ${cx},${ey} ${ex},${ey}`;
-        } else {
-            points = `${sx},${sy} ${sx},${ey} ${ex},${ey}`;
-        }
-        return {
-            viewBox: `0 0 ${plan.cols * cell} ${plan.rows * cell}`,
-            points,
-            startX: sx,
-            startY: sy,
-            endX: ex,
-            endY: ey,
-            distanceMeters: computeWalkingDistanceMeters(plan, target)
-        };
-    });
+            this.scene3d?.update({
+                plan,
+                floorIndex,
+                selectedId,
+                matchedIds,
+                showHeatmap,
+                designMode,
+                placementSpec
+            });
+        });
+    }
 
     ngOnInit(): void {
         const qpWh = this.route?.snapshot.queryParamMap.get('warehouseId');
@@ -221,6 +212,42 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         this.loadErpProducts();
     }
 
+    ngAfterViewInit(): void {
+        if (!this.viewport3d?.nativeElement) return;
+        this.scene3d = new Warehouse3DScene(this.viewport3d.nativeElement, {
+            onSelectElement: (id) => {
+                if (id) {
+                    this.selectedElementId.set(id);
+                    this.relocatingElementId.set(null);
+                }
+            },
+            onFloorCellClick: (x, y) => {
+                const relocId = this.relocatingElementId();
+                if (relocId) {
+                    if (this.moveElementTo(relocId, x, y)) {
+                        this.relocatingElementId.set(null);
+                    }
+                    return;
+                }
+                const tool = this.activeTool();
+                if (tool) {
+                    this.placeNewElement(tool, x, y);
+                }
+            }
+        });
+        // Trigger initial 3D render
+        this.scene3d.update({
+            plan: this.currentPlan(),
+            floorIndex: this.activeFloorIndex(),
+            selectedId: this.selectedElementId(),
+            matchedIds: this.matchedElementIds(),
+            showHeatmap: this.showHeatmap(),
+            designMode: this.mode() === 'design',
+            placementSpec: null
+        });
+        this.scene3d.setCameraPreset('iso');
+    }
+
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['initialWarehouseId'] && this.initialWarehouseId) {
             const exists = this.allPlans().some(p => p.warehouseId === this.initialWarehouseId);
@@ -230,6 +257,11 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
                 this.selectFirstStorable();
             }
         }
+    }
+
+    ngOnDestroy(): void {
+        this.scene3d?.dispose();
+        this.scene3d = null;
     }
 
     private loadErpProducts(): void {
@@ -253,10 +285,6 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
     }
 
     // ── Helpers ───────────────────────────────────────────────
-    colLetter(index: number): string {
-        return String.fromCharCode(65 + index);
-    }
-
     paletteInfo(type: WarehouseElementType): ElementPaletteItem {
         return this.palette.find(p => p.type === type) ?? this.palette[0];
     }
@@ -269,37 +297,29 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         return calculateOccupancyPct(el);
     }
 
-    occupancyLevel(el: WarehouseElement): 'low' | 'mid' | 'high' | 'none' {
-        if (!this.isStorable(el.type)) return 'none';
-        const pct = this.occupancyPct(el);
-        return pct >= 85 ? 'high' : pct >= 60 ? 'mid' : 'low';
-    }
-
     elementTotalQty(el: WarehouseElement): number {
         return el.items.reduce((s, i) => s + i.qty, 0);
     }
 
-    elementMatchesFilter(el: WarehouseElement): boolean {
-        const cf = this.conditionFilter();
-        if (cf !== 'all' && el.storageCondition !== cf) return false;
-        const hits = this.matchedElementIds();
-        if (this.searchQuery().trim() && hits.size > 0) {
-            return hits.has(el.id);
-        }
-        return true;
+    // ── Camera & Navigation ───────────────────────────────────
+    setCamera(preset: CameraPreset): void {
+        this.cameraPreset.set(preset);
+        this.scene3d?.setCameraPreset(preset);
     }
 
-    walkingDistance(el: WarehouseElement): number {
-        return computeWalkingDistanceMeters(this.currentPlan(), el);
+    setMode(next: 'locator' | 'design'): void {
+        this.mode.set(next);
+        this.activeTool.set(null);
+        this.relocatingElementId.set(null);
     }
 
-    // ── Navigation & Search Selection ─────────────────────────
     selectWarehouse(whId: string): void {
         this.selectedWarehouseId.set(whId);
         this.activeFloorIndex.set(0);
         this.undoStack.set([]);
         this.highlightedItemId.set(null);
         this.selectFirstStorable();
+        this.scene3d?.setCameraPreset(this.cameraPreset());
     }
 
     selectFloor(index: number): void {
@@ -327,6 +347,7 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         this.selectedElementId.set(hit.element.id);
         this.highlightedItemId.set(hit.item.id);
         this.mode.set('locator');
+        this.scene3d?.focusElement(hit.element);
     }
 
     applyQuickSearch(term: string): void {
@@ -340,9 +361,10 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
     clearSearch(): void {
         this.searchQuery.set('');
         this.highlightedItemId.set(null);
+        this.scene3d?.setCameraPreset('iso');
     }
 
-    // ── Design Mode: Drag & Drop + Click-to-Place ─────────────
+    // ── Design Mode: 3D Placement, Relocation, Nudge & Edit ───
     private pushUndo(): void {
         const snap = JSON.parse(JSON.stringify(this.currentPlan())) as WarehouseFloorPlan;
         this.undoStack.update(stack => [...stack.slice(-14), snap]);
@@ -362,72 +384,25 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
     }
 
     selectPaletteTool(type: WarehouseElementType): void {
+        this.relocatingElementId.set(null);
         this.activeTool.set(this.activeTool() === type ? null : type);
     }
 
-    onPaletteDragStart(event: DragEvent, type: WarehouseElementType): void {
-        this.dragPayload.set({ kind: 'palette', type });
-        event.dataTransfer?.setData('text/plain', `palette:${type}`);
-        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
-    }
-
-    onElementDragStart(event: DragEvent, el: WarehouseElement): void {
-        if (this.mode() !== 'design') {
-            event.preventDefault();
-            return;
-        }
-        this.dragPayload.set({ kind: 'move', elementId: el.id });
-        event.dataTransfer?.setData('text/plain', `move:${el.id}`);
-        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-    }
-
-    onDragEnd(): void {
-        this.dragPayload.set(null);
-        this.hoverCell.set(null);
-    }
-
-    onCellDragOver(event: DragEvent, x: number, y: number): void {
-        if (this.mode() !== 'design') return;
-        event.preventDefault();
-        this.hoverCell.set({ x, y });
-    }
-
-    onCellDrop(event: DragEvent, x: number, y: number): void {
-        if (this.mode() !== 'design') return;
-        event.preventDefault();
-        const payload = this.dragPayload();
-        this.hoverCell.set(null);
-        this.dragPayload.set(null);
-        if (!payload) return;
-
-        if (payload.kind === 'palette') {
-            this.placeNewElement(payload.type, x, y);
-        } else {
-            this.moveElementTo(payload.elementId, x, y);
+    startRelocateSelected(): void {
+        const el = this.selectedElement();
+        if (!el) return;
+        this.activeTool.set(null);
+        const next = this.relocatingElementId() === el.id ? null : el.id;
+        this.relocatingElementId.set(next);
+        if (next) {
+            this.toast.info('Taşıma Modu', `${el.code} için 3D zeminde yeni bir konuma tıklayın.`);
         }
     }
 
-    onCellClick(x: number, y: number): void {
-        if (this.mode() !== 'design') return;
-        const tool = this.activeTool();
-        if (!tool) return;
-        this.placeNewElement(tool, x, y);
-    }
-
-    canDropPreview(x: number, y: number): boolean {
-        const hover = this.hoverCell();
-        if (!hover || hover.x !== x || hover.y !== y) return false;
-        const payload = this.dragPayload();
-        const plan = this.currentPlan();
-        const floor = this.activeFloorIndex();
-        if (!payload) return false;
-        if (payload.kind === 'palette') {
-            const p = this.paletteInfo(payload.type);
-            return canPlaceElement(plan, x, y, p.defaultW, p.defaultH, undefined, floor);
-        }
-        const existing = plan.elements.find(e => e.id === payload.elementId);
-        if (!existing) return false;
-        return canPlaceElement(plan, x, y, existing.w, existing.h, existing.id, floor);
+    nudgeSelected(dx: number, dy: number): void {
+        const el = this.selectedElement();
+        if (!el) return;
+        this.moveElementTo(el.id, el.x + dx, el.y + dy);
     }
 
     placeNewElement(type: WarehouseElementType, x: number, y: number): boolean {
@@ -436,13 +411,12 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         const info = this.paletteInfo(type);
         let w = info.defaultW;
         let h = info.defaultH;
-        // Auto-fit to 1x1 if default footprint doesn't fit at edge
         if (!canPlaceElement(plan, x, y, w, h, undefined, floor)) {
             if (canPlaceElement(plan, x, y, 1, 1, undefined, floor)) {
                 w = 1;
                 h = 1;
             } else {
-                this.toast.warning('Alan Dolu', 'Bu hücrede başka bir depo öğesi bulunuyor.');
+                this.toast.warning('Alan Dolu', 'Bu konumda başka bir depo öğesi bulunuyor.');
                 return false;
             }
         }
@@ -469,7 +443,7 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         this.pushUndo();
         this.layoutService.savePlan({ ...plan, elements: [...plan.elements, el] });
         this.selectedElementId.set(el.id);
-        this.toast.success('Öğe Yerleştirildi', `${el.code} (${el.label}) 2D plana eklendi.`);
+        this.toast.success('3D Öğe Eklendi', `${el.code} (${el.label}) depoya yerleştirildi.`);
         return true;
     }
 
@@ -529,7 +503,6 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         if (!el) return;
         const plan = this.currentPlan();
         const floor = el.floor ?? 0;
-        // Find first free cell near element
         for (let y = 0; y < plan.rows; y++) {
             for (let x = 0; x < plan.cols; x++) {
                 if (canPlaceElement(plan, x, y, el.w, el.h, undefined, floor)) {
@@ -550,7 +523,7 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
                 }
             }
         }
-        this.toast.warning('Boş Alan Yok', 'Kopyalamak için ızgarada uygun boşluk bulunamadı.');
+        this.toast.warning('Boş Alan Yok', 'Kopyalamak için depoda uygun boşluk bulunamadı.');
     }
 
     deleteSelectedElement(): void {
@@ -563,7 +536,8 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
             elements: plan.elements.filter(e => e.id !== el.id)
         });
         this.selectedElementId.set(null);
-        this.toast.info('Kaldırıldı', `${el.code} 2D plandan silindi.`);
+        this.relocatingElementId.set(null);
+        this.toast.info('Kaldırıldı', `${el.code} 3D plandan silindi.`);
     }
 
     resizeGrid(cols: number, rows: number): void {
@@ -571,7 +545,8 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         this.pushUndo();
         const clampedElements = plan.elements.filter(e => e.x + e.w <= cols && e.y + e.h <= rows);
         this.layoutService.savePlan({ ...plan, cols, rows, elements: clampedElements });
-        this.toast.info('Izgara Güncellendi', `Depo boyutu ${cols}×${rows} (${Math.round(cols * plan.cellMeters)}m × ${Math.round(rows * plan.cellMeters)}m) ayarlandı.`);
+        this.scene3d?.setCameraPreset(this.cameraPreset());
+        this.toast.info('Depo Alanı Güncellendi', `Yeni boyut: ${Math.round(cols * plan.cellMeters)}m × ${Math.round(rows * plan.cellMeters)}m.`);
     }
 
     loadPreset(preset: 'kobi' | 'ecommerce' | 'coldchain'): void {
@@ -579,12 +554,13 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         this.layoutService.applyPresetTemplate(this.currentPlan().warehouseId, preset);
         this.activeFloorIndex.set(0);
         this.selectFirstStorable();
-        this.toast.success('Şablon Yüklendi', 'Hazır 2D depo düzeni uygulandı.');
+        this.scene3d?.setCameraPreset('iso');
+        this.toast.success('Şablon Yüklendi', 'Hazır 3D depo düzeni uygulandı.');
     }
 
     saveDesignExplicitly(): void {
         this.layoutService.savePlan(this.currentPlan());
-        this.toast.success('Depo Planı Kaydedildi', `${this.currentPlan().warehouseName} 2D düzeni tüm personel için güncellendi.`);
+        this.toast.success('3D Depo Planı Kaydedildi', `${this.currentPlan().warehouseName} yerleşimi kaydedildi.`);
     }
 
     // ── Field Staff: Material Placement, Qty Adjust & Move ────
@@ -623,7 +599,7 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         });
         this.newItem = { sku: '', productName: '', barcode: '', qty: 10, unit: 'Adet', level: 'Kat 1 · Göz A', packaging: 'Orijinal Koli', lotNo: '' };
         this.showAddItemForm.set(false);
-        this.toast.success('Malzeme Yerleştirildi', `${item.productName} → ${el.code} (${item.level}) konumuna kaydedildi.`);
+        this.toast.success('Malzeme Yerleştirildi', `${item.productName} → ${el.code} konumuna kaydedildi.`);
     }
 
     adjustItemQty(el: WarehouseElement, item: WarehouseStoredItem, delta: number): void {
@@ -667,6 +643,7 @@ export class WarehouseMapComponent implements OnInit, OnChanges {
         });
         this.movingItemId.set(null);
         this.selectedElementId.set(targetEl.id);
-        this.toast.success('Raf Değiştirildi', `${item.productName} → ${sourceEl.code} konumundan ${targetEl.code} konumuna taşındı.`);
+        this.scene3d?.focusElement(targetEl);
+        this.toast.success('Raf Değiştirildi', `${item.productName} → ${targetEl.code} konumuna taşındı.`);
     }
 }

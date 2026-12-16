@@ -1,8 +1,8 @@
 <div class="page-container">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Depolar &amp; 2D Yerleşim</h1>
-            <p class="page-subtitle">Depolarınızı yönetin, 2D raf/palet planlarını tasarlayın ve sahada malzeme konumlarını anında bulun</p>
+            <h1 class="page-title">Depolar &amp; 3D Yerleşim</h1>
+            <p class="page-subtitle">Depolarınızı yönetin, 3D maket üzerinde raf ve paletleri tasarlayın, malzeme yerini anında görün</p>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <div style="display:inline-flex; padding:3px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-color); gap:4px;">
@@ -10,7 +10,7 @@
                     <span class="material-icons-outlined">warehouse</span> Depo Listesi
                 </button>
                 <button class="btn btn-sm" [class.btn-primary]="activeTab() === 'designer'" [class.btn-ghost]="activeTab() !== 'designer'" (click)="activeTab.set('designer')">
-                    <span class="material-icons-outlined">grid_on</span> 2D Tasarım &amp; Malzeme Bulucu
+                    <span class="material-icons-outlined">view_in_ar</span> 3D Maket &amp; Malzeme Bulucu
                 </button>
             </div>
             @if (activeTab() === 'list') {
@@ -43,7 +43,7 @@
                             <span class="sort-icon material-icons-outlined">{{ sortColumn==='branchName' ? (sortDir==='asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span>
                         </th>
                         <th>Adres</th>
-                        <th>2D Yerleşim Özeti</th>
+                        <th>3D Yerleşim Özeti</th>
                         <th>Doluluk</th>
                         <th>Durum</th>
                         <th>İşlemler</th>
@@ -76,9 +76,9 @@
                         </td>
                         <td>
                             <div class="actions-cell">
-                                <button class="btn btn-primary btn-sm" (click)="openDesignerFor(i)" title="2D Krokisini Tasarla ve Malzeme Ara">
-                                    <span class="material-icons-outlined">grid_on</span>
-                                    2D Tasarla &amp; Ara
+                                <button class="btn btn-primary btn-sm" (click)="openDesignerFor(i)" title="3D Depo Maketini Aç">
+                                    <span class="material-icons-outlined">view_in_ar</span>
+                                    3D Maket &amp; Ara
                                 </button>
                                 <button class="action-btn edit" (click)="openEditModal(i)" title="Düzenle">
                                     <span class="material-icons-outlined">edit</span>
