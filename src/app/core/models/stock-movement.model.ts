@@ -92,6 +92,7 @@ export interface CriticalStockAlertDto {
 }
 
 export interface TransferStockRequest {
+    requestId?: string;
     sourceWarehouseId: string;
     destinationWarehouseId: string;
     productId: string;

@@ -454,6 +454,8 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
     }
 
     // ── Transfer ──────────────────────────────────────────────────────────────
+    private transferRetry?: { signature: string; requestId: string };
+
     openTransferModal(): void {
         this.transferData = this.emptyTransfer();
         this.showTransferSuggestions.set(false);
@@ -463,6 +465,7 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
     closeTransferModal(): void { this.showTransferModal.set(false); }
 
     saveTransfer(): void {
+        if (this.isTransferring()) return;
         const d = this.transferData;
         if (!d.productId || !d.sourceWarehouseId || !d.destinationWarehouseId || d.quantity <= 0) {
             this.toastService.error('Eksik Alan', 'Tüm alanlar zorunludur.'); return;
@@ -470,16 +473,22 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
         if (d.sourceWarehouseId === d.destinationWarehouseId) {
             this.toastService.error('Hata', 'Kaynak ve hedef depo aynı olamaz.'); return;
         }
-        this.isTransferring.set(true);
-        this.stockService.transfer({
+        const request = {
             sourceWarehouseId:      d.sourceWarehouseId,
             destinationWarehouseId: d.destinationWarehouseId,
             productId:  d.productId,
             quantity:   d.quantity,
             unitPrice:  d.unitPrice || 0,
             referenceNo: d.referenceNo || undefined
-        }).subscribe({
+        };
+        const signature = JSON.stringify(request);
+        if (this.transferRetry?.signature !== signature) {
+            this.transferRetry = { signature, requestId: crypto.randomUUID() };
+        }
+        this.isTransferring.set(true);
+        this.stockService.transfer({ ...request, requestId: this.transferRetry.requestId }).subscribe({
             next: () => {
+                this.transferRetry = undefined;
                 this.reload();
                 this.closeTransferModal();
                 this.toastService.success('Transfer Tamamlandı', 'Stok depolar arasında transfer edildi.');
