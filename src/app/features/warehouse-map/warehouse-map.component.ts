@@ -421,14 +421,24 @@ export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, 
         const info = this.paletteInfo(type);
         let w = info.defaultW;
         let h = info.defaultH;
-        if (!canPlaceElement(plan, x, y, w, h, undefined, floor)) {
-            if (canPlaceElement(plan, x, y, 1, 1, undefined, floor)) {
-                w = 1;
-                h = 1;
-            } else {
-                this.toast.warning('Alan Dolu', 'Bu konumda başka bir depo öğesi bulunuyor.');
-                return false;
-            }
+        let px = x;
+        let py = y;
+
+        // Try exact cell, then centered under cursor, then 1-cell neighbor snap before falling back to 1x1
+        const candidates: Array<[number, number]> = [
+            [x, y],
+            [Math.max(0, x - Math.floor((w - 1) / 2)), Math.max(0, y - Math.floor((h - 1) / 2))],
+            [x - 1, y], [x, y - 1], [x - 1, y - 1], [x + 1, y], [x, y + 1]
+        ];
+        const found = candidates.find(([cx, cy]) => canPlaceElement(plan, cx, cy, w, h, undefined, floor));
+        if (found) {
+            [px, py] = found;
+        } else if (canPlaceElement(plan, x, y, 1, 1, undefined, floor)) {
+            w = 1;
+            h = 1;
+        } else {
+            this.toast.warning('Alan Dolu', 'Bu konumda başka bir depo öğesi bulunuyor. Boş beton zemine tıklayın.');
+            return false;
         }
 
         const sameTypeCount = plan.elements.filter(e => e.type === type).length + 1;
@@ -440,8 +450,8 @@ export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, 
             code,
             label: `${info.label} ${sameTypeCount}`,
             floor,
-            x,
-            y,
+            x: px,
+            y: py,
             w,
             h,
             levels: info.defaultLevels,
