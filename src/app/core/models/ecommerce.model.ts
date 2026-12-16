@@ -1,4 +1,4 @@
-export type MarketplaceChannel = 'Trendyol' | 'Hepsiburada' | 'N11' | 'Web';
+export type MarketplaceChannel = 'Trendyol' | 'Hepsiburada' | 'N11' | 'Amazon' | 'Web';
 export type MarketplaceOrderStatus = 'New' | 'Preparing' | 'Shipped' | 'Delivered' | 'ReturnRequested';
 export type ReturnStatus = 'Pending' | 'Approved' | 'Refunded' | 'Rejected';
 

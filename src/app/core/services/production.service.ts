@@ -13,8 +13,8 @@ export interface ProductionBatch {
     actualWaste: Record<string, number>;
 }
 
-const BOM_KEY = 'stoknet_boms_v1';
-const WO_KEY = 'stoknet_work_orders_v1';
+const BOM_KEY = 'stoknet_boms_v2';
+const WO_KEY = 'stoknet_work_orders_v2';
 
 const SEED_BOMS: ProductionBom[] = [
     {
@@ -45,6 +45,61 @@ const SEED_BOMS: ProductionBom[] = [
             { sku: 'HM-KBL-25', materialName: 'Pano İçi Kablo 2.5mm', quantityPerUnit: 12, unit: 'Metre', unitCost: 18, wastePercent: 5 }
         ],
         unitProductionCost: 2561.3
+    },
+    {
+        id: 'bom-3',
+        code: 'RCT-PRJ-100',
+        productName: 'LED Projektör 100W IP66 Dış Mekan',
+        outputUnit: 'Adet',
+        estimatedMinutes: 25,
+        isActive: true,
+        ingredients: [
+            { sku: 'HM-DKM-100', materialName: 'Alüminyum Enjeksiyon Gövde', quantityPerUnit: 1, unit: 'Adet', unitCost: 210, wastePercent: 2 },
+            { sku: 'HM-COB-100', materialName: 'COB LED Çip Modülü 100W', quantityPerUnit: 1, unit: 'Adet', unitCost: 165, wastePercent: 1 },
+            { sku: 'HM-TMP-CAM', materialName: 'Temperli Koruma Camı + Conta', quantityPerUnit: 1, unit: 'Adet', unitCost: 58, wastePercent: 3 }
+        ],
+        unitProductionCost: 440.6
+    },
+    {
+        id: 'bom-4',
+        code: 'RCT-UPS-3K',
+        productName: 'Online Kesintisiz Güç Kaynağı 3kVA',
+        outputUnit: 'Adet',
+        estimatedMinutes: 90,
+        isActive: true,
+        ingredients: [
+            { sku: 'HM-AKU-12V', materialName: '12V 9Ah Kuru Tip Akü', quantityPerUnit: 6, unit: 'Adet', unitCost: 480, wastePercent: 0 },
+            { sku: 'HM-INV-PCB', materialName: 'Ana İnverter Kontrol Kartı', quantityPerUnit: 1, unit: 'Adet', unitCost: 1950, wastePercent: 1 },
+            { sku: 'HM-KSA-3K', materialName: 'Statik Boyalı Metal UPS Kasası', quantityPerUnit: 1, unit: 'Adet', unitCost: 620, wastePercent: 2 }
+        ],
+        unitProductionCost: 5481.9
+    },
+    {
+        id: 'bom-5',
+        code: 'RCT-EV-22KW',
+        productName: 'AC Elektrikli Araç Şarj İstasyonu 22kW',
+        outputUnit: 'Adet',
+        estimatedMinutes: 110,
+        isActive: true,
+        ingredients: [
+            { sku: 'HM-EV-CTRL', materialName: 'OCPP 1.6J Akıllı Şarj Kontrol Modülü', quantityPerUnit: 1, unit: 'Adet', unitCost: 4200, wastePercent: 0 },
+            { sku: 'HM-TYP2-5M', materialName: 'Tip-2 32A Şarj Kablosu 5m', quantityPerUnit: 1, unit: 'Adet', unitCost: 2850, wastePercent: 0 },
+            { sku: 'HM-RCD-B', materialName: 'Tip-B Kaçak Akım Rölesi', quantityPerUnit: 1, unit: 'Adet', unitCost: 1650, wastePercent: 0 }
+        ],
+        unitProductionCost: 8700
+    },
+    {
+        id: 'bom-6',
+        code: 'RCT-KBL-GRP',
+        productName: 'Endüstriyel Kablo Demeti Grubu (5m)',
+        outputUnit: 'Set',
+        estimatedMinutes: 14,
+        isActive: true,
+        ingredients: [
+            { sku: 'HM-NYM-325', materialName: '3x2.5mm Bakır Kablo', quantityPerUnit: 5, unit: 'Metre', unitCost: 42, wastePercent: 4 },
+            { sku: 'HM-SKT-16A', materialName: 'Endüstriyel Monofaze Konnektör', quantityPerUnit: 2, unit: 'Adet', unitCost: 68, wastePercent: 1 }
+        ],
+        unitProductionCost: 355.8
     }
 ];
 
@@ -94,6 +149,83 @@ const SEED_WORK_ORDERS: WorkOrder[] = [
         plannedDate: '2026-12-10',
         status: 'Completed',
         estimatedTotalCost: 20274
+    },
+    {
+        id: 'wo-4',
+        orderNo: 'IE-2026-0043',
+        bomId: 'bom-3',
+        bomCode: 'RCT-PRJ-100',
+        productName: 'LED Projektör 100W IP66 Dış Mekan',
+        plannedQty: 200,
+        completedQty: 140,
+        unit: 'Adet',
+        warehouseName: 'Üretim Hattı B',
+        assignedTo: 'Murat Şen',
+        plannedDate: '2026-12-16',
+        status: 'InProgress',
+        estimatedTotalCost: 88120,
+        notes: 'Kuzey Tekstil fabrika saha aydınlatması.'
+    },
+    {
+        id: 'wo-5',
+        orderNo: 'IE-2026-0044',
+        bomId: 'bom-5',
+        bomCode: 'RCT-EV-22KW',
+        productName: 'AC Elektrikli Araç Şarj İstasyonu 22kW',
+        plannedQty: 12,
+        completedQty: 4,
+        unit: 'Adet',
+        warehouseName: 'Elektronik Test Odası',
+        assignedTo: 'Burak Karaca',
+        plannedDate: '2026-12-19',
+        status: 'InProgress',
+        estimatedTotalCost: 104400,
+        notes: 'CE ve yük testi seri numarası kaydı zorunlu.'
+    },
+    {
+        id: 'wo-6',
+        orderNo: 'IE-2026-0045',
+        bomId: 'bom-4',
+        bomCode: 'RCT-UPS-3K',
+        productName: 'Online Kesintisiz Güç Kaynağı 3kVA',
+        plannedQty: 10,
+        completedQty: 0,
+        unit: 'Adet',
+        warehouseName: 'Montaj Atölyesi',
+        assignedTo: 'Selim Arslan',
+        plannedDate: '2026-12-22',
+        status: 'Planned',
+        estimatedTotalCost: 54819
+    },
+    {
+        id: 'wo-7',
+        orderNo: 'IE-2026-0037',
+        bomId: 'bom-6',
+        bomCode: 'RCT-KBL-GRP',
+        productName: 'Endüstriyel Kablo Demeti Grubu (5m)',
+        plannedQty: 300,
+        completedQty: 300,
+        unit: 'Set',
+        warehouseName: 'Kablo Kesim Hattı',
+        assignedTo: 'Ayşe Kılıç',
+        plannedDate: '2026-12-06',
+        status: 'Completed',
+        estimatedTotalCost: 106740
+    },
+    {
+        id: 'wo-8',
+        orderNo: 'IE-2026-0036',
+        bomId: 'bom-2',
+        bomCode: 'RCT-PNL-01',
+        productName: 'Endüstriyel Otomasyon Panosu IP65',
+        plannedQty: 8,
+        completedQty: 8,
+        unit: 'Adet',
+        warehouseName: 'Montaj Atölyesi',
+        assignedTo: 'Selim Arslan',
+        plannedDate: '2026-12-02',
+        status: 'Completed',
+        estimatedTotalCost: 20490
     }
 ];
 

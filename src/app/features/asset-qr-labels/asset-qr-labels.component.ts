@@ -111,12 +111,18 @@ export class AssetQrLabelsComponent {
     newTitle = '';
 
     labels = signal<QrLabelItem[]>([
-        { id: 'lbl-1', kind: 'Raf', code: 'A-01-01', title: 'Merkez Depo · Koridor A Raf 1', meta: 'El Aletleri & Makine', selected: true },
-        { id: 'lbl-2', kind: 'Raf', code: 'B-02-03', title: 'Merkez Depo · Koridor B Raf 3', meta: 'Kablo & Aydınlatma', selected: true },
-        { id: 'lbl-3', kind: 'Demirbaş', code: 'SK-2024-001', title: 'Linde 2.5T Elektrikli Forklift', meta: 'Zimmet: Merkez Depo', selected: true },
-        { id: 'lbl-4', kind: 'Demirbaş', code: 'ZMT-101', title: 'Zebra TC21 Barkod El Terminali', meta: 'S/N: ZBR-9920144', selected: false },
-        { id: 'lbl-5', kind: 'Lot / Parti', code: 'LOT-2612-A', title: 'LED Projektör 100W · 50 Adet', meta: 'Üretim: 2026-12-10', selected: true },
-        { id: 'lbl-6', kind: 'Lot / Parti', code: 'LOT-2611-C', title: 'Endüstriyel Streç Film · 90 Rulo', meta: 'SKT: 2027-11-30', selected: false }
+        { id: 'lbl-1',  kind: 'Raf',         code: 'A-01-01',     title: 'Merkez Depo · Koridor A Raf 1',          meta: 'El Aletleri & Makine',   selected: true },
+        { id: 'lbl-2',  kind: 'Raf',         code: 'B-02-03',     title: 'Merkez Depo · Koridor B Raf 3',          meta: 'Kablo & Aydınlatma',     selected: true },
+        { id: 'lbl-3',  kind: 'Demirbaş',    code: 'SK-2024-001', title: 'Linde 2.5T Elektrikli Forklift',         meta: 'Zimmet: Merkez Depo',    selected: true },
+        { id: 'lbl-4',  kind: 'Demirbaş',    code: 'ZMT-101',     title: 'Zebra TC21 Barkod El Terminali',         meta: 'S/N: ZBR-9920144',       selected: false },
+        { id: 'lbl-5',  kind: 'Lot / Parti', code: 'LOT-2612-A',  title: 'LED Projektör 100W · 50 Adet',           meta: 'Üretim: 2026-12-10',     selected: true },
+        { id: 'lbl-6',  kind: 'Lot / Parti', code: 'LOT-2611-C',  title: 'Endüstriyel Streç Film · 90 Rulo',       meta: 'SKT: 2027-11-30',        selected: false },
+        { id: 'lbl-7',  kind: 'Raf',         code: 'C-01-01',     title: 'Merkez Depo · Koridor C Raf 1',          meta: 'Üretim Hammaddeleri',    selected: true },
+        { id: 'lbl-8',  kind: 'Raf',         code: 'KDK-A-02',    title: 'Kadıköy Şube · Teşhir & Mobil Rafı',     meta: 'Akıllı Telefon & Saat',  selected: false },
+        { id: 'lbl-9',  kind: 'Demirbaş',    code: 'SK-2025-014', title: 'CNC Fiber Lazer Kesim Tezgahı 3kW',      meta: 'Üretim Hattı B',         selected: true },
+        { id: 'lbl-10', kind: 'Demirbaş',    code: 'SK-2026-015', title: 'Dell PowerEdge R750 ERP Sunucu Kabini',  meta: 'Merkez Sistem Odası',    selected: false },
+        { id: 'lbl-11', kind: 'Lot / Parti', code: 'LOT-2026-AK90',title: '12V 9Ah UPS Akü Grubu · 48 Adet',       meta: 'SKT: 2028-09-20',        selected: true },
+        { id: 'lbl-12', kind: 'Lot / Parti', code: 'LOT-2026-A104',title: 'Akrilik Dış Cephe Boyası 15L · 40 Kova', meta: 'SKT: 2027-01-05 (FEFO)', selected: true }
     ]);
 
     readonly filtered = computed(() => {

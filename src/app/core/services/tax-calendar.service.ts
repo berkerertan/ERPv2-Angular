@@ -18,7 +18,7 @@ export interface TaxCalendarEntry {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_tax_calendar_v1';
+const STORAGE_KEY = 'stoknet_tax_calendar_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();
@@ -82,6 +82,26 @@ function buildSeed(): TaxCalendarEntry[] {
             status: 'Paid',
             responsible: 'Finans',
             notes: 'İnteraktif Vergi Dairesi üzerinden ödendi'
+        },
+        {
+            id: 'tax-6', code: 'GEG-VER', title: '4. Dönem Geçici Kurumlar Vergisi Beyannamesi', authority: 'GİB',
+            dueDate: isoOffset(32), estimatedAmount: 245000, status: 'Pending', responsible: 'SMMM Ofisi', notes: 'Q4 dönem sonu stok ve amortisman sonrası netleşecek'
+        },
+        {
+            id: 'tax-7', code: 'E-DEFTER', title: 'Eylül-Kasım Dönemi e-Defter Berat Yüklemesi', authority: 'GİB',
+            dueDate: isoOffset(16), estimatedAmount: 0, status: 'SentToAdvisor', responsible: 'Ön Muhasebe', notes: 'Yevmiye ve Kebir beratları GİB portalına hazırlanıyor'
+        },
+        {
+            id: 'tax-8', code: 'KDV-2', title: 'Tevkifatlı Alımlar KDV-2 Beyannamesi', authority: 'GİB',
+            dueDate: isoOffset(6), estimatedAmount: 28400, status: 'Pending', responsible: 'Ön Muhasebe', notes: 'Nakliye ve fason tevkifat faturaları dahil'
+        },
+        {
+            id: 'tax-9', code: 'CEV-TEM', title: 'İkitelli & Kadıköy Şube Çevre Temizlik Vergisi', authority: 'Belediye',
+            dueDate: isoOffset(19), estimatedAmount: 6200, status: 'Pending', responsible: 'İdari İşler', notes: '2. taksit belediye online ödeme'
+        },
+        {
+            id: 'tax-10', code: 'MTV-FILO', title: '8 Ticari Araç 2027/1. Taksit MTV Ödemesi', authority: 'GİB',
+            dueDate: isoOffset(44), estimatedAmount: 38900, status: 'Pending', responsible: 'Lojistik & Filo', notes: '34 KOB 418 ve 7 filo aracı dahil'
         }
     ];
 }

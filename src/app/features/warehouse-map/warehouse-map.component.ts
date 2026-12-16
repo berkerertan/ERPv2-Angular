@@ -117,7 +117,7 @@ interface ShelfSlot {
       .map-layout { display: grid; grid-template-columns: minmax(0, 8fr) minmax(280px, 4fr); gap: 18px; align-items: start; }
       .aisles-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
       .aisle-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
-      .shelf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
       .shelf-cell { padding: 12px; border-radius: 16px; background: var(--bg-elevated); border: 1.5px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; text-align: left; transition: all 150ms; }
       .shelf-cell[data-level="low"] { border-color: rgba(78,149,106,0.55); }
       .shelf-cell[data-level="mid"] { border-color: rgba(220,111,49,0.65); }
@@ -142,18 +142,24 @@ export class WarehouseMapComponent {
     private toast = inject(ToastService);
 
     slots = signal<ShelfSlot[]>([
-        { code: 'A-01-01', aisle: 'A', occupancyPct: 92, sku: 'SKU-1042', productName: 'Endüstriyel Matkap Seti 18V', qty: 92, unit: 'Set', lotNo: 'LOT-2026-S019' },
-        { code: 'A-01-02', aisle: 'A', occupancyPct: 48, sku: 'SKU-4012', productName: 'Akrilik Dış Cephe Boyası 15L', qty: 48, unit: 'Kova', lotNo: 'LOT-2026-A104' },
-        { code: 'A-02-01', aisle: 'A', occupancyPct: 76, sku: 'SKU-1189', productName: 'Bakır Kablo 3x2.5mm 100m', qty: 76, unit: 'Top', lotNo: 'LOT-2026-K201' },
-        { code: 'A-02-02', aisle: 'A', occupancyPct: 30, sku: 'SKU-3304', productName: 'Pirinç Küresel Vana 1/2', qty: 120, unit: 'Adet', lotNo: 'LOT-2026-V090' },
-        { code: 'B-01-01', aisle: 'B', occupancyPct: 88, sku: 'SKU-9021', productName: 'LED Panel 60x60 40W', qty: 220, unit: 'Adet', lotNo: 'LOT-2026-M310' },
-        { code: 'B-01-02', aisle: 'B', occupancyPct: 55, sku: 'SKU-5510', productName: 'Epoksi Yapıştırıcı 400ml', qty: 55, unit: 'Adet', lotNo: 'LOT-2025-K882' },
-        { code: 'B-02-01', aisle: 'B', occupancyPct: 22, sku: 'SKU-7741', productName: 'İş Güvenliği Montu', qty: 69, unit: 'Adet', lotNo: 'LOT-2026-T410' },
-        { code: 'B-02-02', aisle: 'B', occupancyPct: 68, sku: 'SKU-7742', productName: 'Çelik Burunlu Ayakkabı S3', qty: 68, unit: 'Çift', lotNo: 'LOT-2026-T411' },
-        { code: 'C-01-01', aisle: 'C', occupancyPct: 95, sku: 'HM-ALU-60', productName: 'Alüminyum Kasa Çerçeve', qty: 380, unit: 'Adet', lotNo: 'LOT-2026-H112' },
-        { code: 'C-01-02', aisle: 'C', occupancyPct: 40, sku: 'HM-DRV-40', productName: 'LED Sürücü 40W', qty: 160, unit: 'Adet', lotNo: 'LOT-2026-H115' },
-        { code: 'C-02-01', aisle: 'C', occupancyPct: 64, sku: 'HM-SAC-65', productName: 'DKP Sac Pano Gövdesi', qty: 32, unit: 'Adet', lotNo: 'LOT-2026-H208' },
-        { code: 'C-02-02', aisle: 'C', occupancyPct: 18, sku: 'HM-SIG-32', productName: 'Otomat Sigorta 32A', qty: 90, unit: 'Adet', lotNo: 'LOT-2026-H210' }
+        { code: 'A-01-01', aisle: 'A', occupancyPct: 92, sku: 'SKU-1042', productName: 'Endüstriyel Matkap Seti 18V',        qty: 92,  unit: 'Set',  lotNo: 'LOT-2026-S019' },
+        { code: 'A-01-02', aisle: 'A', occupancyPct: 48, sku: 'SKU-4012', productName: 'Akrilik Dış Cephe Boyası 15L',       qty: 48,  unit: 'Kova', lotNo: 'LOT-2026-A104' },
+        { code: 'A-02-01', aisle: 'A', occupancyPct: 76, sku: 'SKU-1189', productName: 'Bakır Kablo 3x2.5mm 100m',           qty: 76,  unit: 'Top',  lotNo: 'LOT-2026-K201' },
+        { code: 'A-02-02', aisle: 'A', occupancyPct: 30, sku: 'SKU-3304', productName: 'Pirinç Küresel Vana 1/2',            qty: 120, unit: 'Adet', lotNo: 'LOT-2026-V090' },
+        { code: 'A-03-01', aisle: 'A', occupancyPct: 84, sku: 'PHN-001',  productName: 'Apple iPhone 15 Pro 256GB (Kilitli)',qty: 28,  unit: 'Adet', lotNo: 'LOT-2026-IP15' },
+        { code: 'A-03-02', aisle: 'A', occupancyPct: 62, sku: 'PHN-002',  productName: 'Samsung Galaxy S24 Ultra 512GB',     qty: 24,  unit: 'Adet', lotNo: 'LOT-2026-S24U' },
+        { code: 'B-01-01', aisle: 'B', occupancyPct: 88, sku: 'SKU-9021', productName: 'LED Panel 60x60 40W',                qty: 220, unit: 'Adet', lotNo: 'LOT-2026-M310' },
+        { code: 'B-01-02', aisle: 'B', occupancyPct: 55, sku: 'SKU-5510', productName: 'Epoksi Yapıştırıcı 400ml',           qty: 55,  unit: 'Adet', lotNo: 'LOT-2025-K882' },
+        { code: 'B-02-01', aisle: 'B', occupancyPct: 22, sku: 'SKU-7741', productName: 'İş Güvenliği Montu',                 qty: 69,  unit: 'Adet', lotNo: 'LOT-2026-T410' },
+        { code: 'B-02-02', aisle: 'B', occupancyPct: 68, sku: 'SKU-7742', productName: 'Çelik Burunlu Ayakkabı S3',          qty: 68,  unit: 'Çift', lotNo: 'LOT-2026-T411' },
+        { code: 'B-03-01', aisle: 'B', occupancyPct: 79, sku: 'LPT-001',  productName: 'Apple MacBook Pro M3 14" 512GB',     qty: 14,  unit: 'Adet', lotNo: 'LOT-2026-MBP3' },
+        { code: 'B-03-02', aisle: 'B', occupancyPct: 44, sku: 'SES-001',  productName: 'Sony WH-1000XM5 ANC Kulaklık',       qty: 36,  unit: 'Adet', lotNo: 'LOT-2026-XM50' },
+        { code: 'C-01-01', aisle: 'C', occupancyPct: 95, sku: 'HM-ALU-60',productName: 'Alüminyum Kasa Çerçeve',             qty: 380, unit: 'Adet', lotNo: 'LOT-2026-H112' },
+        { code: 'C-01-02', aisle: 'C', occupancyPct: 40, sku: 'HM-DRV-40',productName: 'LED Sürücü 40W',                     qty: 160, unit: 'Adet', lotNo: 'LOT-2026-H115' },
+        { code: 'C-02-01', aisle: 'C', occupancyPct: 64, sku: 'HM-SAC-65',productName: 'DKP Sac Pano Gövdesi',               qty: 32,  unit: 'Adet', lotNo: 'LOT-2026-H208' },
+        { code: 'C-02-02', aisle: 'C', occupancyPct: 18, sku: 'HM-SIG-32',productName: 'Otomat Sigorta 32A',                 qty: 90,  unit: 'Adet', lotNo: 'LOT-2026-H210' },
+        { code: 'C-03-01', aisle: 'C', occupancyPct: 86, sku: 'HM-AKU-12V',productName: '12V 9Ah Kuru Tip UPS Aküsü',        qty: 96,  unit: 'Adet', lotNo: 'LOT-2026-AK90' },
+        { code: 'C-03-02', aisle: 'C', occupancyPct: 52, sku: 'STK-0029', productName: 'Endüstriyel Streç Film 23 Mikron',   qty: 110, unit: 'Rulo', lotNo: 'LOT-2026-STR2' }
     ]);
 
     selectedCode = signal('A-01-01');

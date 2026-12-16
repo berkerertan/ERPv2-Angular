@@ -21,7 +21,7 @@ export interface LoanFacility {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_loan_leasing_v1';
+const STORAGE_KEY = 'stoknet_loan_leasing_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();
@@ -92,6 +92,62 @@ function buildSeed(): LoanFacility[] {
             monthlyInstallment: calculateAnnuityPayment(600000, 3.25, 12),
             nextDueDate: isoOffset(2),
             notes: 'Sezon öncesi toplu alım finansmanı'
+        },
+        {
+            id: 'ln-4',
+            code: 'LSG-2026-07',
+            bankName: 'Yapı Kredi Leasing',
+            title: 'CNC Fiber Lazer Kesim Tezgahı Finansal Kiralama',
+            kind: 'Leasing',
+            principalAmount: 1850000,
+            monthlyInterestRatePct: 2.35,
+            totalInstallments: 48,
+            paidInstallments: 9,
+            monthlyInstallment: calculateAnnuityPayment(1850000, 2.35, 48),
+            nextDueDate: isoOffset(18),
+            notes: 'Üretim hattı kapasite artışı yatırımı'
+        },
+        {
+            id: 'ln-5',
+            code: 'KRD-2026-09',
+            bankName: 'İş Bankası',
+            title: 'İhracat Destekli Eximbank Reeskont Kredisi',
+            kind: 'CommercialLoan',
+            principalAmount: 1500000,
+            monthlyInterestRatePct: 1.95,
+            totalInstallments: 18,
+            paidInstallments: 6,
+            monthlyInstallment: calculateAnnuityPayment(1500000, 1.95, 18),
+            nextDueDate: isoOffset(9),
+            notes: 'Düşük faizli ihracat taahhütlü kredi'
+        },
+        {
+            id: 'ln-6',
+            code: 'LSG-2025-11',
+            bankName: 'Garanti BBVA Leasing',
+            title: '2 Adet Mercedes Sprinter Filo Kiralama',
+            kind: 'Leasing',
+            principalAmount: 2400000,
+            monthlyInterestRatePct: 2.6,
+            totalInstallments: 36,
+            paidInstallments: 19,
+            monthlyInstallment: calculateAnnuityPayment(2400000, 2.6, 36),
+            nextDueDate: isoOffset(15),
+            notes: 'Lojistik filo yenileme sözleşmesi'
+        },
+        {
+            id: 'ln-7',
+            code: 'BCH-2026-03',
+            bankName: 'QNB Finansbank',
+            title: 'Tedarikçi Ödeme Garantili Borçlu Cari Hesap',
+            kind: 'CreditLine',
+            principalAmount: 800000,
+            monthlyInterestRatePct: 3.1,
+            totalInstallments: 12,
+            paidInstallments: 5,
+            monthlyInstallment: calculateAnnuityPayment(800000, 3.1, 12),
+            nextDueDate: isoOffset(21),
+            notes: 'DBS entegrasyonlu limit'
         }
     ];
 }

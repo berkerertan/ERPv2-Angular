@@ -5,19 +5,22 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CurrencyRate, VatSummaryPeriod } from '../models/fx-advisor.model';
 
-const RATES_KEY = 'stoknet_fx_rates_v1';
-const VAT_KEY = 'stoknet_vat_periods_v1';
+const RATES_KEY = 'stoknet_fx_rates_v2';
+const VAT_KEY = 'stoknet_vat_periods_v2';
 
 const SEED_RATES: CurrencyRate[] = [
-    { code: 'USD', name: 'ABD Doları', buying: 34.82, selling: 34.96, changePct: 0.42, updatedAt: '14.12.2026 15:30 (TCMB)' },
-    { code: 'EUR', name: 'Euro', buying: 36.74, selling: 36.91, changePct: -0.18, updatedAt: '14.12.2026 15:30 (TCMB)' },
-    { code: 'GBP', name: 'İngiliz Sterlini', buying: 44.18, selling: 44.41, changePct: 0.25, updatedAt: '14.12.2026 15:30 (TCMB)' }
+    { code: 'USD', name: 'ABD Doları',       buying: 34.82, selling: 34.96, changePct:  0.42, updatedAt: '15.12.2026 15:30 (TCMB)' },
+    { code: 'EUR', name: 'Euro',             buying: 36.74, selling: 36.91, changePct: -0.18, updatedAt: '15.12.2026 15:30 (TCMB)' },
+    { code: 'GBP', name: 'İngiliz Sterlini', buying: 44.18, selling: 44.41, changePct:  0.25, updatedAt: '15.12.2026 15:30 (TCMB)' }
 ];
 
 const SEED_VAT: VatSummaryPeriod[] = [
-    { period: '2026-12', salesVat: 285780, purchaseVat: 194200, carryOverVat: 18500, payableVat: 73080, withholdingTax: 41200, invoiceCount: 84, status: 'Preparing' },
-    { period: '2026-11', salesVat: 242100, purchaseVat: 215400, carryOverVat: 45200, payableVat: 0, withholdingTax: 38900, invoiceCount: 79, status: 'SentToAdvisor' },
-    { period: '2026-10', salesVat: 219500, purchaseVat: 171000, carryOverVat: 0, payableVat: 48500, withholdingTax: 36500, invoiceCount: 71, status: 'Declared' }
+    { period: '2026-12', salesVat: 285780, purchaseVat: 194200, carryOverVat: 18500, payableVat: 73080,  withholdingTax: 41200, invoiceCount: 84, status: 'Preparing' },
+    { period: '2026-11', salesVat: 242100, purchaseVat: 215400, carryOverVat: 45200, payableVat: 0,      withholdingTax: 38900, invoiceCount: 79, status: 'SentToAdvisor' },
+    { period: '2026-10', salesVat: 219500, purchaseVat: 171000, carryOverVat: 0,     payableVat: 48500,  withholdingTax: 36500, invoiceCount: 71, status: 'Declared' },
+    { period: '2026-09', salesVat: 234800, purchaseVat: 162400, carryOverVat: 0,     payableVat: 72400,  withholdingTax: 35800, invoiceCount: 74, status: 'Declared' },
+    { period: '2026-08', salesVat: 198400, purchaseVat: 149200, carryOverVat: 0,     payableVat: 49200,  withholdingTax: 34200, invoiceCount: 66, status: 'Declared' },
+    { period: '2026-07', salesVat: 211600, purchaseVat: 158900, carryOverVat: 0,     payableVat: 52700,  withholdingTax: 34900, invoiceCount: 68, status: 'Declared' }
 ];
 
 @Injectable({ providedIn: 'root' })

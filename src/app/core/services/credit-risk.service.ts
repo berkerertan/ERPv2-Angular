@@ -28,57 +28,18 @@ export interface CreditRiskAssessment {
     policy: CreditPolicyAction;
 }
 
-const STORAGE_KEY = 'stoknet_credit_risk_v1';
+const STORAGE_KEY = 'stoknet_credit_risk_v2';
 
 const SEED_PROFILES: CariCreditProfile[] = [
-    {
-        id: 'cr-1',
-        cariCode: 'CRI-001',
-        companyName: 'Kuzey Yapı Market Ltd.',
-        creditLimit: 600000,
-        openBalance: 185000,
-        openChecksAmount: 140000,
-        collateralAmount: 250000,
-        overdueDays: 0,
-        bouncedChecksCount: 0,
-        manuallyBlocked: false
-    },
-    {
-        id: 'cr-2',
-        cariCode: 'CRI-002',
-        companyName: 'Ege Elektrik A.Ş.',
-        creditLimit: 450000,
-        openBalance: 310000,
-        openChecksAmount: 115000,
-        collateralAmount: 100000,
-        overdueDays: 14,
-        bouncedChecksCount: 0,
-        manuallyBlocked: false
-    },
-    {
-        id: 'cr-3',
-        cariCode: 'CRI-003',
-        companyName: 'Delta İnşaat Malzemeleri',
-        creditLimit: 300000,
-        openBalance: 265000,
-        openChecksAmount: 95000,
-        collateralAmount: 0,
-        overdueDays: 42,
-        bouncedChecksCount: 1,
-        manuallyBlocked: true
-    },
-    {
-        id: 'cr-4',
-        cariCode: 'CRI-004',
-        companyName: 'Mavi Teknoloji Perakende',
-        creditLimit: 350000,
-        openBalance: 120000,
-        openChecksAmount: 65000,
-        collateralAmount: 150000,
-        overdueDays: 4,
-        bouncedChecksCount: 0,
-        manuallyBlocked: false
-    }
+    { id: 'cr-1', cariCode: 'CRI-001', companyName: 'Kuzey Yapı Market Ltd.',               creditLimit: 600000,  openBalance: 185000, openChecksAmount: 140000, collateralAmount: 250000, overdueDays: 0,  bouncedChecksCount: 0, manuallyBlocked: false },
+    { id: 'cr-2', cariCode: 'CRI-002', companyName: 'Ege Elektrik A.Ş.',                    creditLimit: 450000,  openBalance: 310000, openChecksAmount: 115000, collateralAmount: 100000, overdueDays: 14, bouncedChecksCount: 0, manuallyBlocked: false },
+    { id: 'cr-3', cariCode: 'CRI-003', companyName: 'Delta İnşaat Malzemeleri',             creditLimit: 300000,  openBalance: 265000, openChecksAmount: 95000,  collateralAmount: 0,      overdueDays: 42, bouncedChecksCount: 1, manuallyBlocked: true },
+    { id: 'cr-4', cariCode: 'CRI-004', companyName: 'Mavi Teknoloji Perakende',             creditLimit: 350000,  openBalance: 120000, openChecksAmount: 65000,  collateralAmount: 150000, overdueDays: 4,  bouncedChecksCount: 0, manuallyBlocked: false },
+    { id: 'cr-5', cariCode: 'MUS-001', companyName: 'Teknosa İç ve Dış Ticaret A.Ş.',      creditLimit: 1200000, openBalance: 661488, openChecksAmount: 463993, collateralAmount: 500000, overdueDays: 8,  bouncedChecksCount: 0, manuallyBlocked: false },
+    { id: 'cr-6', cariCode: 'MUS-004', companyName: 'Amazon Türkiye Perakende Ltd. Şti.',   creditLimit: 2000000, openBalance: 1150000,openChecksAmount: 420000, collateralAmount: 1000000,overdueDays: 0,  bouncedChecksCount: 0, manuallyBlocked: false },
+    { id: 'cr-7', cariCode: 'MUS-003', companyName: 'Vatan Bilgisayar Ticaret A.Ş.',        creditLimit: 500000,  openBalance: 215000, openChecksAmount: 126939, collateralAmount: 100000, overdueDays: 22, bouncedChecksCount: 1, manuallyBlocked: false },
+    { id: 'cr-8', cariCode: 'HEM-001', companyName: 'Turkcell Teknoloji A.Ş.',              creditLimit: 1500000, openBalance: 379957, openChecksAmount: 200000, collateralAmount: 750000, overdueDays: 0,  bouncedChecksCount: 0, manuallyBlocked: false },
+    { id: 'cr-9', cariCode: 'MUS-007', companyName: 'ÇiçekSepeti E-Ticaret A.Ş.',          creditLimit: 550000,  openBalance: 410000, openChecksAmount: 185000, collateralAmount: 120000, overdueDays: 19, bouncedChecksCount: 0, manuallyBlocked: false }
 ];
 
 export function computeCreditRisk(p: CariCreditProfile): CreditRiskAssessment {

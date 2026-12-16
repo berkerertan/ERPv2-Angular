@@ -30,20 +30,27 @@ export interface PromoCoupon {
     isActive: boolean;
 }
 
-const MEMBERS_KEY = 'stoknet_loyalty_members_v1';
-const COUPONS_KEY = 'stoknet_promo_coupons_v1';
+const MEMBERS_KEY = 'stoknet_loyalty_members_v2';
+const COUPONS_KEY = 'stoknet_promo_coupons_v2';
 
 const SEED_MEMBERS: LoyaltyMember[] = [
-    { id: 'loy-1', memberCode: 'SAD-101', customerName: 'Kuzey Yapı Market Ltd.', phone: '0532 410 11 22', tier: 'Platinum', pointsBalance: 14800, lifetimeSpend: 1650000, lastPurchaseDate: '2026-12-14' },
-    { id: 'loy-2', memberCode: 'SAD-102', customerName: 'Ege Elektrik A.Ş.', phone: '0533 702 33 44', tier: 'Gold', pointsBalance: 6420, lifetimeSpend: 780000, lastPurchaseDate: '2026-12-13' },
-    { id: 'loy-3', memberCode: 'SAD-103', customerName: 'Mavi Teknoloji Perakende', phone: '0542 888 55 66', tier: 'Silver', pointsBalance: 2150, lifetimeSpend: 295000, lastPurchaseDate: '2026-12-11' },
-    { id: 'loy-4', memberCode: 'SAD-104', customerName: 'Anadolu Hırdavat', phone: '0535 119 77 88', tier: 'Bronze', pointsBalance: 840, lifetimeSpend: 92000, lastPurchaseDate: '2026-12-09' }
+    { id: 'loy-1', memberCode: 'SAD-101', customerName: 'Kuzey Yapı Market Ltd.',               phone: '0532 410 11 22', tier: 'Platinum', pointsBalance: 14800, lifetimeSpend: 1650000, lastPurchaseDate: '2026-12-14' },
+    { id: 'loy-2', memberCode: 'SAD-102', customerName: 'Ege Elektrik A.Ş.',                    phone: '0533 702 33 44', tier: 'Gold',     pointsBalance: 6420,  lifetimeSpend: 780000,  lastPurchaseDate: '2026-12-13' },
+    { id: 'loy-3', memberCode: 'SAD-103', customerName: 'Mavi Teknoloji Perakende',             phone: '0542 888 55 66', tier: 'Silver',   pointsBalance: 2150,  lifetimeSpend: 295000,  lastPurchaseDate: '2026-12-11' },
+    { id: 'loy-4', memberCode: 'SAD-104', customerName: 'Anadolu Hırdavat',                     phone: '0535 119 77 88', tier: 'Bronze',   pointsBalance: 840,   lifetimeSpend: 92000,   lastPurchaseDate: '2026-12-09' },
+    { id: 'loy-5', memberCode: 'SAD-105', customerName: 'Teknosa İç ve Dış Ticaret A.Ş.',      phone: '0850 200 96 00', tier: 'Platinum', pointsBalance: 32400, lifetimeSpend: 3420000, lastPurchaseDate: '2026-12-15' },
+    { id: 'loy-6', memberCode: 'SAD-106', customerName: 'Koç Sistem Bilgi ve İletişim A.Ş.',   phone: '0850 225 56 00', tier: 'Platinum', pointsBalance: 19250, lifetimeSpend: 2140000, lastPurchaseDate: '2026-12-12' },
+    { id: 'loy-7', memberCode: 'SAD-107', customerName: 'Media Markt Turkey A.Ş.',              phone: '0850 333 55 55', tier: 'Gold',     pointsBalance: 11600, lifetimeSpend: 1380000, lastPurchaseDate: '2026-12-10' },
+    { id: 'loy-8', memberCode: 'SAD-108', customerName: 'Migros Ticaret A.Ş.',                  phone: '0850 200 50 00', tier: 'Silver',   pointsBalance: 4120,  lifetimeSpend: 465000,  lastPurchaseDate: '2026-12-08' }
 ];
 
 const SEED_COUPONS: PromoCoupon[] = [
-    { id: 'cpn-1', code: 'YILSONU10', title: 'Yıl Sonu Bayi İndirimi', discountType: 'Percent', discountValue: 10, minBasketAmount: 15000, usedCount: 18, maxUses: 100, validUntil: '2026-12-31', isActive: true },
-    { id: 'cpn-2', code: 'B2B500TL', title: 'Online Portal ₺500 Hoş Geldin', discountType: 'Fixed', discountValue: 500, minBasketAmount: 5000, usedCount: 34, maxUses: 50, validUntil: '2027-01-31', isActive: true },
-    { id: 'cpn-3', code: 'PESIN5', title: 'Peşin Ödeme Ekstra %5', discountType: 'Percent', discountValue: 5, minBasketAmount: 2500, usedCount: 41, maxUses: 200, validUntil: '2027-03-31', isActive: true }
+    { id: 'cpn-1', code: 'YILSONU10', title: 'Yıl Sonu Bayi İndirimi',         discountType: 'Percent', discountValue: 10,   minBasketAmount: 15000, usedCount: 18, maxUses: 100, validUntil: '2026-12-31', isActive: true },
+    { id: 'cpn-2', code: 'B2B500TL',  title: 'Online Portal ₺500 Hoş Geldin',  discountType: 'Fixed',   discountValue: 500,  minBasketAmount: 5000,  usedCount: 34, maxUses: 50,  validUntil: '2027-01-31', isActive: true },
+    { id: 'cpn-3', code: 'PESIN5',    title: 'Peşin Ödeme Ekstra %5',          discountType: 'Percent', discountValue: 5,    minBasketAmount: 2500,  usedCount: 41, maxUses: 200, validUntil: '2027-03-31', isActive: true },
+    { id: 'cpn-4', code: 'VIP2500TL', title: 'Platinum Bayi ₺2.500 Çek',       discountType: 'Fixed',   discountValue: 2500, minBasketAmount: 50000, usedCount: 12, maxUses: 40,  validUntil: '2027-02-28', isActive: true },
+    { id: 'cpn-5', code: 'SET12',     title: 'Bundle & Paket Ürünlerde %12',   discountType: 'Percent', discountValue: 12,   minBasketAmount: 10000, usedCount: 27, maxUses: 80,  validUntil: '2027-01-15', isActive: true },
+    { id: 'cpn-6', code: 'KARGO0',    title: 'Şube Teslim ₺750 Lojistik Desteği', discountType: 'Fixed', discountValue: 750, minBasketAmount: 12000, usedCount: 9,  maxUses: 60,  validUntil: '2027-03-01', isActive: true }
 ];
 
 export function tierEarnRatePct(tier: LoyaltyTier): number {

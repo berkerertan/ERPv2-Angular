@@ -265,7 +265,7 @@ export class EcommerceReturnsComponent implements OnInit {
     search = signal('');
     syncing = signal(false);
 
-    readonly channels: ('Tümü' | MarketplaceChannel)[] = ['Tümü', 'Trendyol', 'Hepsiburada', 'N11', 'Web'];
+    readonly channels: ('Tümü' | MarketplaceChannel)[] = ['Tümü', 'Trendyol', 'Hepsiburada', 'N11', 'Amazon', 'Web'];
 
     readonly filteredOrders = computed(() => {
         const ch = this.channelFilter();

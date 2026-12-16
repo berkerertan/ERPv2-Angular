@@ -16,13 +16,19 @@ export interface CorporateCardTx {
     receiptNo?: string;
 }
 
-const STORAGE_KEY = 'stoknet_corporate_cards_v1';
+const STORAGE_KEY = 'stoknet_corporate_cards_v2';
 
 const SEED_TX: CorporateCardTx[] = [
-    { id: 'cc-1', cardHolder: 'Mert Demir', bankAndLast4: 'Garanti · 4821', txDate: '2026-12-15', merchant: 'Opet İstasyonu Kartal', category: 'Yakıt & Filo', amount: 3450, receiptMatched: true, receiptNo: 'FIS-90124' },
-    { id: 'cc-2', cardHolder: 'Zeynep Kaya', bankAndLast4: 'İş Bankası · 1904', txDate: '2026-12-14', merchant: 'Google Ads Ireland', category: 'Dijital Reklam', amount: 18900, receiptMatched: false },
-    { id: 'cc-3', cardHolder: 'Emre Yılmaz', bankAndLast4: 'Akbank · 7732', txDate: '2026-12-13', merchant: 'Microsoft Azure Turkey', category: 'Yazılım & Bulut', amount: 6420, receiptMatched: true, receiptNo: 'INV-AZ-881' },
-    { id: 'cc-4', cardHolder: 'Mert Demir', bankAndLast4: 'Garanti · 4821', txDate: '2026-12-12', merchant: 'THY İstanbul-İzmir Bilet', category: 'Seyahat & Konaklama', amount: 4850, receiptMatched: false }
+    { id: 'cc-1', cardHolder: 'Mert Demir',   bankAndLast4: 'Garanti · 4821',    txDate: '2026-12-15', merchant: 'Opet İstasyonu Kartal',        category: 'Yakıt & Filo',        amount: 3450,  receiptMatched: true,  receiptNo: 'FIS-90124' },
+    { id: 'cc-2', cardHolder: 'Zeynep Kaya',  bankAndLast4: 'İş Bankası · 1904', txDate: '2026-12-14', merchant: 'Google Ads Ireland',           category: 'Dijital Reklam',      amount: 18900, receiptMatched: false },
+    { id: 'cc-3', cardHolder: 'Emre Yılmaz',  bankAndLast4: 'Akbank · 7732',     txDate: '2026-12-13', merchant: 'Microsoft Azure Turkey',       category: 'Yazılım & Bulut',     amount: 6420,  receiptMatched: true,  receiptNo: 'INV-AZ-881' },
+    { id: 'cc-4', cardHolder: 'Mert Demir',   bankAndLast4: 'Garanti · 4821',    txDate: '2026-12-12', merchant: 'THY İstanbul-İzmir Bilet',     category: 'Seyahat & Konaklama', amount: 4850,  receiptMatched: false },
+    { id: 'cc-5', cardHolder: 'Derya Şahin',  bankAndLast4: 'Yapı Kredi · 3310', txDate: '2026-12-11', merchant: 'Meta Business Ads (Instagram)',category: 'Dijital Reklam',      amount: 14250, receiptMatched: true,  receiptNo: 'META-4491' },
+    { id: 'cc-6', cardHolder: 'Serkan Yıldız',bankAndLast4: 'Garanti · 6618',    txDate: '2026-12-10', merchant: 'Shell Ankara Ostim İstasyon',  category: 'Yakıt & Filo',        amount: 5180,  receiptMatched: true,  receiptNo: 'FIS-88412' },
+    { id: 'cc-7', cardHolder: 'Burak Karaca', bankAndLast4: 'İş Bankası · 1904', txDate: '2026-12-09', merchant: 'Hilton Ankara Konaklama',      category: 'Seyahat & Konaklama', amount: 8900,  receiptMatched: true,  receiptNo: 'FLT-2026-71' },
+    { id: 'cc-8', cardHolder: 'Seda Arslan',  bankAndLast4: 'Akbank · 7732',     txDate: '2026-12-08', merchant: 'Bayi Toplantısı Öğle Yemeği',  category: 'Temsil & İkram',      amount: 4650,  receiptMatched: false },
+    { id: 'cc-9', cardHolder: 'Emre Yılmaz',  bankAndLast4: 'Akbank · 7732',     txDate: '2026-12-07', merchant: 'Cloudflare Pro & DNS',         category: 'Yazılım & Bulut',     amount: 2150,  receiptMatched: true,  receiptNo: 'CF-2026-12' },
+    { id: 'cc-10',cardHolder: 'Okan Aydın',   bankAndLast4: 'Garanti · 6618',    txDate: '2026-12-06', merchant: 'HGS / Otoyol Geçiş Yükleme',   category: 'Yakıt & Filo',        amount: 3900,  receiptMatched: true,  receiptNo: 'HGS-99210' }
 ];
 
 @Injectable({ providedIn: 'root' })

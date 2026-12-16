@@ -32,59 +32,40 @@ export interface LandedCostSummary {
     overheadPct: number;
 }
 
-const STORAGE_KEY = 'stoknet_import_export_v1';
+const STORAGE_KEY = 'stoknet_import_export_v2';
 
 const SEED_FILES: TradeFile[] = [
     {
-        id: 'trd-1',
-        fileNo: 'ITH-2026-041',
-        direction: 'Import',
-        partnerName: 'Shenzhen PowerTools Co.',
-        country: 'Çin',
-        incoterm: 'CIF',
-        currency: 'USD',
-        fxRate: 35.4,
-        goodsValueFx: 28000,
-        totalUnits: 400,
-        freightTry: 82000,
-        customsDutyTry: 118500,
-        insuranceAndStorageTry: 24500,
-        etaDate: '2026-12-19',
-        status: 'AtCustoms'
+        id: 'trd-1', fileNo: 'ITH-2026-041', direction: 'Import', partnerName: 'Shenzhen PowerTools Co.', country: 'Çin',
+        incoterm: 'CIF', currency: 'USD', fxRate: 35.4, goodsValueFx: 28000, totalUnits: 400, freightTry: 82000, customsDutyTry: 118500, insuranceAndStorageTry: 24500, etaDate: '2026-12-19', status: 'AtCustoms'
     },
     {
-        id: 'trd-2',
-        fileNo: 'ITH-2026-042',
-        direction: 'Import',
-        partnerName: 'Bavaria Cable GmbH',
-        country: 'Almanya',
-        incoterm: 'EXW',
-        currency: 'EUR',
-        fxRate: 38.2,
-        goodsValueFx: 19500,
-        totalUnits: 250,
-        freightTry: 64000,
-        customsDutyTry: 42000,
-        insuranceAndStorageTry: 18000,
-        etaDate: '2026-12-24',
-        status: 'InTransit'
+        id: 'trd-2', fileNo: 'ITH-2026-042', direction: 'Import', partnerName: 'Bavaria Cable GmbH', country: 'Almanya',
+        incoterm: 'EXW', currency: 'EUR', fxRate: 38.2, goodsValueFx: 19500, totalUnits: 250, freightTry: 64000, customsDutyTry: 42000, insuranceAndStorageTry: 18000, etaDate: '2026-12-24', status: 'InTransit'
     },
     {
-        id: 'trd-3',
-        fileNo: 'IHR-2026-019',
-        direction: 'Export',
-        partnerName: 'Balkan Elektro DOO',
-        country: 'Bulgaristan',
-        incoterm: 'DAP',
-        currency: 'EUR',
-        fxRate: 38.2,
-        goodsValueFx: 24200,
-        totalUnits: 320,
-        freightTry: 41000,
-        customsDutyTry: 0,
-        insuranceAndStorageTry: 9500,
-        etaDate: '2026-12-14',
-        status: 'Warehoused'
+        id: 'trd-3', fileNo: 'IHR-2026-019', direction: 'Export', partnerName: 'Balkan Elektro DOO', country: 'Bulgaristan',
+        incoterm: 'DAP', currency: 'EUR', fxRate: 38.2, goodsValueFx: 24200, totalUnits: 320, freightTry: 41000, customsDutyTry: 0, insuranceAndStorageTry: 9500, etaDate: '2026-12-14', status: 'Warehoused'
+    },
+    {
+        id: 'trd-4', fileNo: 'ITH-2026-043', direction: 'Import', partnerName: 'Seoul Semiconductor Corp.', country: 'Güney Kore',
+        incoterm: 'FOB', currency: 'USD', fxRate: 35.4, goodsValueFx: 41500, totalUnits: 1200, freightTry: 96000, customsDutyTry: 148000, insuranceAndStorageTry: 31200, etaDate: '2026-12-28', status: 'InTransit'
+    },
+    {
+        id: 'trd-5', fileNo: 'IHR-2026-020', direction: 'Export', partnerName: 'Bucharest SmartTech SRL', country: 'Romanya',
+        incoterm: 'DAP', currency: 'EUR', fxRate: 38.2, goodsValueFx: 31800, totalUnits: 450, freightTry: 48500, customsDutyTry: 0, insuranceAndStorageTry: 11200, etaDate: '2026-12-21', status: 'Cleared'
+    },
+    {
+        id: 'trd-6', fileNo: 'ITH-2026-039', direction: 'Import', partnerName: 'Milano Lighting S.p.A.', country: 'İtalya',
+        incoterm: 'CIF', currency: 'EUR', fxRate: 38.2, goodsValueFx: 26400, totalUnits: 180, freightTry: 54000, customsDutyTry: 38000, insuranceAndStorageTry: 16400, etaDate: '2026-12-10', status: 'Warehoused'
+    },
+    {
+        id: 'trd-7', fileNo: 'IHR-2026-021', direction: 'Export', partnerName: 'Baku Energy Systems LLC', country: 'Azerbaycan',
+        incoterm: 'FOB', currency: 'USD', fxRate: 35.4, goodsValueFx: 36500, totalUnits: 290, freightTry: 58000, customsDutyTry: 0, insuranceAndStorageTry: 13800, etaDate: '2026-12-26', status: 'AtCustoms'
+    },
+    {
+        id: 'trd-8', fileNo: 'ITH-2026-037', direction: 'Import', partnerName: 'Taipei Precision Components', country: 'Tayvan',
+        incoterm: 'CIF', currency: 'USD', fxRate: 35.4, goodsValueFx: 18900, totalUnits: 850, freightTry: 69000, customsDutyTry: 74200, insuranceAndStorageTry: 19000, etaDate: '2026-12-06', status: 'Warehoused'
     }
 ];
 

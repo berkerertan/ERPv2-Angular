@@ -33,34 +33,51 @@ export interface ScoredOffer {
     isBest: boolean;
 }
 
-const STORAGE_KEY = 'stoknet_rfq_matrix_v1';
+const STORAGE_KEY = 'stoknet_rfq_matrix_v2';
 
 const SEED_TENDERS: RfqTender[] = [
     {
-        id: 'rfq-1',
-        tenderNo: 'IHL-2026-104',
-        title: 'Kış Sezonu Akülü Vidalama Toptan Alımı',
-        itemName: 'Bosch GSR 18V-55 Akülü Vidalama',
-        quantity: 40,
-        unit: 'Adet',
-        status: 'Open',
+        id: 'rfq-1', tenderNo: 'IHL-2026-104', title: 'Kış Sezonu Akülü Vidalama Toptan Alımı',
+        itemName: 'Bosch GSR 18V-55 Akülü Vidalama', quantity: 40, unit: 'Adet', status: 'Open',
         offers: [
-            { id: 'off-1', supplierName: 'Anadolu Hırdavat A.Ş.', unitPrice: 4820, paymentTermDays: 45, leadTimeDays: 4, shippingFee: 0, warrantyMonths: 24 },
+            { id: 'off-1', supplierName: 'Anadolu Hırdavat A.Ş.',    unitPrice: 4820, paymentTermDays: 45, leadTimeDays: 4, shippingFee: 0,    warrantyMonths: 24 },
             { id: 'off-2', supplierName: 'Marmara El Aletleri Ltd.', unitPrice: 4690, paymentTermDays: 15, leadTimeDays: 7, shippingFee: 2400, warrantyMonths: 24 },
-            { id: 'off-3', supplierName: 'Ege Teknik Dağıtım', unitPrice: 4760, paymentTermDays: 60, leadTimeDays: 3, shippingFee: 900, warrantyMonths: 24 }
+            { id: 'off-3', supplierName: 'Ege Teknik Dağıtım',       unitPrice: 4760, paymentTermDays: 60, leadTimeDays: 3, shippingFee: 900,  warrantyMonths: 24 }
         ]
     },
     {
-        id: 'rfq-2',
-        tenderNo: 'IHL-2026-105',
-        title: 'Depo Ambalaj & Streç Film Yıllık Kontrat',
-        itemName: 'Endüstriyel Streç Film 23 Mikron',
-        quantity: 250,
-        unit: 'Rulo',
-        status: 'Open',
+        id: 'rfq-2', tenderNo: 'IHL-2026-105', title: 'Depo Ambalaj & Streç Film Yıllık Kontrat',
+        itemName: 'Endüstriyel Streç Film 23 Mikron', quantity: 250, unit: 'Rulo', status: 'Open',
         offers: [
-            { id: 'off-4', supplierName: 'Marmara Ambalaj Ltd.', unitPrice: 258, paymentTermDays: 30, leadTimeDays: 2, shippingFee: 0, warrantyMonths: 12 },
-            { id: 'off-5', supplierName: 'Trakya Plastik A.Ş.', unitPrice: 249, paymentTermDays: 0, leadTimeDays: 6, shippingFee: 1850, warrantyMonths: 6 }
+            { id: 'off-4', supplierName: 'Marmara Ambalaj Ltd.', unitPrice: 258, paymentTermDays: 30, leadTimeDays: 2, shippingFee: 0,    warrantyMonths: 12 },
+            { id: 'off-5', supplierName: 'Trakya Plastik A.Ş.',  unitPrice: 249, paymentTermDays: 0,  leadTimeDays: 6, shippingFee: 1850, warrantyMonths: 6 }
+        ]
+    },
+    {
+        id: 'rfq-3', tenderNo: 'IHL-2026-106', title: 'LED Sürücü & Alüminyum Gövde Hammadde İhalesi',
+        itemName: 'Sabit Akım LED Sürücü 40W IP65', quantity: 500, unit: 'Adet', status: 'Open',
+        offers: [
+            { id: 'off-6', supplierName: 'IşıkTek Elektronik',       unitPrice: 71, paymentTermDays: 45, leadTimeDays: 5, shippingFee: 0,    warrantyMonths: 36 },
+            { id: 'off-7', supplierName: 'Shenzhen PowerTools Co.',  unitPrice: 64, paymentTermDays: 15, leadTimeDays: 18,shippingFee: 4200, warrantyMonths: 24 },
+            { id: 'off-8', supplierName: 'Bursa LED Bileşen San.',   unitPrice: 74, paymentTermDays: 60, leadTimeDays: 3, shippingFee: 600,  warrantyMonths: 36 }
+        ]
+    },
+    {
+        id: 'rfq-4', tenderNo: 'IHL-2026-101', title: 'Kurumsal Dizüstü Bilgisayar Q4 Alımı',
+        itemName: 'Dell XPS 15 9530 i7-13700H 32GB', quantity: 15, unit: 'Adet', status: 'Awarded', awardedOfferId: 'off-9',
+        offers: [
+            { id: 'off-9',  supplierName: 'Arena Bilgisayar A.Ş.',   unitPrice: 53800, paymentTermDays: 45, leadTimeDays: 3, shippingFee: 0,    warrantyMonths: 36 },
+            { id: 'off-10', supplierName: 'Penta Teknoloji A.Ş.',    unitPrice: 54400, paymentTermDays: 30, leadTimeDays: 4, shippingFee: 0,    warrantyMonths: 24 },
+            { id: 'off-11', supplierName: 'Index Bilgisayar A.Ş.',   unitPrice: 53500, paymentTermDays: 15, leadTimeDays: 7, shippingFee: 1500, warrantyMonths: 24 }
+        ]
+    },
+    {
+        id: 'rfq-5', tenderNo: 'IHL-2026-107', title: 'UPS Kuru Tip Akü Toplu Tedarik',
+        itemName: '12V 9Ah Kuru Tip Akü (VRLA)', quantity: 300, unit: 'Adet', status: 'Open',
+        offers: [
+            { id: 'off-12', supplierName: 'Mutlu Endüstriyel Akü',   unitPrice: 465, paymentTermDays: 45, leadTimeDays: 4, shippingFee: 0,    warrantyMonths: 24 },
+            { id: 'off-13', supplierName: 'İnci GS Yuasa A.Ş.',      unitPrice: 478, paymentTermDays: 60, leadTimeDays: 5, shippingFee: 0,    warrantyMonths: 24 },
+            { id: 'off-14', supplierName: 'Ege Enerji Dağıtım',      unitPrice: 452, paymentTermDays: 15, leadTimeDays: 8, shippingFee: 2100, warrantyMonths: 18 }
         ]
     }
 ];

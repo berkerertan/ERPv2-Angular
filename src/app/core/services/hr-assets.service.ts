@@ -26,21 +26,32 @@ export interface PayrollPeriod {
     netAmount: number;
 }
 
-const EMP_KEY = 'stoknet_employees_v1';
-const ASSET_KEY = 'stoknet_assets_v1';
+const EMP_KEY = 'stoknet_employees_v2';
+const ASSET_KEY = 'stoknet_assets_v2';
 
 const SEED_EMPLOYEES: EmployeeRecord[] = [
-    { id: 'emp-1', employeeCode: 'PRS-001', fullName: 'Emre Yılmaz', department: 'Depo & Üretim', title: 'Depo Sorumlusu', phone: '+90 532 411 20 10', monthlySalary: 44500, remainingLeaveDays: 12, pendingAdvance: 5000, status: 'Active' },
-    { id: 'emp-2', employeeCode: 'PRS-002', fullName: 'Zeynep Kaya', department: 'Finans & Muhasebe', title: 'Ön Muhasebe Uzmanı', phone: '+90 533 822 19 45', monthlySalary: 48000, remainingLeaveDays: 16, pendingAdvance: 0, status: 'Active' },
-    { id: 'emp-3', employeeCode: 'PRS-003', fullName: 'Mert Demir', department: 'Satış & Saha', title: 'Bölge Satış Temsilcisi', phone: '+90 542 710 66 31', monthlySalary: 42000, remainingLeaveDays: 8, pendingAdvance: 3500, status: 'Active' },
-    { id: 'emp-4', employeeCode: 'PRS-004', fullName: 'Seda Arslan', department: 'Müşteri İlişkileri', title: 'Tahsilat Uzmanı', phone: '+90 535 304 88 12', monthlySalary: 39500, remainingLeaveDays: 4, pendingAdvance: 0, status: 'OnLeave' }
+    { id: 'emp-1', employeeCode: 'PRS-001', fullName: 'Emre Yılmaz',   department: 'Depo & Üretim',      title: 'Depo Sorumlusu',         phone: '+90 532 411 20 10', monthlySalary: 44500, remainingLeaveDays: 12, pendingAdvance: 5000, status: 'Active' },
+    { id: 'emp-2', employeeCode: 'PRS-002', fullName: 'Zeynep Kaya',   department: 'Finans & Muhasebe',  title: 'Ön Muhasebe Uzmanı',     phone: '+90 533 822 19 45', monthlySalary: 48000, remainingLeaveDays: 16, pendingAdvance: 0,    status: 'Active' },
+    { id: 'emp-3', employeeCode: 'PRS-003', fullName: 'Mert Demir',    department: 'Satış & Saha',       title: 'Bölge Satış Temsilcisi', phone: '+90 542 710 66 31', monthlySalary: 42000, remainingLeaveDays: 8,  pendingAdvance: 3500, status: 'Active' },
+    { id: 'emp-4', employeeCode: 'PRS-004', fullName: 'Seda Arslan',   department: 'Müşteri İlişkileri', title: 'Tahsilat Uzmanı',        phone: '+90 535 304 88 12', monthlySalary: 39500, remainingLeaveDays: 4,  pendingAdvance: 0,    status: 'OnLeave' },
+    { id: 'emp-5', employeeCode: 'PRS-005', fullName: 'Derya Şahin',   department: 'Satış & Saha',       title: 'Kurumsal Satış Müdürü',  phone: '+90 532 601 44 80', monthlySalary: 64000, remainingLeaveDays: 14, pendingAdvance: 0,    status: 'Active' },
+    { id: 'emp-6', employeeCode: 'PRS-006', fullName: 'Burak Karaca',  department: 'Üretim & Kalite',    title: 'Elektrik & Test Mühendisi', phone: '+90 533 490 12 75', monthlySalary: 56500, remainingLeaveDays: 11, pendingAdvance: 4000, status: 'Active' },
+    { id: 'emp-7', employeeCode: 'PRS-007', fullName: 'Selim Arslan',  department: 'Teknik Servis',      title: 'Kıdemli Servis Teknisyeni', phone: '+90 544 218 90 33', monthlySalary: 43000, remainingLeaveDays: 9,  pendingAdvance: 0,    status: 'Active' },
+    { id: 'emp-8', employeeCode: 'PRS-008', fullName: 'Caner Öztürk',  department: 'Perakende & POS',    title: 'Kadıköy Şube Sorumlusu', phone: '+90 536 774 28 19', monthlySalary: 46000, remainingLeaveDays: 15, pendingAdvance: 2500, status: 'Active' },
+    { id: 'emp-9', employeeCode: 'PRS-009', fullName: 'Okan Aydın',    department: 'Depo & Lojistik',    title: 'Sevkiyat Şoförü',        phone: '+90 538 312 55 04', monthlySalary: 36500, remainingLeaveDays: 6,  pendingAdvance: 0,    status: 'Active' },
+    { id: 'emp-10',employeeCode: 'PRS-010', fullName: 'Ayşe Kılıç',    department: 'Depo & Üretim',      title: 'Kalite Kontrol Uzmanı',  phone: '+90 535 901 63 27', monthlySalary: 41000, remainingLeaveDays: 13, pendingAdvance: 0,    status: 'Active' }
 ];
 
 const SEED_ASSETS: AssetAssignment[] = [
-    { id: 'ast-1', assetCode: 'ZMT-101', assetName: 'Zebra TC21 Barkod El Terminali', category: 'El Terminali', serialNo: 'ZBR-9920144', assignedTo: 'Emre Yılmaz', assignedDate: '2026-03-12', status: 'Assigned' },
-    { id: 'ast-2', assetCode: 'ZMT-102', assetName: 'Lenovo ThinkPad E14 Gen 5', category: 'Bilgisayar', serialNo: 'PF4K8812', assignedTo: 'Zeynep Kaya', assignedDate: '2025-11-04', status: 'Assigned' },
-    { id: 'ast-3', assetCode: 'ZMT-103', assetName: 'Fiat Doblo Cargo 34 KOB 418', category: 'Araç', serialNo: 'NM4263000091', assignedTo: 'Mert Demir', assignedDate: '2026-01-20', status: 'Assigned' },
-    { id: 'ast-4', assetCode: 'ZMT-104', assetName: 'Zebra ZD220 Barkod Yazıcı', category: 'Ekipman', serialNo: 'ZD220-44120', assignedTo: 'Depo Masa #1', assignedDate: '2026-02-15', status: 'Maintenance' }
+    { id: 'ast-1', assetCode: 'ZMT-101', assetName: 'Zebra TC21 Barkod El Terminali',      category: 'El Terminali', serialNo: 'ZBR-9920144', assignedTo: 'Emre Yılmaz',   assignedDate: '2026-03-12', status: 'Assigned' },
+    { id: 'ast-2', assetCode: 'ZMT-102', assetName: 'Lenovo ThinkPad E14 Gen 5',           category: 'Bilgisayar',   serialNo: 'PF4K8812',    assignedTo: 'Zeynep Kaya',   assignedDate: '2025-11-04', status: 'Assigned' },
+    { id: 'ast-3', assetCode: 'ZMT-103', assetName: 'Fiat Doblo Cargo 34 KOB 418',         category: 'Araç',         serialNo: 'NM4263000091',assignedTo: 'Mert Demir',    assignedDate: '2026-01-20', status: 'Assigned' },
+    { id: 'ast-4', assetCode: 'ZMT-104', assetName: 'Zebra ZD220 Barkod Yazıcı',           category: 'Ekipman',      serialNo: 'ZD220-44120', assignedTo: 'Depo Masa #1',  assignedDate: '2026-02-15', status: 'Maintenance' },
+    { id: 'ast-5', assetCode: 'ZMT-105', assetName: 'Apple MacBook Pro M3 14" 512GB',      category: 'Bilgisayar',   serialNo: 'C02YM412Q6L', assignedTo: 'Derya Şahin',   assignedDate: '2026-04-01', status: 'Assigned' },
+    { id: 'ast-6', assetCode: 'ZMT-106', assetName: 'Fluke 179 Dijital Multimetre Seti',   category: 'Ekipman',      serialNo: 'FLK-8820194', assignedTo: 'Burak Karaca',  assignedDate: '2026-05-10', status: 'Assigned' },
+    { id: 'ast-7', assetCode: 'ZMT-107', assetName: 'Mercedes Sprinter 316 (34 ERP 890)',  category: 'Araç',         serialNo: 'WDB9066351S', assignedTo: 'Okan Aydın',    assignedDate: '2025-09-01', status: 'Assigned' },
+    { id: 'ast-8', assetCode: 'ZMT-108', assetName: 'Apple iPad Pro 13" M2 + Kalem',       category: 'Bilgisayar',   serialNo: 'DLX9941028K', assignedTo: 'Caner Öztürk',  assignedDate: '2026-06-18', status: 'Assigned' },
+    { id: 'ast-9', assetCode: 'ZMT-109', assetName: 'Zebra TC21 Barkod El Terminali #2',   category: 'El Terminali', serialNo: 'ZBR-9920289', assignedTo: 'Ayşe Kılıç',    assignedDate: '2026-07-22', status: 'Assigned' }
 ];
 
 @Injectable({ providedIn: 'root' })

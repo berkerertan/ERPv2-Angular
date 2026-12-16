@@ -111,10 +111,16 @@ export class AgingRadarComponent {
     private toast = inject(ToastService);
 
     accounts = signal<AgingAccount[]>([
-        { id: 'ag-1', cariName: 'Anadolu Teknik A.Ş.', phone: '+90 212 444 01 90', bucket0_30: 148500, bucket31_60: 42000, bucket61_90: 0, bucket90Plus: 0, reminded: false },
-        { id: 'ag-2', cariName: 'Marmara Yapı Market', phone: '+90 216 555 20 10', bucket0_30: 120000, bucket31_60: 65000, bucket61_90: 30900, bucket90Plus: 0, reminded: false },
-        { id: 'ag-3', cariName: 'Ege Otomasyon San. Tic.', phone: '+90 232 456 78 90', bucket0_30: 0, bucket31_60: 14400, bucket61_90: 12000, bucket90Plus: 13000, reminded: false },
-        { id: 'ag-4', cariName: 'Kuzey Lojistik Ltd.', phone: '+90 312 310 22 40', bucket0_30: 62300, bucket31_60: 0, bucket61_90: 0, bucket90Plus: 0, reminded: true }
+        { id: 'ag-1',  cariName: 'Anadolu Teknik A.Ş.',                  phone: '+90 212 444 01 90', bucket0_30: 148500, bucket31_60: 42000,  bucket61_90: 0,      bucket90Plus: 0,     reminded: false },
+        { id: 'ag-2',  cariName: 'Marmara Yapı Market',                  phone: '+90 216 555 20 10', bucket0_30: 120000, bucket31_60: 65000,  bucket61_90: 30900,  bucket90Plus: 0,     reminded: false },
+        { id: 'ag-3',  cariName: 'Ege Otomasyon San. Tic.',              phone: '+90 232 456 78 90', bucket0_30: 0,      bucket31_60: 14400,  bucket61_90: 12000,  bucket90Plus: 13000, reminded: false },
+        { id: 'ag-4',  cariName: 'Kuzey Lojistik Ltd.',                  phone: '+90 312 310 22 40', bucket0_30: 62300,  bucket31_60: 0,      bucket61_90: 0,      bucket90Plus: 0,     reminded: true },
+        { id: 'ag-5',  cariName: 'Teknosa İç ve Dış Ticaret A.Ş.',      phone: '+90 850 200 96 00', bucket0_30: 463993, bucket31_60: 197495, bucket61_90: 0,      bucket90Plus: 0,     reminded: false },
+        { id: 'ag-6',  cariName: 'Amazon Türkiye Perakende Ltd. Şti.',   phone: '+90 800 300 30 00', bucket0_30: 851149, bucket31_60: 300000, bucket61_90: 536978, bucket90Plus: 0,     reminded: false },
+        { id: 'ag-7',  cariName: 'Vatan Bilgisayar Ticaret A.Ş.',        phone: '+90 850 484 28 84', bucket0_30: 0,      bucket31_60: 0,      bucket61_90: 36939,  bucket90Plus: 90000, reminded: false },
+        { id: 'ag-8',  cariName: 'ÇiçekSepeti E-Ticaret A.Ş.',          phone: '+90 850 222 34 34', bucket0_30: 281954, bucket31_60: 218027, bucket61_90: 131973, bucket90Plus: 0,     reminded: true },
+        { id: 'ag-9',  cariName: 'Media Markt Turkey A.Ş.',              phone: '+90 850 333 55 55', bucket0_30: 140000, bucket31_60: 85583,  bucket61_90: 60000,  bucket90Plus: 0,     reminded: false },
+        { id: 'ag-10', cariName: 'Turkcell Teknoloji A.Ş.',              phone: '+90 532 532 00 00', bucket0_30: 210000, bucket31_60: 119957, bucket61_90: 50000,  bucket90Plus: 0,     reminded: true }
     ]);
 
     sumBucket(key: 'bucket0_30' | 'bucket31_60' | 'bucket61_90' | 'bucket90Plus'): number {

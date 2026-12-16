@@ -5,14 +5,18 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ApprovalRequest, ApprovalStatus, RolePermissionRow } from '../models/approvals-rbac.model';
 
-const APP_KEY = 'stoknet_approvals_v1';
-const RBAC_KEY = 'stoknet_rbac_matrix_v1';
+const APP_KEY = 'stoknet_approvals_v2';
+const RBAC_KEY = 'stoknet_rbac_matrix_v2';
 
 const SEED_APPROVALS: ApprovalRequest[] = [
-    { id: 'apr-1', requestNo: 'ONY-2026-091', module: 'Satın Alma', title: 'Özdemir Hırdavat 250 Adet Kablo Alımı', requestedBy: 'Emre Yılmaz', amount: 148500, ruleReason: '₺50.000 üzeri satın alma kuralı', createdAt: '14 Ara 16:20', status: 'Pending' },
-    { id: 'apr-2', requestNo: 'ONY-2026-090', module: 'Riskli Cari', title: 'Ege Otomasyon Kredi Limiti Aşımı (%94)', requestedBy: 'Mert Demir', amount: 39400, ruleReason: 'Cari risk limiti %85 üzeri', createdAt: '14 Ara 14:05', status: 'Pending' },
-    { id: 'apr-3', requestNo: 'ONY-2026-089', module: 'Satış İskonto', title: 'Marmara Yapı %18 Özel İskonto Talebi', requestedBy: 'Seda Arslan', amount: 215900, ruleReason: '%15 üzeri iskonto onayı', createdAt: '13 Ara 17:40', status: 'Pending' },
-    { id: 'apr-4', requestNo: 'ONY-2026-088', module: 'Masraf', title: 'Filo Akaryakıt Toplu Ödeme', requestedBy: 'Zeynep Kaya', amount: 22200, ruleReason: '₺15.000 üzeri masraf onayı', createdAt: '12 Ara 11:10', status: 'Approved' }
+    { id: 'apr-1', requestNo: 'ONY-2026-091', module: 'Satın Alma',    title: 'Özdemir Hırdavat 250 Adet Kablo Alımı',          requestedBy: 'Emre Yılmaz',  amount: 148500,  ruleReason: '₺50.000 üzeri satın alma kuralı',    createdAt: '14 Ara 16:20', status: 'Pending' },
+    { id: 'apr-2', requestNo: 'ONY-2026-090', module: 'Riskli Cari',   title: 'Ege Otomasyon Kredi Limiti Aşımı (%94)',         requestedBy: 'Mert Demir',   amount: 39400,   ruleReason: 'Cari risk limiti %85 üzeri',         createdAt: '14 Ara 14:05', status: 'Pending' },
+    { id: 'apr-3', requestNo: 'ONY-2026-089', module: 'Satış İskonto', title: 'Marmara Yapı %18 Özel İskonto Talebi',           requestedBy: 'Seda Arslan',  amount: 215900,  ruleReason: '%15 üzeri iskonto onayı',            createdAt: '13 Ara 17:40', status: 'Pending' },
+    { id: 'apr-4', requestNo: 'ONY-2026-088', module: 'Masraf',        title: 'Filo Akaryakıt Toplu Ödeme',                     requestedBy: 'Zeynep Kaya',  amount: 22200,   ruleReason: '₺15.000 üzeri masraf onayı',         createdAt: '12 Ara 11:10', status: 'Approved' },
+    { id: 'apr-5', requestNo: 'ONY-2026-092', module: 'Satın Alma',    title: 'Apple Distribution 15 Adet MacBook Pro M3 Alım', requestedBy: 'Burak Karaca', amount: 975000,  ruleReason: '₺500.000 üzeri genel müdür onayı',   createdAt: '15 Ara 10:15', status: 'Pending' },
+    { id: 'apr-6', requestNo: 'ONY-2026-087', module: 'Riskli Cari',   title: 'ÇiçekSepeti Geçici Limit Artırımı (+₺150.000)',  requestedBy: 'Mert Demir',   amount: 150000,  ruleReason: 'Geçici kredi limiti tanımlama',      createdAt: '11 Ara 15:50', status: 'Approved' },
+    { id: 'apr-7', requestNo: 'ONY-2026-086', module: 'Satış İskonto', title: 'Turkcell Kurumsal %21 Proje İskontosu',          requestedBy: 'Derya Şahin',  amount: 860000,  ruleReason: '%15 üzeri iskonto onayı',            createdAt: '10 Ara 13:20', status: 'Approved' },
+    { id: 'apr-8', requestNo: 'ONY-2026-085', module: 'Masraf',        title: 'Fuar Stand & Dijital Reklam Bütçesi',            requestedBy: 'Selin Aksoy',  amount: 64500,   ruleReason: '₺50.000 üzeri pazarlama harcaması',  createdAt: '09 Ara 09:45', status: 'Rejected' }
 ];
 
 const SEED_RBAC: RolePermissionRow[] = [

@@ -20,61 +20,17 @@ export interface SubcontractOrder {
     status: SubcontractStatus;
 }
 
-const STORAGE_KEY = 'stoknet_subcontracting_v1';
+const STORAGE_KEY = 'stoknet_subcontracting_v2';
 
 const SEED_ORDERS: SubcontractOrder[] = [
-    {
-        id: 'sub-1',
-        orderNo: 'FSN-2026-601',
-        workshopName: 'Yıldız Elektrostatik Boya Atölyesi',
-        processType: 'Elektrostatik Boya',
-        rawMaterialSummary: 'Ham Sac Pano Gövdesi (120 ad) + RAL7035 Toz Boya',
-        outputProduct: 'Boyalı Pano Gövdesi 60x80',
-        plannedQty: 120,
-        receivedQty: 60,
-        laborUnitCost: 145,
-        expectedReturnDate: '2026-12-18',
-        status: 'PartialReturn'
-    },
-    {
-        id: 'sub-2',
-        orderNo: 'FSN-2026-602',
-        workshopName: 'Marmara CNC Lazer Ltd.',
-        processType: 'CNC Lazer Kesim',
-        rawMaterialSummary: '2mm DKP Sac Levha (40 plaka)',
-        outputProduct: 'Montaj Braketi Tip-B',
-        plannedQty: 800,
-        receivedQty: 0,
-        laborUnitCost: 22,
-        expectedReturnDate: '2026-12-19',
-        status: 'InWorkshop'
-    },
-    {
-        id: 'sub-3',
-        orderNo: 'FSN-2026-603',
-        workshopName: 'Ege Galvaniz Sanayi',
-        processType: 'Galvaniz Kaplama',
-        rawMaterialSummary: 'Ağır Yük Raf Traversi (200 ad)',
-        outputProduct: 'Sıcak Daldırma Galvaniz Travers',
-        plannedQty: 200,
-        receivedQty: 0,
-        laborUnitCost: 95,
-        expectedReturnDate: '2026-12-22',
-        status: 'MaterialsSent'
-    },
-    {
-        id: 'sub-4',
-        orderNo: 'FSN-2026-598',
-        workshopName: 'Anadolu Paketleme Fason',
-        processType: 'Montaj & Paketleme',
-        rawMaterialSummary: 'LED Sürücü + Alüminyum Gövde (300 set)',
-        outputProduct: 'Kutu Hazır 100W Projektör',
-        plannedQty: 300,
-        receivedQty: 300,
-        laborUnitCost: 38,
-        expectedReturnDate: '2026-12-11',
-        status: 'Completed'
-    }
+    { id: 'sub-1', orderNo: 'FSN-2026-601', workshopName: 'Yıldız Elektrostatik Boya Atölyesi', processType: 'Elektrostatik Boya', rawMaterialSummary: 'Ham Sac Pano Gövdesi (120 ad) + RAL7035 Toz Boya', outputProduct: 'Boyalı Pano Gövdesi 60x80',          plannedQty: 120, receivedQty: 60,  laborUnitCost: 145, expectedReturnDate: '2026-12-18', status: 'PartialReturn' },
+    { id: 'sub-2', orderNo: 'FSN-2026-602', workshopName: 'Marmara CNC Lazer Ltd.',             processType: 'CNC Lazer Kesim',    rawMaterialSummary: '2mm DKP Sac Levha (40 plaka)',                     outputProduct: 'Montaj Braketi Tip-B',               plannedQty: 800, receivedQty: 0,   laborUnitCost: 22,  expectedReturnDate: '2026-12-19', status: 'InWorkshop' },
+    { id: 'sub-3', orderNo: 'FSN-2026-603', workshopName: 'Ege Galvaniz Sanayi',                processType: 'Galvaniz Kaplama',   rawMaterialSummary: 'Ağır Yük Raf Traversi (200 ad)',                   outputProduct: 'Sıcak Daldırma Galvaniz Travers',    plannedQty: 200, receivedQty: 0,   laborUnitCost: 95,  expectedReturnDate: '2026-12-22', status: 'MaterialsSent' },
+    { id: 'sub-4', orderNo: 'FSN-2026-598', workshopName: 'Anadolu Paketleme Fason',            processType: 'Montaj & Paketleme', rawMaterialSummary: 'LED Sürücü + Alüminyum Gövde (300 set)',           outputProduct: 'Kutu Hazır 100W Projektör',          plannedQty: 300, receivedQty: 300, laborUnitCost: 38,  expectedReturnDate: '2026-12-11', status: 'Completed' },
+    { id: 'sub-5', orderNo: 'FSN-2026-604', workshopName: 'İkitelli Metal İşleme A.Ş.',         processType: 'CNC Lazer Kesim',    rawMaterialSummary: '3mm Alüminyum Levha (25 plaka)',                   outputProduct: 'EV Şarj İstasyonu Ön Paneli',        plannedQty: 150, receivedQty: 90,  laborUnitCost: 110, expectedReturnDate: '2026-12-20', status: 'PartialReturn' },
+    { id: 'sub-6', orderNo: 'FSN-2026-605', workshopName: 'Kuzey Tekstil İş Elbiseleri',        processType: 'Dikim / Konfeksiyon',rawMaterialSummary: 'Reflektör Şerit + Su Geçirmez Kumaş (400m)',       outputProduct: 'İş Güvenliği Montu Reflektörlü',     plannedQty: 220, receivedQty: 0,   laborUnitCost: 215, expectedReturnDate: '2026-12-26', status: 'InWorkshop' },
+    { id: 'sub-7', orderNo: 'FSN-2026-596', workshopName: 'Yıldız Elektrostatik Boya Atölyesi', processType: 'Elektrostatik Boya', rawMaterialSummary: 'UPS Metal Kasa (80 ad) + Mat Siyah Boya',          outputProduct: 'Statik Boyalı 3kVA UPS Kasası',      plannedQty: 80,  receivedQty: 80,  laborUnitCost: 125, expectedReturnDate: '2026-12-09', status: 'Completed' },
+    { id: 'sub-8', orderNo: 'FSN-2026-606', workshopName: 'Anadolu Paketleme Fason',            processType: 'Montaj & Paketleme', rawMaterialSummary: 'Kablo Demeti + Konnektör + Etiket (500 set)',      outputProduct: 'Barkodlu Kablo Demeti Seti 5m',      plannedQty: 500, receivedQty: 0,   laborUnitCost: 26,  expectedReturnDate: '2026-12-23', status: 'MaterialsSent' }
 ];
 
 @Injectable({ providedIn: 'root' })

@@ -30,7 +30,7 @@ export interface ReorderCalculation {
     urgency: ReorderUrgency;
 }
 
-const STORAGE_KEY = 'stoknet_reorder_mrp_v1';
+const STORAGE_KEY = 'stoknet_reorder_mrp_v2';
 
 const SEED_ITEMS: ReorderRuleItem[] = [
     {
@@ -123,6 +123,30 @@ const SEED_ITEMS: ReorderRuleItem[] = [
         unitCost: 1420,
         unit: 'Koli',
         lastOrderedAt: '2026-12-14'
+    },
+    {
+        id: 'mrp-7', sku: 'LPT-001', productName: 'Apple MacBook Pro M3 14" 512GB', warehouseName: 'Merkez Depo',
+        supplierName: 'Apple Distribution International', currentStock: 3, incomingQty: 0, minStock: 8, maxStock: 20, dailySalesRate: 0.9, leadTimeDays: 7, unitCost: 65000, unit: 'Adet'
+    },
+    {
+        id: 'mrp-8', sku: 'PHN-001', productName: 'Apple iPhone 15 Pro 256GB Titanyum', warehouseName: 'Merkez Depo',
+        supplierName: 'Apple Distribution International', currentStock: 9, incomingQty: 10, minStock: 15, maxStock: 40, dailySalesRate: 2.2, leadTimeDays: 5, unitCost: 48000, unit: 'Adet', lastOrderedAt: '2026-12-13'
+    },
+    {
+        id: 'mrp-9', sku: 'KEA-001', productName: 'Dyson V15 Detect Absolute Süpürge', warehouseName: 'Kadıköy Şube',
+        supplierName: 'Dyson Türkiye Distribütörü', currentStock: 3, incomingQty: 0, minStock: 10, maxStock: 25, dailySalesRate: 1.1, leadTimeDays: 4, unitCost: 10500, unit: 'Adet'
+    },
+    {
+        id: 'mrp-10', sku: 'HM-DRV-40', productName: 'Sabit Akım LED Sürücü 40W', warehouseName: 'Üretim Hattı A',
+        supplierName: 'IşıkTek Elektronik', currentStock: 42, incomingQty: 0, minStock: 100, maxStock: 350, dailySalesRate: 18, leadTimeDays: 5, unitCost: 74, unit: 'Adet'
+    },
+    {
+        id: 'mrp-11', sku: 'TV-003', productName: 'Sony 75" BRAVIA XR X95L 8K MiniLED', warehouseName: 'Merkez Depo',
+        supplierName: 'Sony Türkiye Ltd.', currentStock: 2, incomingQty: 0, minStock: 5, maxStock: 12, dailySalesRate: 0.4, leadTimeDays: 8, unitCost: 45000, unit: 'Adet'
+    },
+    {
+        id: 'mrp-12', sku: 'HM-AKU-12V', productName: '12V 9Ah Kuru Tip UPS Aküsü', warehouseName: 'Montaj Atölyesi',
+        supplierName: 'Mutlu Endüstriyel Akü', currentStock: 48, incomingQty: 60, minStock: 60, maxStock: 180, dailySalesRate: 6, leadTimeDays: 3, unitCost: 480, unit: 'Adet', lastOrderedAt: '2026-12-15'
     }
 ];
 

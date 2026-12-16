@@ -22,7 +22,7 @@ export interface PosSettlementBatch {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_pos_settlement_v1';
+const STORAGE_KEY = 'stoknet_pos_settlement_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();
@@ -106,6 +106,31 @@ function buildSeed(): PosSettlementBatch[] {
             netAmount: 40310.4,
             status: 'DueToday',
             notes: 'Ertesi gün valörlü tahsilat'
+        },
+        {
+            id: 'pos-6', batchNo: 'POS-2026-414', bankName: 'Yapı Kredi', terminalNo: 'YKB-00507',
+            txDate: isoOffset(-4), valueDate: isoOffset(11), installments: 4, grossAmount: 96800,
+            commissionRate: 5.4, commissionAmount: 5227.2, netAmount: 91572.8, status: 'Blocked', notes: 'Kadıköy şube 4 taksit POS'
+        },
+        {
+            id: 'pos-7', batchNo: 'POS-2026-408', bankName: 'İş Bankası', terminalNo: 'ISB-00881',
+            txDate: isoOffset(-6), valueDate: isoOffset(-2), installments: 1, grossAmount: 128400,
+            commissionRate: 1.8, commissionAmount: 2311.2, netAmount: 126088.8, status: 'Settled', notes: 'Otomatik hesaba aktarıldı'
+        },
+        {
+            id: 'pos-8', batchNo: 'POS-2026-415', bankName: 'QNB Finansbank', terminalNo: 'QNB-00214',
+            txDate: isoOffset(-1), valueDate: isoOffset(2), installments: 2, grossAmount: 74200,
+            commissionRate: 3.0, commissionAmount: 2226, netAmount: 71974, status: 'Blocked', notes: 'B2B Sanal POS tahsilatı'
+        },
+        {
+            id: 'pos-9', batchNo: 'POS-2026-407', bankName: 'Akbank', terminalNo: 'AKB-00319',
+            txDate: isoOffset(-8), valueDate: isoOffset(-3), installments: 3, grossAmount: 64500,
+            commissionRate: 4.1, commissionAmount: 2644.5, netAmount: 61855.5, status: 'Settled', notes: 'Hesaba yattı · mutabık'
+        },
+        {
+            id: 'pos-10', batchNo: 'POS-2026-416', bankName: 'Garanti BBVA', terminalNo: 'GBB-00291',
+            txDate: isoOffset(0), valueDate: isoOffset(0), installments: 1, grossAmount: 89300,
+            commissionRate: 1.85, commissionAmount: 1652.05, netAmount: 87647.95, status: 'DueToday', notes: 'Ankara şube gün sonu tek çekim'
         }
     ];
 }

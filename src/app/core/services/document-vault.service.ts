@@ -19,7 +19,7 @@ export interface VaultDocument {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_document_vault_v1';
+const STORAGE_KEY = 'stoknet_document_vault_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();
@@ -96,6 +96,53 @@ function buildSeed(): VaultDocument[] {
             expiryDate: isoOffset(305),
             ownerName: 'Muhasebe',
             fileRef: 'vergi-levhasi-2026.pdf'
+        },
+        {
+            id: 'doc-6',
+            docNo: 'EVR-2026-06',
+            title: 'ISO 9001:2015 Kalite Yönetim Sistemi Sertifikası',
+            category: 'İSG & Kalite',
+            issuer: 'TÜV SÜD Türkiye',
+            issueDate: isoOffset(-300),
+            expiryDate: isoOffset(65),
+            ownerName: 'Kalite & Üretim',
+            fileRef: 'iso-9001-2026.pdf',
+            notes: 'Yıllık gözetim denetimi Şubat 2027'
+        },
+        {
+            id: 'doc-7',
+            docNo: 'EVR-2026-07',
+            title: 'Garanti BBVA ₺1.500.000 Teminat Mektubu (Tedarik)',
+            category: 'Banka & Teminat',
+            issuer: 'Garanti BBVA Levent Kurumsal',
+            issueDate: isoOffset(-150),
+            expiryDate: isoOffset(215),
+            ownerName: 'Finans Müdürlüğü',
+            fileRef: 'gbb-teminat-mektubu.pdf',
+            notes: 'Samsung Türkiye distribütör teminatı'
+        },
+        {
+            id: 'doc-8',
+            docNo: 'EVR-2026-08',
+            title: 'Filo Kasko & Zorunlu Trafik Poliçeleri (8 Araç)',
+            category: 'Sigorta & Poliçe',
+            issuer: 'AXA Sigorta Kurumsal',
+            issueDate: isoOffset(-340),
+            expiryDate: isoOffset(25),
+            ownerName: 'Lojistik & Filo',
+            fileRef: 'filo-kasko-2026.pdf',
+            notes: 'Yenileme teklifi AXA ve Allianz\'dan alındı'
+        },
+        {
+            id: 'doc-9',
+            docNo: 'EVR-2026-09',
+            title: 'KVKK Aydınlatma Metni & VERBİS Kayıt Belgesi',
+            category: 'Resmi Kurum',
+            issuer: 'KVKK Kurumu',
+            issueDate: isoOffset(-210),
+            expiryDate: isoOffset(520),
+            ownerName: 'Hukuk & Uyum',
+            fileRef: 'kvkk-verbis-kayit.pdf'
         }
     ];
 }

@@ -29,7 +29,15 @@ interface B2bOrderRecord {
     items: { sku: string; qty: number }[];
 }
 
-const HISTORY_KEY = 'stoknet_b2b_orders_v1';
+const HISTORY_KEY = 'stoknet_b2b_orders_v2';
+
+const DEMO_B2B_ORDERS: B2bOrderRecord[] = [
+    { orderNo: 'B2B-2026-105', date: '2026-12-14', itemCount: 55, totalAmount: 98420,  savings: 21580, status: 'Onaylandı',      items: [{ sku: 'SKU-1042', qty: 10 }, { sku: 'SKU-9021', qty: 40 }, { sku: 'SKU-1189', qty: 5 }] },
+    { orderNo: 'B2B-2026-104', date: '2026-12-11', itemCount: 35, totalAmount: 142800, savings: 31200, status: 'Onaylandı',      items: [{ sku: 'PHN-002', qty: 2 },  { sku: 'SKU-4012', qty: 20 }, { sku: 'SKU-7741', qty: 13 }] },
+    { orderNo: 'B2B-2026-103', date: '2026-12-08', itemCount: 60, totalAmount: 64150,  savings: 14090, status: 'Onaylandı',      items: [{ sku: 'SKU-3304', qty: 50 }, { sku: 'SKU-5510', qty: 10 }] },
+    { orderNo: 'B2B-2026-102', date: '2026-12-04', itemCount: 24, totalAmount: 278400, savings: 61100, status: 'Limit Onayında', items: [{ sku: 'LPT-001', qty: 4 },  { sku: 'SES-001', qty: 20 }] },
+    { orderNo: 'B2B-2026-101', date: '2026-11-29', itemCount: 45, totalAmount: 81900,  savings: 17980, status: 'Onaylandı',      items: [{ sku: 'SKU-9021', qty: 40 }, { sku: 'SKU-1189', qty: 5 }] }
+];
 
 @Component({
     selector: 'app-b2b-portal',
@@ -232,11 +240,17 @@ export class B2bPortalComponent {
     readonly creditLimit = 350000;
     readonly catalog: B2bProduct[] = [
         { sku: 'SKU-1042', name: 'Endüstriyel Matkap Seti 18V', category: 'El Aletleri', listPrice: 3890, dealerPrice: 3190, stock: 92, minQty: 5 },
-        { sku: 'SKU-4012', name: 'Akrilik Dış Cephe Boyası 15L', category: 'Boya & Kimya', listPrice: 1240, dealerPrice: 1015, stock: 48, minQty: 10 },
-        { sku: 'SKU-9021', name: 'LED Panel 60x60 40W', category: 'Aydınlatma', listPrice: 420, dealerPrice: 344, stock: 220, minQty: 20 },
-        { sku: 'SKU-1189', name: 'Bakır Kablo 3x2.5mm 100m', category: 'Elektrik', listPrice: 1650, dealerPrice: 1350, stock: 76, minQty: 5 },
-        { sku: 'SKU-3304', name: 'Pirinç Küresel Vana 1/2', category: 'Tesisat', listPrice: 210, dealerPrice: 172, stock: 120, minQty: 25 },
-        { sku: 'SKU-7741', name: 'İş Güvenliği Montu Reflektörlü', category: 'İş Güvenliği', listPrice: 1450, dealerPrice: 1189, stock: 69, minQty: 10 }
+        { sku: 'SKU-4012', name: 'Akrilik Dış Cephe Boyası 15L',        category: 'Boya & Kimya', listPrice: 1240,  dealerPrice: 1015,  stock: 48,  minQty: 10 },
+        { sku: 'SKU-9021', name: 'LED Panel 60x60 40W',                  category: 'Aydınlatma',   listPrice: 420,   dealerPrice: 344,   stock: 220, minQty: 20 },
+        { sku: 'SKU-1189', name: 'Bakır Kablo 3x2.5mm 100m',             category: 'Elektrik',     listPrice: 1650,  dealerPrice: 1350,  stock: 76,  minQty: 5 },
+        { sku: 'SKU-3304', name: 'Pirinç Küresel Vana 1/2',              category: 'Tesisat',      listPrice: 210,   dealerPrice: 172,   stock: 120, minQty: 25 },
+        { sku: 'SKU-7741', name: 'İş Güvenliği Montu Reflektörlü',       category: 'İş Güvenliği', listPrice: 1450,  dealerPrice: 1189,  stock: 69,  minQty: 10 },
+        { sku: 'SKU-5510', name: 'Epoksi Yapıştırıcı Kartuş 400ml',      category: 'Boya & Kimya', listPrice: 360,   dealerPrice: 295,   stock: 94,  minQty: 10 },
+        { sku: 'SKU-9085', name: 'LED Projektör 100W IP66 Dış Mekan',    category: 'Aydınlatma',   listPrice: 890,   dealerPrice: 729,   stock: 110, minQty: 10 },
+        { sku: 'SKU-7742', name: 'Çelik Burunlu İş Ayakkabısı S3',       category: 'İş Güvenliği', listPrice: 1890,  dealerPrice: 1549,  stock: 68,  minQty: 6 },
+        { sku: 'PHN-002',  name: 'Samsung Galaxy S24 Ultra 512GB',       category: 'Elektronik',   listPrice: 47999, dealerPrice: 39350, stock: 14,  minQty: 2 },
+        { sku: 'LPT-001',  name: 'Apple MacBook Pro M3 14" 512GB',       category: 'Elektronik',   listPrice: 79999, dealerPrice: 65600, stock: 8,   minQty: 1 },
+        { sku: 'SES-001',  name: 'Sony WH-1000XM5 ANC Kulaklık',         category: 'Elektronik',   listPrice: 8500,  dealerPrice: 6970,  stock: 26,  minQty: 5 }
     ];
 
     readonly categories: string[] = ['Tümü', ...Array.from(new Set(this.catalog.map(p => p.category)))];
@@ -263,6 +277,11 @@ export class B2bPortalComponent {
         try {
             const raw = localStorage.getItem(HISTORY_KEY);
             if (raw) return JSON.parse(raw);
+            const u = localStorage.getItem('stoknet_user');
+            if (u && JSON.parse(u)?.userName === 'demo') {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(DEMO_B2B_ORDERS));
+                return [...DEMO_B2B_ORDERS];
+            }
         } catch { /* ignore */ }
         return [];
     }

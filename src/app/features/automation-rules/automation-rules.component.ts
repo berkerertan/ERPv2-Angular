@@ -73,10 +73,14 @@ export class AutomationRulesComponent {
     private toast = inject(ToastService);
 
     rules = signal<AutomationRule[]>([
-        { id: 'r1', name: 'Kritik Stok Otomatik İkmal', trigger: 'Herhangi bir ürün kritik seviyenin altına düştüğünde', action: 'En yüksek puanlı tedarikçiye satın alma taslağı aç + bildirim gönder', category: 'Stok', runsCount: 42, isActive: true },
-        { id: 'r2', name: 'Çek / Senet Vade Hatırlatıcı', trigger: 'Çek veya senet vadesine 3 gün kaldığında', action: 'Tahsilat Planlama listesine ekle ve finans ekibini uyar', category: 'Finans', runsCount: 19, isActive: true },
-        { id: 'r3', name: 'Pazaryeri İade + e-Gider Pusulası', trigger: 'Trendyol / Hepsiburada iadesi onaylandığında', action: 'Stok miktarını otomatik artır ve e-Gider Pusulası taslağı oluştur', category: 'E-Ticaret', runsCount: 14, isActive: true },
-        { id: 'r4', name: 'Cari Risk Limiti Kalkanı', trigger: 'Alıcı risk kullanımı %90 üzerine çıktığında', action: 'Yeni siparişleri otomatik olarak Yönetici Onay Kuyruğu\'na yönlendir', category: 'Risk', runsCount: 8, isActive: true }
+        { id: 'r1', name: 'Kritik Stok Otomatik İkmal',           trigger: 'Herhangi bir ürün kritik seviyenin altına düştüğünde',         action: 'En yüksek puanlı tedarikçiye satın alma taslağı aç + bildirim gönder', category: 'Stok',      runsCount: 42, isActive: true },
+        { id: 'r2', name: 'Çek / Senet Vade Hatırlatıcı',         trigger: 'Çek veya senet vadesine 3 gün kaldığında',                     action: 'Tahsilat Planlama listesine ekle ve finans ekibini uyar',              category: 'Finans',    runsCount: 19, isActive: true },
+        { id: 'r3', name: 'Pazaryeri İade + e-Gider Pusulası',    trigger: 'Trendyol / Hepsiburada iadesi onaylandığında',                 action: 'Stok miktarını otomatik artır ve e-Gider Pusulası taslağı oluştur',    category: 'E-Ticaret', runsCount: 14, isActive: true },
+        { id: 'r4', name: 'Cari Risk Limiti Kalkanı',             trigger: 'Alıcı risk kullanımı %90 üzerine çıktığında',                  action: 'Yeni siparişleri otomatik olarak Yönetici Onay Kuyruğu\'na yönlendir', category: 'Risk',      runsCount: 8,  isActive: true },
+        { id: 'r5', name: 'SKT / Lot 30 Gün FEFO Önceliklendirme',trigger: 'Herhangi bir lot partisinde son kullanma tarihine 30 gün kala', action: 'Sevkiyat sırasını FEFO\'ya kilitle ve depo sorumlusuna uyarı düş',     category: 'Stok',      runsCount: 23, isActive: true },
+        { id: 'r6', name: 'POS Valör Çözüm Otomatik Mutabakat',   trigger: 'Blokeli POS partisinin valör tarihi bugüne ulaştığında',       action: 'Banka hareketi adayı oluştur ve Hazine ekranında eşleştirme öner',     category: 'Finans',    runsCount: 31, isActive: true },
+        { id: 'r7', name: 'B2B VIP Sipariş Hızlı e-İrsaliye',     trigger: 'Platinum/Gold bayi B2B portal siparişi limit içinde onaylandığında', action: 'Otomatik e-İrsaliye taslağı üret ve kargo barkodu sıraya al',      category: 'E-Ticaret', runsCount: 27, isActive: true },
+        { id: 'r8', name: 'Evrak & Poliçe Süre Sonu Eskalasyonu', trigger: 'İmza sirküleri, sigorta veya İSG belgesine 15 gün kaldığında', action: 'İdari işler sorumlusuna görev aç ve haftalık hatırlatma başlat',       category: 'Risk',      runsCount: 5,  isActive: false }
     ]);
 
     readonly activeCount = computed(() => this.rules().filter(r => r.isActive).length);

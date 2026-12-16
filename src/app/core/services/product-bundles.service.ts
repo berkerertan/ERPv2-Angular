@@ -29,7 +29,7 @@ export interface BundleMetrics {
     marginPct: number;
 }
 
-const STORAGE_KEY = 'stoknet_product_bundles_v1';
+const STORAGE_KEY = 'stoknet_product_bundles_v2';
 
 const SEED_BUNDLES: ProductBundle[] = [
     {
@@ -56,6 +56,80 @@ const SEED_BUNDLES: ProductBundle[] = [
             { sku: 'STK-0029', name: 'Endüstriyel Streç Film 23 Mikron', qtyPerBundle: 6, availableStock: 90, unitCost: 265 },
             { sku: 'STK-0041', name: 'Zebra Termal Barkod Etiket', qtyPerBundle: 4, availableStock: 32, unitCost: 190 },
             { sku: 'STK-0118', name: 'Koli Bandı 6lı Paket', qtyPerBundle: 2, availableStock: 40, unitCost: 240 }
+        ]
+    },
+    {
+        id: 'bnd-3',
+        bundleSku: 'SET-003',
+        title: 'Kurumsal Yönetici Ofis Kurulum Paketi',
+        channel: 'B2B Bayi',
+        salePrice: 92500,
+        isActive: true,
+        components: [
+            { sku: 'LPT-001', name: 'Apple MacBook Pro M3 14" 512GB', qtyPerBundle: 1, availableStock: 11, unitCost: 65000 },
+            { sku: 'SES-001', name: 'Sony WH-1000XM5 ANC Kulaklık', qtyPerBundle: 1, availableStock: 16, unitCost: 6500 },
+            { sku: 'ACC-001', name: 'Logitech MX Keys S Advanced Klavye', qtyPerBundle: 1, availableStock: 35, unitCost: 1400 }
+        ]
+    },
+    {
+        id: 'bnd-4',
+        bundleSku: 'SET-004',
+        title: 'Akıllı Ev Sinema & Ses Paketi',
+        channel: 'Mağaza POS',
+        salePrice: 36900,
+        isActive: true,
+        components: [
+            { sku: 'TV-001', name: 'Samsung 65" Neo QLED 4K QN90C', qtyPerBundle: 1, availableStock: 12, unitCost: 22000 },
+            { sku: 'SES-003', name: 'JBL Charge 5 Bluetooth Hoparlör', qtyPerBundle: 2, availableStock: 28, unitCost: 1800 }
+        ]
+    },
+    {
+        id: 'bnd-5',
+        bundleSku: 'SET-005',
+        title: 'Yeni Evli Çeyiz Beyaz Eşya Seti (3lü)',
+        channel: 'Tümü',
+        salePrice: 42900,
+        isActive: true,
+        components: [
+            { sku: 'BE-001', name: 'LG 600L No-Frost Buzdolabı', qtyPerBundle: 1, availableStock: 8, unitCost: 15000 },
+            { sku: 'BE-002', name: 'Bosch 10kg Çamaşır Makinesi', qtyPerBundle: 1, availableStock: 10, unitCost: 12000 },
+            { sku: 'BE-003', name: 'Beko DIN 28430 Bulaşık Makinesi', qtyPerBundle: 1, availableStock: 12, unitCost: 7800 }
+        ]
+    },
+    {
+        id: 'bnd-6',
+        bundleSku: 'SET-006',
+        title: 'Mobil Saha Ekibi Ekosistem Paketi',
+        channel: 'B2B Bayi',
+        salePrice: 53500,
+        isActive: true,
+        components: [
+            { sku: 'PHN-002', name: 'Samsung Galaxy S24 Ultra 512GB', qtyPerBundle: 1, availableStock: 14, unitCost: 38000 },
+            { sku: 'SAT-001', name: 'Samsung Galaxy Watch 6 Classic 47mm', qtyPerBundle: 1, availableStock: 14, unitCost: 5500 }
+        ]
+    },
+    {
+        id: 'bnd-7',
+        bundleSku: 'SET-007',
+        title: 'Ofis Kahve & Mutfak Konfor Seti',
+        channel: 'Pazaryeri',
+        salePrice: 9490,
+        isActive: true,
+        components: [
+            { sku: 'KEA-003', name: 'Philips Tam Otomatik Kahve Makinesi', qtyPerBundle: 1, availableStock: 18, unitCost: 4200 },
+            { sku: 'KEA-002', name: 'Tefal ActiFry Genius XL 1.7kg', qtyPerBundle: 1, availableStock: 25, unitCost: 2800 }
+        ]
+    },
+    {
+        id: 'bnd-8',
+        bundleSku: 'SET-008',
+        title: 'Kış Sezonu İş Güvenliği & Depo Seti',
+        channel: 'Tümü',
+        salePrice: 4850,
+        isActive: false,
+        components: [
+            { sku: 'SKU-7741', name: 'İş Güvenliği Montu Reflektörlü', qtyPerBundle: 1, availableStock: 42, unitCost: 1850 },
+            { sku: 'SKU-7742', name: 'Çelik Burunlu İş Ayakkabısı S3', qtyPerBundle: 1, availableStock: 36, unitCost: 1420 }
         ]
     }
 ];

@@ -11,7 +11,7 @@ import {
     DEMO_SALES_ORDERS, DEMO_PURCHASE_ORDERS,
     DEMO_STOCK_MOVEMENTS, DEMO_FINANCE_MOVEMENTS,
     DEMO_EFATURA_INVOICES, DEMO_EARSIV_INVOICES, DEMO_ALL_INVOICES,
-    DEMO_COMPANY, DEMO_BRANCHES, DEMO_WAREHOUSES, DEMO_WH_ID, DEMO_WH2_ID,
+    DEMO_COMPANY, DEMO_BRANCHES, DEMO_WAREHOUSES, DEMO_WH_ID, DEMO_WH2_ID, DEMO_WH3_ID,
     DEMO_SALES_REPORT, DEMO_PURCHASES_REPORT, DEMO_STOCK_REPORT,
     DEMO_CARI_BALANCES, DEMO_CARI_AGING, DEMO_INCOME_EXPENSE,
     DEMO_CASH_FLOW, DEMO_DUE_LIST,
@@ -27,6 +27,15 @@ import {
     DEMO_CARI_DEBT_ITEMS, DEMO_BUYER_EXTRA,
     DEMO_DASHBOARD_SUMMARY,
     DEMO_POS_CARTS,
+    DEMO_CRITICAL_STOCK_ALERTS,
+    DEMO_INVENTORY_COUNT_SESSIONS,
+    DEMO_JOURNAL_ENTRIES,
+    DEMO_NOTIFICATIONS,
+    DEMO_ANNOUNCEMENTS,
+    DEMO_BUYER_RISK_SUMMARY,
+    DEMO_HR_PAYROLL_PERIODS,
+    DEMO_HR_LEAVE_OVERVIEW,
+    DEMO_FIXED_ASSET_RECONCILIATION,
 } from '../mock/demo-data';
 import { InvoiceType } from '../models/invoice.model';
 import { environment } from '../../../environments/environment';
@@ -71,6 +80,40 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 
     const path   = getPath(url);
     const method = req.method.toUpperCase();
+
+    // ── SABİT KIYMET MUTABAKAT & BORDRO / İZİN DEMO UÇLARI ───────────────────
+    if (path === '/api/fixed-assets/reconciliation') {
+        return ok(DEMO_FIXED_ASSET_RECONCILIATION);
+    }
+    if (path.startsWith('/api/payroll')) {
+        if (path.endsWith('/access')) return noContent();
+        if (method === 'PUT') {
+            const b: any = req.body ?? {};
+            const gross = Number(b.grossAmount ?? 60000);
+            const ded   = Number(b.deductions ?? 13800);
+            return ok({ id: newMockId(), period: b.period ?? '2026-12', grossAmount: gross, deductions: ded, netAmount: Math.max(0, gross - ded) });
+        }
+        return ok(DEMO_HR_PAYROLL_PERIODS);
+    }
+    if (path.includes('/hr-assets/employees/') && path.includes('/leave')) {
+        if (method === 'GET') return ok(DEMO_HR_LEAVE_OVERVIEW);
+        return ok({ ok: true });
+    }
+
+    // ── BİLDİRİMLER & DUYURULAR ──────────────────────────────────────────────
+    if (path.startsWith('/api/notifications')) {
+        if (method === 'GET') return ok(DEMO_NOTIFICATIONS);
+        return noContent();
+    }
+    if (path.startsWith('/api/announcements') || path.startsWith('/api/platform-admin/announcements')) {
+        if (method === 'POST') return ok(`"${newMockId()}"`);
+        if (method === 'PUT' || method === 'DELETE') return noContent();
+        const seg = path.split('/').pop();
+        if (seg && seg !== 'announcements') {
+            return ok(DEMO_ANNOUNCEMENTS.find(a => a.id === seg) ?? DEMO_ANNOUNCEMENTS[0]);
+        }
+        return ok(DEMO_ANNOUNCEMENTS);
+    }
 
     // Yeni KOBİ ERP modülleri (yerel seed + localStorage fallback'li servisler)
     const localSeedPrefixes = [
@@ -140,6 +183,14 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 
     // ── CARİ HESAPLAR ─────────────────────────────────────────────────────────
     if (path.startsWith('/api/cari-accounts')) {
+        // Buyer Risk Summary (Bildirimler & Alıcı Risk Paneli)
+        if (path.includes('/buyers/risk-summary')) {
+            const limit = parseInt(req.params.get('limit') || '20', 10) || 20;
+            return ok({
+                ...DEMO_BUYER_RISK_SUMMARY,
+                items: DEMO_BUYER_RISK_SUMMARY.items.slice(0, limit),
+            });
+        }
         // Suggest endpoints
         if (path.includes('/buyers/suggest'))    { return ok(suggestCari(DEMO_BUYERS,    req.params.get('q'))); }
         if (path.includes('/suppliers/suggest')) { return ok(suggestCari(DEMO_SUPPLIERS, req.params.get('q'))); }
@@ -215,6 +266,30 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 
     // ── STOK HAREKETLERİ ─────────────────────────────────────────────────────
     if (path.startsWith('/api/stock-movements')) {
+        if (path.includes('/inventory-count-sessions')) {
+            if (method === 'POST') return ok(`"${newMockId()}"`);
+            const seg = path.split('/inventory-count-sessions/')[1]?.split('/')[0];
+            if (seg) {
+                const found = DEMO_INVENTORY_COUNT_SESSIONS.find(s => s.id === seg);
+                return ok(found ?? DEMO_INVENTORY_COUNT_SESSIONS[0]);
+            }
+            const wh = req.params.get('warehouseId');
+            const list = wh ? DEMO_INVENTORY_COUNT_SESSIONS.filter(s => s.warehouseId === wh) : DEMO_INVENTORY_COUNT_SESSIONS;
+            return ok(list);
+        }
+        if (path.endsWith('/inventory-count') && method === 'POST') {
+            const body: any = req.body ?? {};
+            const count = Array.isArray(body.items) ? body.items.length : 1;
+            return ok({
+                sessionId: body.sessionId || newMockId(),
+                referenceNo: body.referenceNo || `SYM-2026-${String(++_mockSeq).slice(-3)}`,
+                submittedItems: count,
+                appliedItems: count,
+                skippedItems: 0,
+                totalIncreaseQuantity: 2,
+                totalDecreaseQuantity: 1,
+            });
+        }
         if (method === 'POST') return ok(`"${newMockId()}"`);
         if (path.includes('/balance')) {
             return ok(DEMO_STOCK_REPORT.map(s => ({
@@ -223,7 +298,11 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
                 balance: s.balance, unit: s.unit, totalValue: s.totalValue,
             })));
         }
-        if (path.includes('/critical-alerts')) return ok([]);
+        if (path.includes('/critical-alerts')) {
+            const wh = req.params.get('warehouseId');
+            const list = wh ? DEMO_CRITICAL_STOCK_ALERTS.filter(a => a.warehouseId === wh) : DEMO_CRITICAL_STOCK_ALERTS;
+            return ok(list);
+        }
         if (path.includes('/transfer'))        return ok({ outMovementId: newMockId(), inMovementId: newMockId() });
         return ok(DEMO_STOCK_MOVEMENTS);
     }
@@ -271,7 +350,11 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
             const inv = DEMO_ALL_INVOICES.find((i: any) => i.id === invId) ?? DEMO_ALL_INVOICES[0];
             return ok(buildInvoicePreviewHtml(inv as any));
         }
-        if (path.includes('/items'))        return ok([]);
+        if (path.includes('/items')) {
+            const invId = path.split('/')[3];
+            const inv = DEMO_ALL_INVOICES.find((i: any) => i.id === invId) ?? DEMO_ALL_INVOICES[0];
+            return ok((inv as any).items ?? []);
+        }
         if (path.includes('/pdf'))          return ok(new Blob(['mock']));
         if (path.includes('/xml'))          return ok(new Blob(['mock']));
         if (path.includes('/send'))         return ok(DEMO_ALL_INVOICES[0]);
@@ -478,6 +561,12 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
         }
         // Banka Hesapları
         if (path.includes('/bank-accounts')) {
+            if (path.includes('/statement-import') && method === 'POST') {
+                if (req.params.get('preview') === 'true') {
+                    return ok({ pending: 5, skipped: 1, currentBalance: 4250000, projectedBalance: 4712850 });
+                }
+                return ok({ imported: 5, skipped: 1 });
+            }
             if (method === 'POST') return ok(`"${newMockId()}"`);
             if (path.includes('/transactions')) {
                 const baSeg = path.split('/bank-accounts/').pop()?.split('/')[0] ?? '';
@@ -504,12 +593,39 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
             }
             return ok(DEMO_CASH_ACCOUNTS);
         }
-        // Banka İşlemleri (direkt)
-        if (path.includes('/bank-transactions') && method === 'POST') return ok(`"${newMockId()}"`);
-        // Kasa İşlemleri (direkt)
-        if (path.includes('/cash-transactions') && method === 'POST') return ok(`"${newMockId()}"`);
+        // Banka İşlemleri (direkt GET/POST + eşleşme adayları)
+        if (path.includes('/bank-transactions')) {
+            if (path.includes('/match-candidates')) {
+                const txId = path.split('/bank-transactions/')[1]?.split('/')[0];
+                const tx = DEMO_BANK_TRANSACTIONS.find(t => t.id === txId);
+                const candidates = DEMO_FINANCE_MOVEMENTS
+                    .filter(fm => !tx?.cariAccountId || fm.cariAccountId === tx.cariAccountId)
+                    .slice(0, 5)
+                    .map(fm => {
+                        const cari = DEMO_CARIS.find(c => c.id === fm.cariAccountId);
+                        return {
+                            id: fm.id,
+                            cariName: cari?.name ?? 'Genel Cari',
+                            movementDateUtc: fm.movementDateUtc,
+                            referenceNo: fm.referenceNo,
+                        };
+                    });
+                return ok(candidates);
+            }
+            if (method === 'POST') return ok(`"${newMockId()}"`);
+            const baFilter = req.params.get('bankAccountId');
+            const list = baFilter ? DEMO_BANK_TRANSACTIONS.filter(t => t.bankAccountId === baFilter) : DEMO_BANK_TRANSACTIONS;
+            return ok(list);
+        }
+        // Kasa İşlemleri (direkt GET/POST)
+        if (path.includes('/cash-transactions')) {
+            if (method === 'POST') return ok(`"${newMockId()}"`);
+            const caFilter = req.params.get('cashAccountId');
+            const list = caFilter ? DEMO_CASH_TRANSACTIONS.filter(t => t.cashAccountId === caFilter) : DEMO_CASH_TRANSACTIONS;
+            return ok(list);
+        }
         // Tahsilat/Ödeme
-        if (path.includes('/collection-payment') && method === 'POST') {
+        if ((path.includes('/collections-payments') || path.includes('/collection-payment')) && method === 'POST') {
             return ok({ financeMovementId: newMockId(), cashTransactionId: newMockId(), bankTransactionId: newMockId(), cariBalance: 0, treasuryBalance: 0 });
         }
         // Hesap Planı
@@ -523,8 +639,20 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
         }
         // Muhasebe Fişleri (journal entries)
         if (path.includes('/journal-entries')) {
-            if (method === 'POST') return ok(`"${newMockId()}"`);
-            return ok([]);
+            if (method === 'POST') {
+                if (path.endsWith('/post')) return noContent();
+                return ok(`"${newMockId()}"`);
+            }
+            const jeSeg = path.split('/journal-entries/')[1]?.split('/')[0];
+            if (jeSeg) {
+                return ok(DEMO_JOURNAL_ENTRIES.find(j => j.id === jeSeg) ?? DEMO_JOURNAL_ENTRIES[0]);
+            }
+            let entries = [...DEMO_JOURNAL_ENTRIES];
+            const statusParam = req.params.get('status');
+            if (statusParam) entries = entries.filter(e => String(e.status) === statusParam);
+            const q = (req.params.get('q') || '').toLowerCase();
+            if (q) entries = entries.filter(e => (e.voucherNo || '').toLowerCase().includes(q) || (e.description || '').toLowerCase().includes(q));
+            return ok(entries);
         }
         // Genel fallback
         return ok([]);
@@ -659,18 +787,18 @@ function buildDemoSupplierQuoteRequestList() {
 }
 
 function buildDemoSupplierQuoteRequests() {
-    const products = DEMO_PRODUCTS.slice(0, 6);
-    const suppliers = DEMO_SUPPLIERS.slice(0, 3);
+    const products = DEMO_PRODUCTS.slice(0, 16);
+    const suppliers = DEMO_SUPPLIERS.slice(0, 4);
     return [
         {
             id: '70000000-0000-0000-0000-000000000001',
-            requestNo: 'TT-20260505-001',
-            title: 'May�s telefon al�m�',
+            requestNo: 'TT-20261205-001',
+            title: 'Yıl Sonu Akıllı Telefon Toplu Alımı',
             warehouseId: DEMO_WH_ID,
             warehouseName: DEMO_WAREHOUSES[0].name,
             neededByDateUtc: new Date(Date.now() + 7 * 86400000).toISOString(),
             status: 3,
-            notes: 'Bayi kampanyas� �ncesi fiyat toplan�yor.',
+            notes: 'Bayi kampanyası öncesi rekabetçi fiyat toplanıyor.',
             createdByUserName: 'demo',
             createdAtUtc: new Date(Date.now() - 2 * 86400000).toISOString(),
             selectedSupplierCariAccountId: suppliers[0].id,
@@ -679,13 +807,13 @@ function buildDemoSupplierQuoteRequests() {
                 { productId: products[4].id, productCode: products[4].code, productName: products[4].name, unit: products[4].unit, quantity: 20, targetUnitPrice: 47000, notes: '' },
                 { productId: products[5].id, productCode: products[5].code, productName: products[5].name, unit: products[5].unit, quantity: 12, targetUnitPrice: 37500, notes: '' }
             ],
-            offers: suppliers.map((supplier, index) => ({
+            offers: suppliers.slice(0, 3).map((supplier, index) => ({
                 id: `70000000-0000-0000-0000-00000000001${index + 1}`,
                 supplierCariAccountId: supplier.id,
                 supplierName: supplier.name,
                 status: 2,
                 leadTimeDays: 5 + index * 2,
-                notes: index === 0 ? 'En iyi toplam fiyat.' : 'Parcali sevkiyat yapabilir.',
+                notes: index === 0 ? 'En iyi toplam fiyat ve 45 gün vade.' : 'Parçalı sevkiyat yapabilir.',
                 respondedAtUtc: new Date(Date.now() - (index + 1) * 3600000).toISOString(),
                 totalAmount: (46500 + index * 1200) * 20 + (37200 + index * 800) * 12,
                 isSelected: index === 0,
@@ -697,13 +825,13 @@ function buildDemoSupplierQuoteRequests() {
         },
         {
             id: '70000000-0000-0000-0000-000000000002',
-            requestNo: 'TT-20260505-002',
-            title: 'Beyaz e�ya sezon a��l���',
+            requestNo: 'TT-20261208-002',
+            title: 'Beyaz Eşya Sezon Açılışı Stok İkmali',
             warehouseId: DEMO_WH2_ID,
             warehouseName: DEMO_WAREHOUSES[1].name,
             neededByDateUtc: new Date(Date.now() + 14 * 86400000).toISOString(),
             status: 2,
-            notes: 'Kad�k�y �ube i�in stok haz�rlan�yor.',
+            notes: 'Kadıköy şube için sezon stoku hazırlanıyor.',
             createdByUserName: 'demo',
             createdAtUtc: new Date(Date.now() - 86400000).toISOString(),
             selectedSupplierCariAccountId: null,
@@ -712,13 +840,13 @@ function buildDemoSupplierQuoteRequests() {
                 { productId: DEMO_PRODUCTS[18].id, productCode: DEMO_PRODUCTS[18].code, productName: DEMO_PRODUCTS[18].name, unit: DEMO_PRODUCTS[18].unit, quantity: 8, targetUnitPrice: 14500, notes: '' },
                 { productId: DEMO_PRODUCTS[19].id, productCode: DEMO_PRODUCTS[19].code, productName: DEMO_PRODUCTS[19].name, unit: DEMO_PRODUCTS[19].unit, quantity: 10, targetUnitPrice: 11800, notes: '' }
             ],
-            offers: suppliers.slice(1).map((supplier, index) => ({
+            offers: suppliers.slice(1, 3).map((supplier, index) => ({
                 id: `70000000-0000-0000-0000-00000000002${index + 1}`,
                 supplierCariAccountId: supplier.id,
                 supplierName: supplier.name,
                 status: index === 0 ? 2 : 1,
                 leadTimeDays: 7 + index * 2,
-                notes: '',
+                notes: index === 0 ? 'Nakliye dahil teslimat.' : 'Teklif bekleniyor.',
                 respondedAtUtc: index === 0 ? new Date(Date.now() - 7200000).toISOString() : null,
                 totalAmount: index === 0 ? 232000 : 0,
                 isSelected: false,
@@ -727,32 +855,98 @@ function buildDemoSupplierQuoteRequests() {
                     { productId: DEMO_PRODUCTS[19].id, productCode: DEMO_PRODUCTS[19].code, productName: DEMO_PRODUCTS[19].name, offeredQuantity: 10, unitPrice: 11680, minimumOrderQuantity: 5, lineTotal: 116800 }
                 ]
             }))
+        },
+        {
+            id: '70000000-0000-0000-0000-000000000003',
+            requestNo: 'TT-20261211-003',
+            title: 'Kurumsal Dizüstü Bilgisayar ve Monitör İhalesi',
+            warehouseId: DEMO_WH3_ID,
+            warehouseName: DEMO_WAREHOUSES[2].name,
+            neededByDateUtc: new Date(Date.now() + 10 * 86400000).toISOString(),
+            status: 2,
+            notes: 'Ankara bölgesi kurumsal müşteri teslimatı için fiyat karşılaştırması.',
+            createdByUserName: 'demo',
+            createdAtUtc: new Date(Date.now() - 3 * 86400000).toISOString(),
+            selectedSupplierCariAccountId: null,
+            selectedOfferId: null,
+            items: [
+                { productId: products[11].id, productCode: products[11].code, productName: products[11].name, unit: products[11].unit, quantity: 10, targetUnitPrice: 63500, notes: '' },
+                { productId: products[12].id, productCode: products[12].code, productName: products[12].name, unit: products[12].unit, quantity: 8, targetUnitPrice: 53500, notes: '' }
+            ],
+            offers: suppliers.slice(0, 3).map((supplier, index) => ({
+                id: `70000000-0000-0000-0000-00000000003${index + 1}`,
+                supplierCariAccountId: supplier.id,
+                supplierName: supplier.name,
+                status: 2,
+                leadTimeDays: 4 + index * 3,
+                notes: index === 0 ? 'Stoktan hemen sevk.' : '30 gün vadeli ödeme.',
+                respondedAtUtc: new Date(Date.now() - (index + 2) * 3600000).toISOString(),
+                totalAmount: (63000 + index * 1500) * 10 + (53200 + index * 900) * 8,
+                isSelected: false,
+                items: [
+                    { productId: products[11].id, productCode: products[11].code, productName: products[11].name, offeredQuantity: 10, unitPrice: 63000 + index * 1500, minimumOrderQuantity: 5, lineTotal: (63000 + index * 1500) * 10 },
+                    { productId: products[12].id, productCode: products[12].code, productName: products[12].name, offeredQuantity: 8, unitPrice: 53200 + index * 900, minimumOrderQuantity: 4, lineTotal: (53200 + index * 900) * 8 }
+                ]
+            }))
+        },
+        {
+            id: '70000000-0000-0000-0000-000000000004',
+            requestNo: 'TT-20261214-004',
+            title: 'Ses Sistemleri ve Aksesuar Acil Takviye',
+            warehouseId: DEMO_WH_ID,
+            warehouseName: DEMO_WAREHOUSES[0].name,
+            neededByDateUtc: new Date(Date.now() + 5 * 86400000).toISOString(),
+            status: 1,
+            notes: 'E-Ticaret yılbaşı kampanyası stok hazırlığı.',
+            createdByUserName: 'demo',
+            createdAtUtc: new Date(Date.now() - 12 * 3600000).toISOString(),
+            selectedSupplierCariAccountId: null,
+            selectedOfferId: null,
+            items: [
+                { productId: products[15].id, productCode: products[15].code, productName: products[15].name, unit: products[15].unit, quantity: 30, targetUnitPrice: 6200, notes: '' },
+                { productId: DEMO_PRODUCTS[29].id, productCode: DEMO_PRODUCTS[29].code, productName: DEMO_PRODUCTS[29].name, unit: DEMO_PRODUCTS[29].unit, quantity: 40, targetUnitPrice: 1320, notes: '' }
+            ],
+            offers: suppliers.slice(2, 4).map((supplier, index) => ({
+                id: `70000000-0000-0000-0000-00000000004${index + 1}`,
+                supplierCariAccountId: supplier.id,
+                supplierName: supplier.name,
+                status: 2,
+                leadTimeDays: 3 + index * 2,
+                notes: 'Koli bazlı iskonto uygulanmıştır.',
+                respondedAtUtc: new Date(Date.now() - 4 * 3600000).toISOString(),
+                totalAmount: (6150 + index * 250) * 30 + (1290 + index * 80) * 40,
+                isSelected: false,
+                items: [
+                    { productId: products[15].id, productCode: products[15].code, productName: products[15].name, offeredQuantity: 30, unitPrice: 6150 + index * 250, minimumOrderQuantity: 15, lineTotal: (6150 + index * 250) * 30 },
+                    { productId: DEMO_PRODUCTS[29].id, productCode: DEMO_PRODUCTS[29].code, productName: DEMO_PRODUCTS[29].name, offeredQuantity: 40, unitPrice: 1290 + index * 80, minimumOrderQuantity: 20, lineTotal: (1290 + index * 80) * 40 }
+                ]
+            }))
         }
     ];
 }
 
 function buildDemoCollectionPlanDashboard() {
-    const items = DEMO_BUYERS.slice(0, 6).map((buyer, index) => ({
+    const items = DEMO_BUYERS.slice(0, 9).map((buyer, index) => ({
         cariAccountId: buyer.id,
         cariCode: buyer.code,
         cariName: buyer.name,
         currentBalance: buyer.currentBalance,
         riskLimit: buyer.riskLimit,
-        overdueAmount: Math.max(25000, Math.round(Math.abs(buyer.currentBalance) * (0.18 + index * 0.07))),
-        overdueDays: 8 + index * 9,
-        riskUsageRate: buyer.riskLimit > 0 ? buyer.currentBalance / buyer.riskLimit : 1,
-        suggestedPriority: index < 2 ? 4 : index < 4 ? 3 : 2,
-        suggestedAction: index < 2 ? 'Yoneticiye eskale et' : index < 4 ? 'Odeme sozu al' : 'Musteriyi ara',
+        overdueAmount: Math.max(25000, Math.round(Math.abs(buyer.currentBalance) * (0.18 + index * 0.05))),
+        overdueDays: 6 + index * 7,
+        riskUsageRate: buyer.riskLimit > 0 ? Math.abs(buyer.currentBalance) / buyer.riskLimit : 1,
+        suggestedPriority: index < 3 ? 4 : index < 6 ? 3 : 2,
+        suggestedAction: index < 3 ? 'Yöneticiye eskale et' : index < 6 ? 'Ödeme sözü al' : 'Müşteriyi ara',
         planEntryId: index % 2 === 0 ? `80000000-0000-0000-0000-00000000000${index + 1}` : null,
         title: `Tahsilat takibi - ${buyer.name}`,
-        priority: index < 2 ? 4 : index < 4 ? 3 : 2,
+        priority: index < 3 ? 4 : index < 6 ? 3 : 2,
         status: index === 0 ? 5 : index === 1 ? 3 : index === 2 ? 2 : 1,
         nextActionDateUtc: new Date(Date.now() + (index + 1) * 86400000).toISOString(),
-        promiseDateUtc: index < 2 ? new Date(Date.now() + (index + 3) * 86400000).toISOString() : null,
+        promiseDateUtc: index < 3 ? new Date(Date.now() + (index + 3) * 86400000).toISOString() : null,
         assignedToUserName: index % 2 === 0 ? 'demo' : 'finans.operasyon',
-        notes: 'Musteri ile tahsilat plan� konu�uldu.',
+        notes: 'Müşteri finans yetkilisi ile tahsilat planı görüşüldü.',
         lastContactAtUtc: new Date(Date.now() - index * 86400000).toISOString(),
-        lastContactNote: 'Nakit ak���na g�re d�n�� bekleniyor.'
+        lastContactNote: 'Nakit akışına göre Cuma gününe kadar EFT teyidi bekleniyor.'
     }));
 
     return {

@@ -6,9 +6,10 @@
 
 import { CariType } from '../models/cari-account.model';
 import { OrderStatus } from '../models/sales-order.model';
-import { StockMovementType } from '../models/stock-movement.model';
+import { StockMovementType, StockMovementReason, InventoryCountSessionStatus } from '../models/stock-movement.model';
 import { FinanceMovementType } from '../models/finance-movement.model';
 import { InvoiceType, InvoiceCategory, InvoiceStatus } from '../models/invoice.model';
+import { JournalEntryStatus } from '../models/accounting.model';
 
 // ── Tarih yardımcıları ────────────────────────────────────────────────────────
 const ago = (days: number): string => {
@@ -29,8 +30,12 @@ const ivid = (n: number) => `00000007-0000-0000-0000-${String(n).padStart(12,'0'
 
 export const DEMO_WH_ID  = '00000010-0000-0000-0000-000000000001';
 export const DEMO_WH2_ID = '00000010-0000-0000-0000-000000000002';
+export const DEMO_WH3_ID = '00000010-0000-0000-0000-000000000003';
+export const DEMO_WH4_ID = '00000010-0000-0000-0000-000000000004';
 const BR1 = '00000009-0000-0000-0000-000000000001';
 const BR2 = '00000009-0000-0000-0000-000000000002';
+const BR3 = '00000009-0000-0000-0000-000000000003';
+const BR4 = '00000009-0000-0000-0000-000000000004';
 const CO1 = '00000008-0000-0000-0000-000000000001';
 
 // ── Fatura toplam hesaplayıcı ─────────────────────────────────────────────────
@@ -46,13 +51,17 @@ function ivTotals(items: { qty: number; price: number; tax: number }[]) {
 export const DEMO_COMPANY = { id: CO1, code: 'DEMO', name: 'Demokart Elektronik A.Ş.', taxNumber: '3820594712' };
 
 export const DEMO_BRANCHES = [
-    { id: BR1, companyId: CO1, code: 'MRK', name: 'Merkez Şube' },
-    { id: BR2, companyId: CO1, code: 'AND', name: 'İstanbul Anadolu Şubesi' },
+    { id: BR1, companyId: CO1, code: 'MRK', name: 'Merkez Şube (İkitelli)' },
+    { id: BR2, companyId: CO1, code: 'AND', name: 'İstanbul Anadolu Şubesi (Kadıköy)' },
+    { id: BR3, companyId: CO1, code: 'ANK', name: 'Ankara Çankaya Bölge Şubesi' },
+    { id: BR4, companyId: CO1, code: 'IZM', name: 'İzmir Bornova Lojistik Şubesi' },
 ];
 
 export const DEMO_WAREHOUSES = [
     { id: DEMO_WH_ID,  branchId: BR1, code: 'DEP-01', name: 'Merkez Ana Depo' },
     { id: DEMO_WH2_ID, branchId: BR2, code: 'DEP-02', name: 'Kadıköy Şube Deposu' },
+    { id: DEMO_WH3_ID, branchId: BR3, code: 'DEP-03', name: 'Ankara Bölge Deposu' },
+    { id: DEMO_WH4_ID, branchId: BR4, code: 'DEP-04', name: 'İzmir Ege Dağıtım Deposu' },
 ];
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -334,38 +343,58 @@ export const DEMO_ALL_INVOICES     = [...EF_INVOICES, ...EA_INVOICES];
 // ═════════════════════════════════════════════════════════════════════════════
 
 export const DEMO_SALES_REPORT = [
+    { date: ago(85).split('T')[0], orderCount: 4, totalAmount: 980450, topProduct: 'LG 55" OLED evo C3 4K Smart TV' },
     { date: ago(75).split('T')[0], orderCount: 3, totalAmount:1270000, topProduct: 'Apple iPhone 15 Pro 256GB' },
+    { date: ago(68).split('T')[0], orderCount: 5, totalAmount:1645200, topProduct: 'Samsung 65" Neo QLED 4K QN90C' },
     { date: ago(60).split('T')[0], orderCount: 5, totalAmount:2128557, topProduct: 'Samsung Galaxy S24 Ultra 512GB' },
+    { date: ago(52).split('T')[0], orderCount: 4, totalAmount:1194800, topProduct: 'Dell XPS 15 9530 i7-13700H 32GB' },
     { date: ago(45).split('T')[0], orderCount: 4, totalAmount: 816958, topProduct: 'Apple MacBook Pro M3 14"' },
+    { date: ago(38).split('T')[0], orderCount: 7, totalAmount:1925600, topProduct: 'Apple iPad Pro 13" M2 WiFi 256GB' },
     { date: ago(30).split('T')[0], orderCount: 6, totalAmount:1483360, topProduct: 'Apple iPhone 15 Pro 256GB' },
+    { date: ago(22).split('T')[0], orderCount: 5, totalAmount:1760900, topProduct: 'Sony WH-1000XM5 ANC Kulaklık' },
     { date: ago(15).split('T')[0], orderCount: 5, totalAmount:2839402, topProduct: 'Samsung Galaxy S24 Ultra 512GB' },
-    { date: ago( 7).split('T')[0], orderCount: 3, totalAmount:3083944, topProduct: 'Apple MacBook Pro M3 14"' },
+    { date: ago( 7).split('T')[0], orderCount: 6, totalAmount:3083944, topProduct: 'Apple MacBook Pro M3 14"' },
+    { date: ago( 2).split('T')[0], orderCount: 4, totalAmount:1428750, topProduct: 'Dyson V15 Detect Absolute' },
 ];
 
 export const DEMO_PURCHASES_REPORT = [
+    { date: ago(85).split('T')[0], orderCount: 2, totalAmount: 940000, topSupplier: 'BSH Ev Aletleri San. ve Tic. A.Ş.' },
     { date: ago(80).split('T')[0], orderCount: 2, totalAmount:1450000, topSupplier: 'Samsung Electronics Türkiye Ltd. Şti.' },
+    { date: ago(72).split('T')[0], orderCount: 2, totalAmount:1120000, topSupplier: 'Sony Türkiye Ltd.' },
     { date: ago(65).split('T')[0], orderCount: 3, totalAmount:2591000, topSupplier: 'Apple Distribution International Ltd.' },
+    { date: ago(58).split('T')[0], orderCount: 2, totalAmount: 615000, topSupplier: 'Logitech Europe S.A.' },
     { date: ago(50).split('T')[0], orderCount: 2, totalAmount: 281100, topSupplier: 'Arçelik A.Ş.' },
+    { date: ago(42).split('T')[0], orderCount: 3, totalAmount:1385000, topSupplier: 'Samsung Electronics Türkiye Ltd. Şti.' },
     { date: ago(35).split('T')[0], orderCount: 2, totalAmount: 721000, topSupplier: 'Turkcell Teknoloji A.Ş.' },
-    { date: ago(18).split('T')[0], orderCount: 1, totalAmount: 732500, topSupplier: 'Koç Sistem Bilgi ve İletişim Hizmetleri A.Ş.' },
+    { date: ago(18).split('T')[0], orderCount: 2, totalAmount: 732500, topSupplier: 'Koç Sistem Bilgi ve İletişim Hizmetleri A.Ş.' },
+    { date: ago( 6).split('T')[0], orderCount: 2, totalAmount:1318000, topSupplier: 'Apple Distribution International Ltd.' },
 ];
 
 export const DEMO_STOCK_REPORT = [
-    { productId:pid(1),  productName:'Samsung 65" Neo QLED 4K QN90C',          barcode:'8806094101001', warehouseName:'Merkez Ana Depo',  balance: 12, unit:'EA', totalValue: 264000  },
-    { productId:pid(3),  productName:'Sony 75" BRAVIA XR X95L 8K MiniLED',     barcode:'4548736103003', warehouseName:'Merkez Ana Depo',  balance:  4, unit:'EA', totalValue: 180000  },
-    { productId:pid(5),  productName:'Apple iPhone 15 Pro 256GB',               barcode:'1901995205005', warehouseName:'Merkez Ana Depo',  balance:  9, unit:'EA', totalValue: 432000  },
-    { productId:pid(6),  productName:'Samsung Galaxy S24 Ultra 512GB',          barcode:'8806094206006', warehouseName:'Merkez Ana Depo',  balance: 10, unit:'EA', totalValue: 380000  },
-    { productId:pid(9),  productName:'Apple iPad Pro 13" M2 WiFi 256GB',        barcode:'1901995309009', warehouseName:'Merkez Ana Depo',  balance: 12, unit:'EA', totalValue: 384000  },
-    { productId:pid(10), productName:'Samsung Galaxy Tab S9 Ultra 512GB',       barcode:'8806094310010', warehouseName:'Merkez Ana Depo',  balance: 10, unit:'EA', totalValue: 250000  },
-    { productId:pid(12), productName:'Apple MacBook Pro M3 14" 512GB',          barcode:'1901995512012', warehouseName:'Merkez Ana Depo',  balance:  5, unit:'EA', totalValue: 325000  },
-    { productId:pid(16), productName:'Sony WH-1000XM5 Kablosuz ANC Kulaklık',   barcode:'4548736816016', warehouseName:'Merkez Ana Depo',  balance: 16, unit:'EA', totalValue: 104000  },
-    { productId:pid(20), productName:'Bosch WAX32EH0TR 10kg Çamaşır Makinesi', barcode:'4242002820020', warehouseName:'Merkez Ana Depo',  balance: 10, unit:'EA', totalValue: 120000  },
-    { productId:pid(21), productName:'Beko DIN 28430 A++ Bulaşık Makinesi',    barcode:'8690842821021', warehouseName:'Merkez Ana Depo',  balance: 12, unit:'EA', totalValue:  93600  },
-    { productId:pid(22), productName:'Arçelik 6102 HE Buharlı Fırın',          barcode:'8690849822022', warehouseName:'Merkez Ana Depo',  balance: 15, unit:'EA', totalValue:  67500  },
-    { productId:pid(26), productName:'Samsung Galaxy Watch 6 Classic 47mm',     barcode:'8806094826026', warehouseName:'Merkez Ana Depo',  balance: 14, unit:'EA', totalValue:  77000  },
-    { productId:pid(27), productName:'Apple Watch Ultra 2 49mm Titanyum',       barcode:'1901995827027', warehouseName:'Merkez Ana Depo',  balance: 10, unit:'EA', totalValue: 180000  },
-    { productId:pid(29), productName:'Toshiba HDWL110 1TB 2.5" SSD',           barcode:'4547808829029', warehouseName:'Merkez Ana Depo',  balance: 40, unit:'EA', totalValue:  72000  },
-    { productId:pid(30), productName:'Logitech MX Keys S Advanced Klavye',      barcode:'5099206830030', warehouseName:'Merkez Ana Depo',  balance: 35, unit:'EA', totalValue:  49000  },
+    { productId:pid(1),  productName:'Samsung 65" Neo QLED 4K QN90C',          barcode:'8806094101001', warehouseName:'Merkez Ana Depo',      balance: 12, unit:'EA', totalValue: 264000  },
+    { productId:pid(2),  productName:'LG 55" OLED evo C3 4K Smart TV',          barcode:'8806091102002', warehouseName:'Kadıköy Şube Deposu',  balance:  8, unit:'EA', totalValue: 224000  },
+    { productId:pid(3),  productName:'Sony 75" BRAVIA XR X95L 8K MiniLED',     barcode:'4548736103003', warehouseName:'Merkez Ana Depo',      balance:  2, unit:'EA', totalValue:  90000  },
+    { productId:pid(4),  productName:'Philips 50" The One 4K Ambilight TV',    barcode:'8710103104004', warehouseName:'Ankara Bölge Deposu',  balance: 18, unit:'EA', totalValue: 153000  },
+    { productId:pid(5),  productName:'Apple iPhone 15 Pro 256GB',               barcode:'1901995205005', warehouseName:'Merkez Ana Depo',      balance:  9, unit:'EA', totalValue: 432000  },
+    { productId:pid(6),  productName:'Samsung Galaxy S24 Ultra 512GB',          barcode:'8806094206006', warehouseName:'Merkez Ana Depo',      balance:  7, unit:'EA', totalValue: 266000  },
+    { productId:pid(7),  productName:'Xiaomi 14 Pro 256GB Seramik Beyaz',       barcode:'6941059207007', warehouseName:'Kadıköy Şube Deposu',  balance:  5, unit:'EA', totalValue: 120000  },
+    { productId:pid(8),  productName:'Google Pixel 8 Pro 256GB Obsidian',       barcode:'0842776108008', warehouseName:'İzmir Ege Dağıtım Deposu', balance: 4, unit:'EA', totalValue: 104000 },
+    { productId:pid(9),  productName:'Apple iPad Pro 13" M2 WiFi 256GB',        barcode:'1901995309009', warehouseName:'Merkez Ana Depo',      balance: 12, unit:'EA', totalValue: 384000  },
+    { productId:pid(10), productName:'Samsung Galaxy Tab S9 Ultra 512GB',       barcode:'8806094310010', warehouseName:'Merkez Ana Depo',      balance: 10, unit:'EA', totalValue: 250000  },
+    { productId:pid(12), productName:'Apple MacBook Pro M3 14" 512GB',          barcode:'1901995512012', warehouseName:'Merkez Ana Depo',      balance:  3, unit:'EA', totalValue: 195000  },
+    { productId:pid(13), productName:'Dell XPS 15 9530 i7-13700H 32GB 1TB',     barcode:'8841160513013', warehouseName:'Ankara Bölge Deposu',  balance:  6, unit:'EA', totalValue: 330000  },
+    { productId:pid(14), productName:'Lenovo ThinkPad X1 Carbon Gen 11 i7',     barcode:'1929697614014', warehouseName:'Kadıköy Şube Deposu',  balance:  2, unit:'EA', totalValue:  84000  },
+    { productId:pid(16), productName:'Sony WH-1000XM5 Kablosuz ANC Kulaklık',   barcode:'4548736816016', warehouseName:'Merkez Ana Depo',      balance: 16, unit:'EA', totalValue: 104000  },
+    { productId:pid(18), productName:'JBL Charge 5 Bluetooth Hoparlör',         barcode:'0050036818018', warehouseName:'İzmir Ege Dağıtım Deposu', balance: 28, unit:'EA', totalValue: 50400 },
+    { productId:pid(19), productName:'LG GBB92STAXP 600L No-Frost Buzdolabı',   barcode:'8806091819019', warehouseName:'Merkez Ana Depo',      balance:  3, unit:'EA', totalValue:  45000  },
+    { productId:pid(20), productName:'Bosch WAX32EH0TR 10kg Çamaşır Makinesi', barcode:'4242002820020', warehouseName:'Merkez Ana Depo',      balance: 10, unit:'EA', totalValue: 120000  },
+    { productId:pid(21), productName:'Beko DIN 28430 A++ Bulaşık Makinesi',    barcode:'8690842821021', warehouseName:'Ankara Bölge Deposu',  balance: 12, unit:'EA', totalValue:  93600  },
+    { productId:pid(22), productName:'Arçelik 6102 HE Buharlı Fırın',          barcode:'8690849822022', warehouseName:'Merkez Ana Depo',      balance: 15, unit:'EA', totalValue:  67500  },
+    { productId:pid(23), productName:'Dyson V15 Detect Absolute Süpürge',       barcode:'5025155023023', warehouseName:'Kadıköy Şube Deposu',  balance:  3, unit:'EA', totalValue:  31500  },
+    { productId:pid(26), productName:'Samsung Galaxy Watch 6 Classic 47mm',     barcode:'8806094826026', warehouseName:'Merkez Ana Depo',      balance: 14, unit:'EA', totalValue:  77000  },
+    { productId:pid(27), productName:'Apple Watch Ultra 2 49mm Titanyum',       barcode:'1901995827027', warehouseName:'Merkez Ana Depo',      balance: 10, unit:'EA', totalValue: 180000  },
+    { productId:pid(29), productName:'Toshiba HDWL110 1TB 2.5" SSD',           barcode:'4547808829029', warehouseName:'Merkez Ana Depo',      balance: 40, unit:'EA', totalValue:  72000  },
+    { productId:pid(30), productName:'Logitech MX Keys S Advanced Klavye',      barcode:'5099206830030', warehouseName:'Merkez Ana Depo',      balance: 35, unit:'EA', totalValue:  49000  },
 ];
 
 export const DEMO_CARI_BALANCES = DEMO_CARIS.map(c => ({
@@ -377,61 +406,97 @@ export const DEMO_CARI_BALANCES = DEMO_CARIS.map(c => ({
 }));
 
 export const DEMO_CARI_AGING = [
-    { cariAccountId:cid(1),  name:'Teknosa İç ve Dış Ticaret A.Ş.',       current:463993, days30:197495, days60:0,      days90:0,     over90:0,      total:661488 },
-    { cariAccountId:cid(2),  name:'Media Markt Turkey A.Ş.',               current:414400, days30:0,      days60:285583, days90:0,     over90:0,      total:285583 },
-    { cariAccountId:cid(3),  name:'Vatan Bilgisayar Ticaret A.Ş.',         current:743982, days30:0,      days60:0,      days90:0,     over90:126939, total:126939 },
-    { cariAccountId:cid(4),  name:'Amazon Türkiye Perakende Ltd. Şti.',    current:536978, days30:0,      days60:536978, days90:0,     over90:0,      total:1688127},
-    { cariAccountId:cid(7),  name:'ÇiçekSepeti E-Ticaret A.Ş.',           current:631954, days30:499981, days60:131973, days90:0,     over90:0,      total:631954 },
+    { cariAccountId:cid(1),  name:'Teknosa İç ve Dış Ticaret A.Ş.',            current:463993, days30:197495, days60:0,      days90:0,     over90:0,      total:661488 },
+    { cariAccountId:cid(2),  name:'Media Markt Turkey A.Ş.',                    current:140000, days30:85583,  days60:60000,  days90:0,     over90:0,      total:285583 },
+    { cariAccountId:cid(3),  name:'Vatan Bilgisayar Ticaret A.Ş.',              current:0,      days30:0,      days60:0,      days90:36939, over90:90000,  total:126939 },
+    { cariAccountId:cid(4),  name:'Amazon Türkiye Perakende Ltd. Şti.',         current:851149, days30:300000, days60:536978, days90:0,     over90:0,      total:1688127},
+    { cariAccountId:cid(5),  name:'Hepsiburada Elektronik Ticaret A.Ş.',        current:45571,  days30:25000,  days60:0,      days90:0,     over90:0,      total:70571  },
+    { cariAccountId:cid(6),  name:'N11 Ticaret A.Ş.',                           current:121202, days30:65000,  days60:35000,  days90:0,     over90:0,      total:221202 },
+    { cariAccountId:cid(7),  name:'ÇiçekSepeti E-Ticaret A.Ş.',                current:281954, days30:218027, days60:131973, days90:0,     over90:0,      total:631954 },
+    { cariAccountId:cid(8),  name:'Migros Ticaret A.Ş.',                        current:50497,  days30:0,      days60:0,      days90:0,     over90:0,      total:50497  },
+    { cariAccountId:cid(15), name:'Turkcell Teknoloji A.Ş.',                    current:210000, days30:119957, days60:50000,  days90:0,     over90:0,      total:379957 },
+    { cariAccountId:cid(16), name:'Koç Sistem Bilgi ve İletişim Hizmetleri',    current:46013,  days30:0,      days60:0,      days90:0,     over90:0,      total:46013  },
 ];
 
 export const DEMO_INCOME_EXPENSE = {
-    totalIncome:  8878222,
-    totalExpense: 4569600,
-    netProfit:    4308622,
+    totalIncome:  14285420,
+    totalExpense:  7842150,
+    netProfit:     6443270,
     items: [
+        { date: ago(84).split('T')[0], income: 980450, expense: 940000 },
         { date: ago(75).split('T')[0], income:1270000, expense:1450000 },
-        { date: ago(60).split('T')[0], income:2128557, expense:2236000 },
+        { date: ago(68).split('T')[0], income:1645200, expense: 810000 },
+        { date: ago(60).split('T')[0], income:2128557, expense:1536000 },
+        { date: ago(52).split('T')[0], income:1194800, expense: 615000 },
         { date: ago(45).split('T')[0], income: 816958, expense: 521100 },
+        { date: ago(38).split('T')[0], income:1425600, expense: 495000 },
         { date: ago(30).split('T')[0], income:1483360, expense: 362500 },
-        { date: ago(15).split('T')[0], income:2839402, expense:       0 },
-        { date: ago( 3).split('T')[0], income: 339945, expense:       0 },
+        { date: ago(22).split('T')[0], income: 960900, expense: 428550 },
+        { date: ago(15).split('T')[0], income:1289402, expense: 312000 },
+        { date: ago( 7).split('T')[0], income: 750248, expense: 248000 },
+        { date: ago( 2).split('T')[0], income: 339945, expense: 124000 },
     ],
 };
 
 export const DEMO_CASH_FLOW = [
-    { date: fwd(7),  expectedIn: 661488, expectedOut:       0, net:  661488 },
-    { date: fwd(15), expectedIn: 285583, expectedOut:  910000, net: -624417 },
-    { date: fwd(30), expectedIn:1688127, expectedOut: 528000,  net: 1160127 },
-    { date: fwd(45), expectedIn: 903987, expectedOut: 790000,  net:  113987 },
+    { date: fwd(3),  expectedIn: 414400, expectedOut: 185000, net:  229400 },
+    { date: fwd(7),  expectedIn: 661488, expectedOut: 240000, net:  421488 },
+    { date: fwd(12), expectedIn: 221202, expectedOut: 148000, net:   73202 },
+    { date: fwd(15), expectedIn: 285583, expectedOut: 910000, net: -624417 },
+    { date: fwd(20), expectedIn: 631954, expectedOut: 320000, net:  311954 },
+    { date: fwd(28), expectedIn: 485000, expectedOut: 790000, net: -305000 },
+    { date: fwd(30), expectedIn:1688127, expectedOut: 528000, net: 1160127 },
+    { date: fwd(38), expectedIn: 520000, expectedOut: 215000, net:  305000 },
+    { date: fwd(45), expectedIn: 903987, expectedOut: 430000, net:  473987 },
+    { date: fwd(60), expectedIn:1140000, expectedOut: 610000, net:  530000 },
 ];
 
 export const DEMO_DUE_LIST = [
-    { cariAccountId:cid(3),  cariCode:'MUS-003', cariName:'Vatan Bilgisayar Ticaret A.Ş.',      dueDate: ago(15).split('T')[0], openAmount:126939, overdueDays:15 },
-    { cariAccountId:cid(2),  cariCode:'MUS-002', cariName:'Media Markt Turkey A.Ş.',             dueDate: ago( 5).split('T')[0], openAmount:285583, overdueDays: 5 },
-    { cariAccountId:cid(1),  cariCode:'MUS-001', cariName:'Teknosa İç ve Dış Ticaret A.Ş.',     dueDate: fwd( 8).split('T')[0], openAmount:661488, overdueDays: 0 },
-    { cariAccountId:cid(4),  cariCode:'MUS-004', cariName:'Amazon Türkiye Perakende Ltd. Şti.', dueDate: fwd(15).split('T')[0], openAmount:1688127,overdueDays: 0 },
+    { cariAccountId:cid(3),  cariCode:'MUS-003', cariName:'Vatan Bilgisayar Ticaret A.Ş.',               dueDate: ago(18).split('T')[0], openAmount: 126939, overdueDays: 18 },
+    { cariAccountId:cid(7),  cariCode:'MUS-007', cariName:'ÇiçekSepeti E-Ticaret A.Ş.',                 dueDate: ago(11).split('T')[0], openAmount: 131973, overdueDays: 11 },
+    { cariAccountId:cid(2),  cariCode:'MUS-002', cariName:'Media Markt Turkey A.Ş.',                     dueDate: ago( 5).split('T')[0], openAmount: 285583, overdueDays:  5 },
+    { cariAccountId:cid(6),  cariCode:'MUS-006', cariName:'N11 Ticaret A.Ş.',                            dueDate: ago( 2).split('T')[0], openAmount:  65000, overdueDays:  2 },
+    { cariAccountId:cid(5),  cariCode:'MUS-005', cariName:'Hepsiburada Elektronik Ticaret A.Ş.',         dueDate: fwd( 3).split('T')[0], openAmount:  70571, overdueDays:  0 },
+    { cariAccountId:cid(1),  cariCode:'MUS-001', cariName:'Teknosa İç ve Dış Ticaret A.Ş.',             dueDate: fwd( 8).split('T')[0], openAmount: 661488, overdueDays:  0 },
+    { cariAccountId:cid(8),  cariCode:'MUS-008', cariName:'Migros Ticaret A.Ş.',                         dueDate: fwd(11).split('T')[0], openAmount:  50497, overdueDays:  0 },
+    { cariAccountId:cid(4),  cariCode:'MUS-004', cariName:'Amazon Türkiye Perakende Ltd. Şti.',          dueDate: fwd(15).split('T')[0], openAmount:1688127, overdueDays:  0 },
+    { cariAccountId:cid(15), cariCode:'HEM-001', cariName:'Turkcell Teknoloji A.Ş.',                     dueDate: fwd(24).split('T')[0], openAmount: 379957, overdueDays:  0 },
+    { cariAccountId:cid(16), cariCode:'HEM-002', cariName:'Koç Sistem Bilgi ve İletişim Hizmetleri',     dueDate: fwd(32).split('T')[0], openAmount:  46013, overdueDays:  0 },
 ];
 
 export const DEMO_PRODUCT_PROFITABILITY = [
-    { productId:pid(5),  productCode:'PHN-001', productName:'Apple iPhone 15 Pro 256GB',        quantity:56, revenue:3359944, cost:2688000, profit: 671944, marginPercent:20.0 },
-    { productId:pid(6),  productCode:'PHN-002', productName:'Samsung Galaxy S24 Ultra 512GB',   quantity:50, revenue:2399950, cost:1900000, profit: 499950, marginPercent:20.8 },
-    { productId:pid(12), productCode:'LPT-001', productName:'Apple MacBook Pro M3 14" 512GB',   quantity:18, revenue:1439982, cost:1170000, profit: 269982, marginPercent:18.8 },
-    { productId:pid(13), productCode:'LPT-002', productName:'Dell XPS 15 i7 32GB 1TB',          quantity:12, revenue: 839988, cost: 660000, profit: 179988, marginPercent:21.4 },
-    { productId:pid(1),  productCode:'TV-001',  productName:'Samsung 65" Neo QLED 4K QN90C',    quantity:13, revenue: 357500, cost: 286000, profit:  71500, marginPercent:20.0 },
-    { productId:pid(3),  productCode:'TV-003',  productName:'Sony 75" BRAVIA XR X95L 8K',       quantity: 4, revenue: 219600, cost: 180000, profit:  39600, marginPercent:18.0 },
+    { productId:pid(5),  productCode:'PHN-001', productName:'Apple iPhone 15 Pro 256GB',          quantity:56, revenue:3359944, cost:2688000, profit: 671944, marginPercent:20.0 },
+    { productId:pid(6),  productCode:'PHN-002', productName:'Samsung Galaxy S24 Ultra 512GB',     quantity:50, revenue:2399950, cost:1900000, profit: 499950, marginPercent:20.8 },
+    { productId:pid(12), productCode:'LPT-001', productName:'Apple MacBook Pro M3 14" 512GB',     quantity:18, revenue:1439982, cost:1170000, profit: 269982, marginPercent:18.8 },
+    { productId:pid(13), productCode:'LPT-002', productName:'Dell XPS 15 i7 32GB 1TB',            quantity:12, revenue: 839988, cost: 660000, profit: 179988, marginPercent:21.4 },
+    { productId:pid(9),  productCode:'TAB-001', productName:'Apple iPad Pro 13" M2 WiFi 256GB',   quantity:16, revenue: 639984, cost: 512000, profit: 127984, marginPercent:20.0 },
+    { productId:pid(1),  productCode:'TV-001',  productName:'Samsung 65" Neo QLED 4K QN90C',      quantity:13, revenue: 357500, cost: 286000, profit:  71500, marginPercent:20.0 },
+    { productId:pid(16), productCode:'SES-001', productName:'Sony WH-1000XM5 ANC Kulaklık',       quantity:38, revenue: 323000, cost: 247000, profit:  76000, marginPercent:23.5 },
+    { productId:pid(27), productCode:'SAT-002', productName:'Apple Watch Ultra 2 49mm Titanyum',  quantity:14, revenue: 321986, cost: 252000, profit:  69986, marginPercent:21.7 },
+    { productId:pid(23), productCode:'KEA-001', productName:'Dyson V15 Detect Absolute Süpürge',  quantity:22, revenue: 297000, cost: 231000, profit:  66000, marginPercent:22.2 },
+    { productId:pid(3),  productCode:'TV-003',  productName:'Sony 75" BRAVIA XR X95L 8K',         quantity: 4, revenue: 219600, cost: 180000, profit:  39600, marginPercent:18.0 },
+    { productId:pid(20), productCode:'BE-002',  productName:'Bosch 10kg Çamaşır Makinesi',        quantity:14, revenue: 217000, cost: 168000, profit:  49000, marginPercent:22.6 },
+    { productId:pid(26), productCode:'SAT-001', productName:'Samsung Galaxy Watch 6 Classic',     quantity:28, revenue: 209972, cost: 154000, profit:  55972, marginPercent:26.7 },
 ];
 
 export const DEMO_CUSTOMER_PROFITABILITY = [
-    { cariAccountId:cid(4),  cariCode:'MUS-004', cariName:'Amazon Türkiye Perakende Ltd. Şti.', revenue:2150945, cost:1674750, profit: 476195, marginPercent:22.1 },
-    { cariAccountId:cid(15), cariCode:'HEM-001', cariName:'Turkcell Teknoloji A.Ş.',            revenue:2179957, cost:1742500, profit: 437457, marginPercent:20.1 },
-    { cariAccountId:cid(1),  cariCode:'MUS-001', cariName:'Teknosa İç ve Dış Ticaret A.Ş.',    revenue:1585475, cost:1265750, profit: 319725, marginPercent:20.2 },
-    { cariAccountId:cid(2),  cariCode:'MUS-002', cariName:'Media Markt Turkey A.Ş.',            revenue:1574383, cost:1238800, profit: 335583, marginPercent:21.3 },
-    { cariAccountId:cid(16), cariCode:'HEM-002', cariName:'Koç Sistem Bilgi ve İletişim A.Ş.', revenue: 903987, cost: 725000, profit: 178987, marginPercent:19.8 },
+    { cariAccountId:cid(4),  cariCode:'MUS-004', cariName:'Amazon Türkiye Perakende Ltd. Şti.',   revenue:2150945, cost:1674750, profit: 476195, marginPercent:22.1 },
+    { cariAccountId:cid(15), cariCode:'HEM-001', cariName:'Turkcell Teknoloji A.Ş.',              revenue:2179957, cost:1742500, profit: 437457, marginPercent:20.1 },
+    { cariAccountId:cid(1),  cariCode:'MUS-001', cariName:'Teknosa İç ve Dış Ticaret A.Ş.',      revenue:1585475, cost:1265750, profit: 319725, marginPercent:20.2 },
+    { cariAccountId:cid(2),  cariCode:'MUS-002', cariName:'Media Markt Turkey A.Ş.',              revenue:1574383, cost:1238800, profit: 335583, marginPercent:21.3 },
+    { cariAccountId:cid(3),  cariCode:'MUS-003', cariName:'Vatan Bilgisayar Ticaret A.Ş.',        revenue:1258921, cost:1012400, profit: 246521, marginPercent:19.6 },
+    { cariAccountId:cid(16), cariCode:'HEM-002', cariName:'Koç Sistem Bilgi ve İletişim A.Ş.',   revenue: 903987, cost: 725000, profit: 178987, marginPercent:19.8 },
+    { cariAccountId:cid(5),  cariCode:'MUS-005', cariName:'Hepsiburada Elektronik Ticaret A.Ş.',  revenue: 705035, cost: 551200, profit: 153835, marginPercent:21.8 },
+    { cariAccountId:cid(7),  cariCode:'MUS-007', cariName:'ÇiçekSepeti E-Ticaret A.Ş.',          revenue: 631954, cost: 488900, profit: 143054, marginPercent:22.6 },
+    { cariAccountId:cid(6),  cariCode:'MUS-006', cariName:'N11 Ticaret A.Ş.',                     revenue: 379070, cost: 298500, profit:  80570, marginPercent:21.3 },
+    { cariAccountId:cid(8),  cariCode:'MUS-008', cariName:'Migros Ticaret A.Ş.',                  revenue: 352452, cost: 278400, profit:  74052, marginPercent:21.0 },
 ];
 
 export const DEMO_BRANCH_PROFITABILITY = [
-    { branchId:BR1, branchCode:'MRK', branchName:'Merkez Şube',             revenue:10876753, cost:8701402, profit:2175351, marginPercent:20.0 },
-    { branchId:BR2, branchCode:'AND', branchName:'İstanbul Anadolu Şubesi', revenue: 2179957, cost:1742500, profit: 437457, marginPercent:20.1 },
+    { branchId:BR1, branchCode:'MRK', branchName:'Merkez Şube (İkitelli)',             revenue:8476753, cost:6781402, profit:1695351, marginPercent:20.0 },
+    { branchId:BR2, branchCode:'AND', branchName:'İstanbul Anadolu Şubesi (Kadıköy)',  revenue:3280450, cost:2591550, profit: 688900, marginPercent:21.0 },
+    { branchId:BR3, branchCode:'ANK', branchName:'Ankara Çankaya Bölge Şubesi',        revenue:1890200, cost:1525000, profit: 365200, marginPercent:19.3 },
+    { branchId:BR4, branchCode:'IZM', branchName:'İzmir Bornova Lojistik Şubesi',      revenue:1415800, cost:1118480, profit: 297320, marginPercent:21.0 },
 ];
 
 // ── Aktivite Logları (Tenant) ─────────────────────────────────────────────────
@@ -771,7 +836,9 @@ const btid = (n: number) => `0000000f-0000-0000-0000-${String(n).padStart(12,'0'
 
 export const DEMO_BANK_ACCOUNTS = [
     { id: baid(1), bankName: 'Garanti BBVA', branchName: 'Levent Kurumsal Şubesi', iban: 'TR320006100519786457841326', currency: 'TRY', balance: 4250000, createdAtUtc: ago(365) },
-    { id: baid(2), bankName: 'İş Bankası', branchName: 'Sarıyer Ticari Şubesi', iban: 'TR930006400000114090204462', currency: 'TRY', balance: 1875000, createdAtUtc: ago(300) },
+    { id: baid(2), bankName: 'İş Bankası',   branchName: 'Sarıyer Ticari Şubesi',  iban: 'TR930006400000114090204462', currency: 'TRY', balance: 1875000, createdAtUtc: ago(300) },
+    { id: baid(3), bankName: 'Yapı Kredi',   branchName: 'İkitelli OSB Şubesi',    iban: 'TR580006701000000048219534', currency: 'USD', balance:  148500, createdAtUtc: ago(240) },
+    { id: baid(4), bankName: 'Akbank',       branchName: 'Kadıköy Ticari Şubesi',  iban: 'TR120004600284888000192847', currency: 'EUR', balance:   84200, createdAtUtc: ago(195) },
 ];
 
 export const DEMO_BANK_TRANSACTIONS = [
@@ -785,6 +852,12 @@ export const DEMO_BANK_TRANSACTIONS = [
     { id: btid(8),  bankAccountId: baid(2), cariAccountId: cid(11), financeMovementId: fmid(16), type: 2/*Withdrawal*/, amount: 355000,  transactionDateUtc: ago(63), description: 'Sony AS-2026-004 ödemesi',                 referenceNo: 'ODE-2026-004', createdAtUtc: ago(63) },
     { id: btid(9),  bankAccountId: baid(1), cariAccountId: cid(15), financeMovementId: fmid(11), type: 1/*Deposit*/,    amount: 1800000, transactionDateUtc: ago(6),  description: 'Turkcell SS-2026-017 tahsilat',            referenceNo: 'TAH-2026-011', createdAtUtc: ago(6) },
     { id: btid(10), bankAccountId: baid(1), cariAccountId: cid(16), financeMovementId: fmid(12), type: 1/*Deposit*/,    amount: 950000,  transactionDateUtc: ago(3),  description: 'Koç Sistem SS-2026-018 avans ödemesi',    referenceNo: 'TAH-2026-012', createdAtUtc: ago(3) },
+    { id: btid(11), bankAccountId: baid(1), cariAccountId: cid(1),  financeMovementId: null,     type: 1/*Deposit*/,    amount: 463993,  transactionDateUtc: ago(2),  description: 'EFT Gelen: Teknosa Fatura Tahsilatı (Eşleşme Bekliyor)', referenceNo: 'EFT-904812', createdAtUtc: ago(2) },
+    { id: btid(12), bankAccountId: baid(1), cariAccountId: null,    financeMovementId: null,     type: 4/*Fee*/,        amount: 4850,    transactionDateUtc: ago(2),  description: 'POS Komisyon & Banka Masraf Kesintisi',    referenceNo: 'MSR-BNK-112', createdAtUtc: ago(2) },
+    { id: btid(13), bankAccountId: baid(2), cariAccountId: cid(2),  financeMovementId: null,     type: 1/*Deposit*/,    amount: 285583,  transactionDateUtc: ago(1),  description: 'FAST Gelen: Media Markt Bakiye Kapatma',   referenceNo: 'FST-882410', createdAtUtc: ago(1) },
+    { id: btid(14), bankAccountId: baid(2), cariAccountId: cid(13), financeMovementId: null,     type: 2/*Withdrawal*/, amount: 161100,  transactionDateUtc: ago(1),  description: 'Arçelik A.Ş. Cari Ödeme Havalesi',         referenceNo: 'HVL-772109', createdAtUtc: ago(1) },
+    { id: btid(15), bankAccountId: baid(3), cariAccountId: cid(10), financeMovementId: null,     type: 2/*Withdrawal*/, amount: 42000,   transactionDateUtc: ago(5),  description: 'SWIFT İthalat Ödemesi (Apple Distribution USD)', referenceNo: 'SWF-2026-041', createdAtUtc: ago(5) },
+    { id: btid(16), bankAccountId: baid(4), cariAccountId: cid(14), financeMovementId: null,     type: 2/*Withdrawal*/, amount: 18500,   transactionDateUtc: ago(4),  description: 'SEPA Tedarik Ödemesi (Logitech Europe EUR)', referenceNo: 'SEP-2026-019', createdAtUtc: ago(4) },
 ];
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -794,17 +867,24 @@ const caid = (n: number) => `00000011-0000-0000-0000-${String(n).padStart(12,'0'
 const ctid = (n: number) => `00000012-0000-0000-0000-${String(n).padStart(12,'0')}`;
 
 export const DEMO_CASH_ACCOUNTS = [
-    { id: caid(1), code: 'KASA-01', name: 'Merkez Ana Kasası',       currency: 'TRY', balance: 185000, createdAtUtc: ago(365) },
-    { id: caid(2), code: 'KASA-02', name: 'Anadolu Şubesi Kasası',   currency: 'TRY', balance:  42500, createdAtUtc: ago(290) },
+    { id: caid(1), code: 'KASA-01', name: 'Merkez Ana Kasası (İkitelli)', currency: 'TRY', balance: 185000, createdAtUtc: ago(365) },
+    { id: caid(2), code: 'KASA-02', name: 'Anadolu Şubesi Kasası (Kadıköy)', currency: 'TRY', balance: 68400, createdAtUtc: ago(290) },
+    { id: caid(3), code: 'KASA-03', name: 'Ankara Bölge Kasası', currency: 'TRY', balance: 39250, createdAtUtc: ago(180) },
 ];
 
 export const DEMO_CASH_TRANSACTIONS = [
-    { id: ctid(1), cashAccountId: caid(1), cariAccountId: cid(8), financeMovementId: fmid(8), type: 1/*Income*/,  amount: 148488, transactionDateUtc: ago(40), description: 'Migros SS-2026-008 nakit tahsilat',   referenceNo: 'TAH-2026-008', createdAtUtc: ago(40) },
-    { id: ctid(2), cashAccountId: caid(1), cariAccountId: cid(6), financeMovementId: fmid(6), type: 1/*Income*/,  amount: 221970, transactionDateUtc: ago(48), description: 'N11 SS-2026-006 nakit tahsilat',       referenceNo: 'TAH-2026-006', createdAtUtc: ago(48) },
-    { id: ctid(3), cashAccountId: caid(1), cariAccountId: cid(12),financeMovementId: fmid(17),type: 2/*Expense*/, amount: 120000, transactionDateUtc: ago(58), description: 'BSH AS-2026-005 nakit ödeme',           referenceNo: 'ODE-2026-005', createdAtUtc: ago(58) },
-    { id: ctid(4), cashAccountId: caid(1), cariAccountId: null,   financeMovementId: null,    type: 2/*Expense*/, amount:  12500, transactionDateUtc: ago(20), description: 'Kırtasiye ve ofis giderleri',          referenceNo: 'GID-2026-001', createdAtUtc: ago(20) },
-    { id: ctid(5), cashAccountId: caid(2), cariAccountId: cid(7), financeMovementId: fmid(7), type: 1/*Income*/,  amount: 131973, transactionDateUtc: ago(43), description: 'ÇiçekSepeti SS-2026-007 nakit tahsilat', referenceNo: 'TAH-2026-007', createdAtUtc: ago(43) },
-    { id: ctid(6), cashAccountId: caid(2), cariAccountId: null,   financeMovementId: null,    type: 2/*Expense*/,  amount:   8500, transactionDateUtc: ago(15), description: 'Şube masrafları',                        referenceNo: 'GID-2026-002', createdAtUtc: ago(15) },
+    { id: ctid(1),  cashAccountId: caid(1), cariAccountId: cid(8),  financeMovementId: fmid(8),  type: 1/*Income*/,  amount: 148488, transactionDateUtc: ago(40), description: 'Migros SS-2026-008 nakit tahsilat',        referenceNo: 'TAH-2026-008', createdAtUtc: ago(40) },
+    { id: ctid(2),  cashAccountId: caid(1), cariAccountId: cid(6),  financeMovementId: fmid(6),  type: 1/*Income*/,  amount: 221970, transactionDateUtc: ago(48), description: 'N11 SS-2026-006 nakit tahsilat',            referenceNo: 'TAH-2026-006', createdAtUtc: ago(48) },
+    { id: ctid(3),  cashAccountId: caid(1), cariAccountId: cid(12), financeMovementId: fmid(17), type: 2/*Expense*/, amount: 120000, transactionDateUtc: ago(58), description: 'BSH AS-2026-005 nakit ödeme',                referenceNo: 'ODE-2026-005', createdAtUtc: ago(58) },
+    { id: ctid(4),  cashAccountId: caid(1), cariAccountId: null,    financeMovementId: null,     type: 2/*Expense*/, amount:  12500, transactionDateUtc: ago(20), description: 'Kırtasiye, kargo ve ofis giderleri',        referenceNo: 'GID-2026-001', createdAtUtc: ago(20) },
+    { id: ctid(5),  cashAccountId: caid(2), cariAccountId: cid(7),  financeMovementId: fmid(7),  type: 1/*Income*/,  amount: 131973, transactionDateUtc: ago(43), description: 'ÇiçekSepeti SS-2026-007 nakit tahsilat',    referenceNo: 'TAH-2026-007', createdAtUtc: ago(43) },
+    { id: ctid(6),  cashAccountId: caid(2), cariAccountId: null,    financeMovementId: null,     type: 2/*Expense*/, amount:   8500, transactionDateUtc: ago(15), description: 'Şube yemek ve temizlik masrafları',         referenceNo: 'GID-2026-002', createdAtUtc: ago(15) },
+    { id: ctid(7),  cashAccountId: caid(1), cariAccountId: null,    financeMovementId: null,     type: 1/*Income*/,  amount:  84600, transactionDateUtc: ago( 9), description: 'POS Perakende Gün Sonu Nakit Kasa Girişi',   referenceNo: 'POS-KSA-084', createdAtUtc: ago( 9) },
+    { id: ctid(8),  cashAccountId: caid(1), cariAccountId: null,    financeMovementId: null,     type: 2/*Expense*/, amount:  14200, transactionDateUtc: ago( 6), description: 'Personel yol & saha harcırah ödemesi',      referenceNo: 'HRC-2026-014', createdAtUtc: ago( 6) },
+    { id: ctid(9),  cashAccountId: caid(2), cariAccountId: cid(1),  financeMovementId: null,     type: 1/*Income*/,  amount:  45000, transactionDateUtc: ago( 4), description: 'Kadıköy Şube elden peşinat tahsilatı',      referenceNo: 'TAH-KDK-019', createdAtUtc: ago( 4) },
+    { id: ctid(10), cashAccountId: caid(3), cariAccountId: null,    financeMovementId: null,     type: 1/*Income*/,  amount:  52800, transactionDateUtc: ago( 3), description: 'Ankara Bölge perakende nakit satış hasılatı', referenceNo: 'POS-ANK-042', createdAtUtc: ago( 3) },
+    { id: ctid(11), cashAccountId: caid(3), cariAccountId: null,    financeMovementId: null,     type: 2/*Expense*/, amount:  13550, transactionDateUtc: ago( 2), description: 'Ankara Şube elektrik & internet faturası',  referenceNo: 'GID-ANK-008', createdAtUtc: ago( 2) },
+    { id: ctid(12), cashAccountId: caid(1), cariAccountId: null,    financeMovementId: null,     type: 3/*Transfer*/, amount:  50000, transactionDateUtc: ago( 1), description: 'Merkez Kasadan Garanti BBVA hesabına virman', referenceNo: 'VRM-2026-007', createdAtUtc: ago( 1) },
 ];
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -885,14 +965,14 @@ export const DEMO_CARI_DEBT_ITEMS: Record<string, any[]> = {
 // ═════════════════════════════════════════════════════════════════════════════
 export const DEMO_DASHBOARD_SUMMARY = {
     totalSalesAmount:       11622283,   // DEMO_SALES_ORDERS Approved toplamı
-    totalOrderCount:        20,
-    totalProductCount:      30,
-    totalActiveCariCount:   16,
-    totalBankBalance:       DEMO_BANK_ACCOUNTS.reduce((s, b) => s + b.balance, 0),   // 6_125_000
-    totalCashBalance:       DEMO_CASH_ACCOUNTS.reduce((s, c) => s + c.balance, 0),   // 227_500
-    overdueReceivables:     DEMO_DUE_LIST.filter(d => d.overdueDays > 0).reduce((s, d) => s + d.openAmount, 0),  // 412_522
-    overdueCheckNoteCount:  DEMO_CHECK_NOTES.filter(n => n.status === CheckNoteStatus.Protested).length,          // 1
-    pendingQuoteCount:      DEMO_QUOTES.filter(q => q.status === QuoteStatus.Draft || q.status === QuoteStatus.Sent).length, // 3
+    totalOrderCount:        DEMO_SALES_ORDERS.length,
+    totalProductCount:      DEMO_PRODUCTS.length,
+    totalActiveCariCount:   DEMO_CARIS.length,
+    totalBankBalance:       DEMO_BANK_ACCOUNTS.filter(b => b.currency === 'TRY').reduce((s, b) => s + b.balance, 0),
+    totalCashBalance:       DEMO_CASH_ACCOUNTS.reduce((s, c) => s + c.balance, 0),
+    overdueReceivables:     DEMO_DUE_LIST.filter(d => d.overdueDays > 0).reduce((s, d) => s + d.openAmount, 0),
+    overdueCheckNoteCount:  DEMO_CHECK_NOTES.filter(n => n.status === CheckNoteStatus.Protested).length,
+    pendingQuoteCount:      DEMO_QUOTES.filter(q => q.status === QuoteStatus.Draft || q.status === QuoteStatus.Sent).length,
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -902,14 +982,14 @@ export const DEMO_POS_CARTS = [
     {
         id:            '00000099-0000-0000-0000-000000000001',
         shareToken:    'DEMOABC1',
-        label:         'Masa 3 Siparişi',
+        label:         'Mağaza Kasa 1 — Hızlı Satış',
         buyerId:       null,
         buyerName:     'Bireysel Müşteri',
         paymentMethod: 'cash',
         warehouseId:   DEMO_WH_ID,
         items: [
-            { productId: pid(1), name: 'Samsung Galaxy S24 Ultra', barcode: '8690000000001', quantity: 1, unitPrice: 59999, total: 59999 },
-            { productId: pid(16), name: 'Type-C Şarj Kablosu', barcode: '8690000000016', quantity: 2, unitPrice: 299, total: 598 },
+            { productId: pid(6),  name: 'Samsung Galaxy S24 Ultra 512GB', barcode: '8806094206006', quantity: 1, unitPrice: 47999, total: 47999 },
+            { productId: pid(30), name: 'Logitech MX Keys S Advanced Klavye', barcode: '5099206830030', quantity: 2, unitPrice: 1999, total: 3998 },
         ],
         createdAt: new Date(Date.now() - 25 * 60000).toISOString(),
         updatedAt: new Date(Date.now() - 5  * 60000).toISOString(),
@@ -917,16 +997,341 @@ export const DEMO_POS_CARTS = [
     {
         id:            '00000099-0000-0000-0000-000000000002',
         shareToken:    'DEMODEF2',
-        label:         'Toptan Sipariş',
-        buyerId:       cid(2),
-        buyerName:     'Teknosel Bilişim Ltd.',
+        label:         'Toptan Bayi Sepeti (Teknosa)',
+        buyerId:       cid(1),
+        buyerName:     'Teknosa İç ve Dış Ticaret A.Ş.',
         paymentMethod: 'credit_card',
         warehouseId:   DEMO_WH_ID,
         items: [
-            { productId: pid(5), name: 'Apple iPhone 15 Pro', barcode: '8690000000005', quantity: 3, unitPrice: 72999, total: 218997 },
+            { productId: pid(5), name: 'Apple iPhone 15 Pro 256GB', barcode: '1901995205005', quantity: 3, unitPrice: 59999, total: 179997 },
+            { productId: pid(27), name: 'Apple Watch Ultra 2 49mm Titanyum', barcode: '1901995827027', quantity: 2, unitPrice: 22999, total: 45998 },
         ],
         createdAt: new Date(Date.now() - 60 * 60000).toISOString(),
         updatedAt: new Date(Date.now() - 45 * 60000).toISOString(),
     },
+    {
+        id:            '00000099-0000-0000-0000-000000000003',
+        shareToken:    'DEMOGHI3',
+        label:         'Kadıköy Showroom — Ofis Kurulum',
+        buyerId:       cid(16),
+        buyerName:     'Koç Sistem Bilgi ve İletişim Hizmetleri A.Ş.',
+        paymentMethod: 'cari',
+        warehouseId:   DEMO_WH2_ID,
+        items: [
+            { productId: pid(12), name: 'Apple MacBook Pro M3 14" 512GB', barcode: '1901995512012', quantity: 2, unitPrice: 79999, total: 159998 },
+            { productId: pid(16), name: 'Sony WH-1000XM5 ANC Kulaklık', barcode: '4548736816016', quantity: 4, unitPrice: 8500, total: 34000 },
+        ],
+        createdAt: new Date(Date.now() - 95 * 60000).toISOString(),
+        updatedAt: new Date(Date.now() - 80 * 60000).toISOString(),
+    },
+    {
+        id:            '00000099-0000-0000-0000-000000000004',
+        shareToken:    'DEMOJKL4',
+        label:         'Ev Elektroniği Çeyiz Paketi',
+        buyerId:       null,
+        buyerName:     'Selin & Burak Aydın',
+        paymentMethod: 'credit_card',
+        warehouseId:   DEMO_WH_ID,
+        items: [
+            { productId: pid(19), name: 'LG 600L No-Frost Buzdolabı', barcode: '8806091819019', quantity: 1, unitPrice: 19900, total: 19900 },
+            { productId: pid(20), name: 'Bosch 10kg Çamaşır Makinesi', barcode: '4242002820020', quantity: 1, unitPrice: 15500, total: 15500 },
+            { productId: pid(23), name: 'Dyson V15 Detect Absolute Süpürge', barcode: '5025155023023', quantity: 1, unitPrice: 13500, total: 13500 },
+        ],
+        createdAt: new Date(Date.now() - 150 * 60000).toISOString(),
+        updatedAt: new Date(Date.now() - 120 * 60000).toISOString(),
+    },
 ];
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 19. KRİTİK STOK UYARILARI (GET /api/stock-movements/critical-alerts)
+// ═════════════════════════════════════════════════════════════════════════════
+export const DEMO_CRITICAL_STOCK_ALERTS = [
+    { warehouseId: DEMO_WH_ID,  warehouseCode: 'DEP-01', productId: pid(3),  productCode: 'TV-003',  productName: 'Sony 75" BRAVIA XR X95L 8K MiniLED',       currentQuantity: 2, criticalStockLevel: 5,  missingQuantity: 3 },
+    { warehouseId: DEMO_WH_ID,  warehouseCode: 'DEP-01', productId: pid(12), productCode: 'LPT-001', productName: 'Apple MacBook Pro M3 14" 512GB Uzay Siyahı', currentQuantity: 3, criticalStockLevel: 8,  missingQuantity: 5 },
+    { warehouseId: DEMO_WH2_ID, warehouseCode: 'DEP-02', productId: pid(14), productCode: 'LPT-003', productName: 'Lenovo ThinkPad X1 Carbon Gen 11 i7',       currentQuantity: 2, criticalStockLevel: 6,  missingQuantity: 4 },
+    { warehouseId: DEMO_WH_ID,  warehouseCode: 'DEP-01', productId: pid(19), productCode: 'BE-001',  productName: 'LG GBB92STAXP 600L No-Frost Buzdolabı',     currentQuantity: 3, criticalStockLevel: 8,  missingQuantity: 5 },
+    { warehouseId: DEMO_WH2_ID, warehouseCode: 'DEP-02', productId: pid(23), productCode: 'KEA-001', productName: 'Dyson V15 Detect Absolute Kablosuz Süpürge', currentQuantity: 3, criticalStockLevel: 10, missingQuantity: 7 },
+    { warehouseId: DEMO_WH_ID,  warehouseCode: 'DEP-01', productId: pid(5),  productCode: 'PHN-001', productName: 'Apple iPhone 15 Pro 256GB Doğal Titanyum',  currentQuantity: 9, criticalStockLevel: 12, missingQuantity: 3 },
+    { warehouseId: DEMO_WH_ID,  warehouseCode: 'DEP-01', productId: pid(6),  productCode: 'PHN-002', productName: 'Samsung Galaxy S24 Ultra 512GB Titanyum',   currentQuantity: 7, criticalStockLevel: 10, missingQuantity: 3 },
+    { warehouseId: DEMO_WH4_ID, warehouseCode: 'DEP-04', productId: pid(8),  productCode: 'PHN-004', productName: 'Google Pixel 8 Pro 256GB Obsidian',         currentQuantity: 4, criticalStockLevel: 6,  missingQuantity: 2 },
+];
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 20. DEPO SAYIM OTURUMLARI (GET /api/stock-movements/inventory-count-sessions)
+// ═════════════════════════════════════════════════════════════════════════════
+export const DEMO_INVENTORY_COUNT_SESSIONS = [
+    {
+        id: '00000020-0000-0000-0000-000000000001',
+        warehouseId: DEMO_WH_ID,
+        warehouseName: 'Merkez Ana Depo',
+        status: InventoryCountSessionStatus.Open,
+        referenceNo: 'SYM-2026-041',
+        notes: 'Aralık dönemi Koridor A & B akıllı telefon ve dizüstü sayımı',
+        locationCode: 'A-01',
+        startedByUserId: U0,
+        startedByUserName: 'demo',
+        startedAtUtc: ago(1),
+        completedAtUtc: undefined,
+        submittedItems: 4,
+        appliedItems: 0,
+        skippedItems: 0,
+        totalIncreaseQuantity: 2,
+        totalDecreaseQuantity: 1,
+        items: [
+            { id: 'ic-1', productId: pid(5),  productCode: 'PHN-001', productName: 'Apple iPhone 15 Pro 256GB Doğal Titanyum', barcode: '1901995205005', unit: 'EA', locationCode: 'A-01-01', countedByUserName: 'Emre Yılmaz', systemQuantity: 9,  countedQuantity: 10, differenceQuantity:  1, countedAtUtc: ago(1) },
+            { id: 'ic-2', productId: pid(6),  productCode: 'PHN-002', productName: 'Samsung Galaxy S24 Ultra 512GB Titanyum',  barcode: '8806094206006', unit: 'EA', locationCode: 'A-01-02', countedByUserName: 'Emre Yılmaz', systemQuantity: 7,  countedQuantity: 7,  differenceQuantity:  0, countedAtUtc: ago(1) },
+            { id: 'ic-3', productId: pid(12), productCode: 'LPT-001', productName: 'Apple MacBook Pro M3 14" 512GB',           barcode: '1901995512012', unit: 'EA', locationCode: 'A-02-01', countedByUserName: 'Emre Yılmaz', systemQuantity: 4,  countedQuantity: 3,  differenceQuantity: -1, countedAtUtc: ago(1) },
+            { id: 'ic-4', productId: pid(16), productCode: 'SES-001', productName: 'Sony WH-1000XM5 ANC Kulaklık',             barcode: '4548736816016', unit: 'EA', locationCode: 'B-01-01', countedByUserName: 'Emre Yılmaz', systemQuantity: 15, countedQuantity: 16, differenceQuantity:  1, countedAtUtc: ago(1) },
+        ],
+    },
+    {
+        id: '00000020-0000-0000-0000-000000000002',
+        warehouseId: DEMO_WH2_ID,
+        warehouseName: 'Kadıköy Şube Deposu',
+        status: InventoryCountSessionStatus.Applied,
+        referenceNo: 'SYM-2026-038',
+        notes: 'Kadıköy şube aylık genel sayım ve stok mutabakatı tamamlandı',
+        locationCode: 'KDK-ALL',
+        startedByUserId: U1,
+        startedByUserName: 'test.admin',
+        startedAtUtc: ago(12),
+        completedAtUtc: ago(11),
+        submittedItems: 6,
+        appliedItems: 5,
+        skippedItems: 1,
+        totalIncreaseQuantity: 3,
+        totalDecreaseQuantity: 2,
+        items: [
+            { id: 'ic-5', productId: pid(2),  productCode: 'TV-002',  productName: 'LG 55" OLED evo C3 4K Smart TV',           barcode: '8806091102002', unit: 'EA', locationCode: 'B-01-02', countedByUserName: 'Caner Öztürk', systemQuantity: 7,  countedQuantity: 8,  differenceQuantity:  1, countedAtUtc: ago(11) },
+            { id: 'ic-6', productId: pid(14), productCode: 'LPT-003', productName: 'Lenovo ThinkPad X1 Carbon Gen 11 i7',      barcode: '1929697614014', unit: 'EA', locationCode: 'B-02-01', countedByUserName: 'Caner Öztürk', systemQuantity: 4,  countedQuantity: 2,  differenceQuantity: -2, countedAtUtc: ago(11) },
+            { id: 'ic-7', productId: pid(23), productCode: 'KEA-001', productName: 'Dyson V15 Detect Absolute Süpürge',        barcode: '5025155023023', unit: 'EA', locationCode: 'B-02-02', countedByUserName: 'Caner Öztürk', systemQuantity: 1,  countedQuantity: 3,  differenceQuantity:  2, countedAtUtc: ago(11) },
+        ],
+    },
+    {
+        id: '00000020-0000-0000-0000-000000000003',
+        warehouseId: DEMO_WH3_ID,
+        warehouseName: 'Ankara Bölge Deposu',
+        status: InventoryCountSessionStatus.Applied,
+        referenceNo: 'SYM-2026-031',
+        notes: 'Ankara beyaz eşya & TV bölümü çeyrek dönem sayımı',
+        locationCode: 'ANK-C',
+        startedByUserId: U3,
+        startedByUserName: 'muhasebe1',
+        startedAtUtc: ago(28),
+        completedAtUtc: ago(27),
+        submittedItems: 8,
+        appliedItems: 8,
+        skippedItems: 0,
+        totalIncreaseQuantity: 1,
+        totalDecreaseQuantity: 1,
+        items: [
+            { id: 'ic-8', productId: pid(4),  productCode: 'TV-004',  productName: 'Philips 50" The One 4K Ambilight TV',      barcode: '8710103104004', unit: 'EA', locationCode: 'C-01-01', countedByUserName: 'Hakan Çelik', systemQuantity: 17, countedQuantity: 18, differenceQuantity:  1, countedAtUtc: ago(27) },
+            { id: 'ic-9', productId: pid(21), productCode: 'BE-003',  productName: 'Beko DIN 28430 A++ Bulaşık Makinesi',      barcode: '8690842821021', unit: 'EA', locationCode: 'C-02-01', countedByUserName: 'Hakan Çelik', systemQuantity: 13, countedQuantity: 12, differenceQuantity: -1, countedAtUtc: ago(27) },
+        ],
+    },
+    {
+        id: '00000020-0000-0000-0000-000000000004',
+        warehouseId: DEMO_WH_ID,
+        warehouseName: 'Merkez Ana Depo',
+        status: InventoryCountSessionStatus.Cancelled,
+        referenceNo: 'SYM-2026-024',
+        notes: 'Yanlış raf kodu seçildiği için iptal edildi, SYM-2026-031 ile yenilendi',
+        locationCode: 'A-99',
+        startedByUserId: U2,
+        startedByUserName: 'kasiyer1',
+        startedAtUtc: ago(34),
+        completedAtUtc: ago(34),
+        submittedItems: 2,
+        appliedItems: 0,
+        skippedItems: 2,
+        totalIncreaseQuantity: 0,
+        totalDecreaseQuantity: 0,
+        items: [],
+    },
+];
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 21. MUHASEBE YEVMİYE FİŞLERİ (GET /api/accounting/journal-entries)
+// ═════════════════════════════════════════════════════════════════════════════
+const jeid = (n: number) => `00000021-0000-0000-0000-${String(n).padStart(12,'0')}`;
+export const DEMO_JOURNAL_ENTRIES = [
+    {
+        id: jeid(1), voucherNo: 'YEV-2026-000142', entryDateUtc: ago(2), status: JournalEntryStatus.Posted,
+        description: 'Teknosa İç ve Dış Ticaret A.Ş. EF2026000001 Satış Faturası Tahakkuku',
+        totalDebit: 1345778, totalCredit: 1345778, createdAtUtc: ago(2),
+        lines: [
+            { id: 'jel-1a', chartOfAccountId: coaid(3),  chartOfAccountCode: '120', chartOfAccountName: 'Alıcılar',          debit: 1345778, credit: 0,       description: 'Teknosa A.Ş. Cari Borç' },
+            { id: 'jel-1b', chartOfAccountId: coaid(13), chartOfAccountCode: '600', chartOfAccountName: 'Yurt İçi Satışlar', debit: 0,       credit: 1121482, description: 'KDV Hariç Satış Hasılatı' },
+            { id: 'jel-1c', chartOfAccountId: coaid(10), chartOfAccountCode: '391', chartOfAccountName: 'Hesaplanan KDV',    debit: 0,       credit: 224296,  description: '%20 Hesaplanan KDV' },
+        ]
+    },
+    {
+        id: jeid(2), voucherNo: 'YEV-2026-000143', entryDateUtc: ago(3), status: JournalEntryStatus.Posted,
+        description: 'Koç Sistem SS-2026-018 Banka Havalesi Tahsilat Fişi',
+        totalDebit: 950000, totalCredit: 950000, createdAtUtc: ago(3),
+        lines: [
+            { id: 'jel-2a', chartOfAccountId: coaid(2), chartOfAccountCode: '102', chartOfAccountName: 'Banka',    debit: 950000, credit: 0,      description: 'Garanti BBVA Levent Hesabı' },
+            { id: 'jel-2b', chartOfAccountId: coaid(3), chartOfAccountCode: '120', chartOfAccountName: 'Alıcılar', debit: 0,      credit: 950000, description: 'Koç Sistem Cari Mahsup' },
+        ]
+    },
+    {
+        id: jeid(3), voucherNo: 'YEV-2026-000144', entryDateUtc: ago(5), status: JournalEntryStatus.Posted,
+        description: 'Samsung Electronics Türkiye Mal Alım Faturası (EF2026000007)',
+        totalDebit: 1440000, totalCredit: 1440000, createdAtUtc: ago(5),
+        lines: [
+            { id: 'jel-3a', chartOfAccountId: coaid(5), chartOfAccountCode: '153', chartOfAccountName: 'Ticari Mallar',   debit: 1200000, credit: 0,       description: 'Merkez Depo Mal Girişi' },
+            { id: 'jel-3b', chartOfAccountId: coaid(6), chartOfAccountCode: '191', chartOfAccountName: 'İndirilecek KDV', debit: 240000,  credit: 0,       description: '%20 İndirilecek KDV' },
+            { id: 'jel-3c', chartOfAccountId: coaid(7), chartOfAccountCode: '320', chartOfAccountName: 'Satıcılar',       debit: 0,       credit: 1440000, description: 'Samsung Türkiye Cari Alacak' },
+        ]
+    },
+    {
+        id: jeid(4), voucherNo: 'YEV-2026-000145', entryDateUtc: ago(6), status: JournalEntryStatus.Posted,
+        description: 'Turkcell Teknoloji A.Ş. ₺1.800.000 Banka Tahsilat Kaydı',
+        totalDebit: 1800000, totalCredit: 1800000, createdAtUtc: ago(6),
+        lines: [
+            { id: 'jel-4a', chartOfAccountId: coaid(2), chartOfAccountCode: '102', chartOfAccountName: 'Banka',    debit: 1800000, credit: 0,       description: 'Garanti BBVA EFT Girişi' },
+            { id: 'jel-4b', chartOfAccountId: coaid(3), chartOfAccountCode: '120', chartOfAccountName: 'Alıcılar', debit: 0,       credit: 1800000, description: 'Turkcell Cari Tahsilat' },
+        ]
+    },
+    {
+        id: jeid(5), voucherNo: 'YEV-2026-000146', entryDateUtc: ago(8), status: JournalEntryStatus.Posted,
+        description: 'Aralık Dönemi İkitelli Merkez Depo & Şube Kira Gideri Tahakkuku',
+        totalDebit: 186000, totalCredit: 186000, createdAtUtc: ago(8),
+        lines: [
+            { id: 'jel-5a', chartOfAccountId: coaid(18), chartOfAccountCode: '632', chartOfAccountName: 'Genel Yönetim Giderleri',     debit: 186000, credit: 0,      description: 'Brüt Depo & Ofis Kirası' },
+            { id: 'jel-5b', chartOfAccountId: coaid(9),  chartOfAccountCode: '360', chartOfAccountName: 'Ödenecek Vergiler ve Fonlar', debit: 0,      credit: 37200,  description: '%20 Kira Stopajı' },
+            { id: 'jel-5c', chartOfAccountId: coaid(2),  chartOfAccountCode: '102', chartOfAccountName: 'Banka',                       debit: 0,      credit: 148800, description: 'Net Kira Ödemesi' },
+        ]
+    },
+    {
+        id: jeid(6), voucherNo: 'YEV-2026-000147', entryDateUtc: ago(10), status: JournalEntryStatus.Posted,
+        description: 'Media Markt CEK-2026-003 Alacak Çeki Bankadan Tahsili',
+        totalDebit: 414400, totalCredit: 414400, createdAtUtc: ago(10),
+        lines: [
+            { id: 'jel-6a', chartOfAccountId: coaid(2), chartOfAccountCode: '102', chartOfAccountName: 'Banka',            debit: 414400, credit: 0,      description: 'Garanti BBVA Takas Tahsili' },
+            { id: 'jel-6b', chartOfAccountId: coaid(4), chartOfAccountCode: '121', chartOfAccountName: 'Alacak Senetleri', debit: 0,      credit: 414400, description: 'CEK-2026-003 Kapanış' },
+        ]
+    },
+    {
+        id: jeid(7), voucherNo: 'YEV-2026-000148', entryDateUtc: ago(12), status: JournalEntryStatus.Posted,
+        description: 'Kasım Dönemi KDV Mahsup & Ödenecek Vergi Tahakkuku',
+        totalDebit: 468200, totalCredit: 468200, createdAtUtc: ago(12),
+        lines: [
+            { id: 'jel-7a', chartOfAccountId: coaid(10), chartOfAccountCode: '391', chartOfAccountName: 'Hesaplanan KDV',              debit: 468200, credit: 0,      description: '391 Hesap Kapanışı' },
+            { id: 'jel-7b', chartOfAccountId: coaid(6),  chartOfAccountCode: '191', chartOfAccountName: 'İndirilecek KDV',             debit: 0,      credit: 319400, description: '191 Hesap Mahsubu' },
+            { id: 'jel-7c', chartOfAccountId: coaid(9),  chartOfAccountCode: '360', chartOfAccountName: 'Ödenecek Vergiler ve Fonlar', debit: 0,      credit: 148800, description: 'Ödenecek KDV Beyannamesi' },
+        ]
+    },
+    {
+        id: jeid(8), voucherNo: 'YEV-2026-000149', entryDateUtc: ago(1), status: JournalEntryStatus.Draft,
+        description: 'Aralık Dönemi Personel Bordro & SGK İşveren Tahakkuku (Onay Bekliyor)',
+        totalDebit: 642500, totalCredit: 642500, createdAtUtc: ago(1),
+        lines: [
+            { id: 'jel-8a', chartOfAccountId: coaid(18), chartOfAccountCode: '632', chartOfAccountName: 'Genel Yönetim Giderleri',     debit: 412000, credit: 0,      description: 'Yönetim & Finans Personeli' },
+            { id: 'jel-8b', chartOfAccountId: coaid(17), chartOfAccountCode: '631', chartOfAccountName: 'Pazarlama Satış Dağıtım Giderleri', debit: 230500, credit: 0, description: 'Saha Satış & Depo Ekibi' },
+            { id: 'jel-8c', chartOfAccountId: coaid(9),  chartOfAccountCode: '360', chartOfAccountName: 'Ödenecek Vergiler ve Fonlar', debit: 0,      credit: 184500, description: 'Gelir Vergisi + SGK Kesintileri' },
+            { id: 'jel-8d', chartOfAccountId: coaid(2),  chartOfAccountCode: '102', chartOfAccountName: 'Banka',                       debit: 0,      credit: 458000, description: 'Net Maaş Ödeme Havuzu' },
+        ]
+    },
+    {
+        id: jeid(9), voucherNo: 'YEV-2026-000150', entryDateUtc: ago(0), status: JournalEntryStatus.Draft,
+        description: '4. Çeyrek Sabit Kıymet Amortisman & Banka Komisyon Gideri (Taslak)',
+        totalDebit: 98400, totalCredit: 98400, createdAtUtc: ago(0),
+        lines: [
+            { id: 'jel-9a', chartOfAccountId: coaid(18), chartOfAccountCode: '632', chartOfAccountName: 'Genel Yönetim Giderleri', debit: 84200, credit: 0,     description: 'Q4 Sabit Kıymet Amortismanı' },
+            { id: 'jel-9b', chartOfAccountId: coaid(20), chartOfAccountCode: '780', chartOfAccountName: 'Finansman Giderleri',     debit: 14200, credit: 0,     description: 'POS & Kredi Faiz Masrafları' },
+            { id: 'jel-9c', chartOfAccountId: coaid(2),  chartOfAccountCode: '102', chartOfAccountName: 'Banka',                   debit: 0,     credit: 98400, description: 'Dönem Sonu Mahsup' },
+        ]
+    },
+    {
+        id: jeid(10), voucherNo: 'YEV-2026-000138', entryDateUtc: ago(16), status: JournalEntryStatus.Reversed,
+        description: 'Mükerrer POS Komisyon Kaydı — Ters Kayıt ile İptal Edildi',
+        totalDebit: 19450, totalCredit: 19450, createdAtUtc: ago(16),
+        lines: [
+            { id: 'jel-10a', chartOfAccountId: coaid(20), chartOfAccountCode: '780', chartOfAccountName: 'Finansman Giderleri', debit: 19450, credit: 0,     description: 'Hatalı Komisyon Tahakkuku' },
+            { id: 'jel-10b', chartOfAccountId: coaid(2),  chartOfAccountCode: '102', chartOfAccountName: 'Banka',               debit: 0,     credit: 19450, description: 'Ters Kayıt İptali' },
+        ]
+    },
+];
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 22. BİLDİRİMLER (GET /api/notifications)
+// ═════════════════════════════════════════════════════════════════════════════
+export const DEMO_NOTIFICATIONS = [
+    { id: 'ntf-1', type: 'warning', title: '8 Ürün Kritik Stok Seviyesinin Altında', message: 'Sony 75" BRAVIA (2 ad), MacBook Pro M3 (3 ad) ve Dyson V15 (3 ad) için acil ikmal siparişi öneriliyor.', isRead: false, link: '/stock-movements', createdAtUtc: new Date(Date.now() - 12 * 60000).toISOString() },
+    { id: 'ntf-2', type: 'error',   title: 'Protestolu Senet Uyarısı (SEN-2026-001)', message: 'Vatan Bilgisayar ₺126.939 tutarlı senet vadesi 15 gün geçti. Tahsilat ekibi aksiyonu bekleniyor.', isRead: false, link: '/finance-hub', createdAtUtc: new Date(Date.now() - 48 * 60000).toISOString() },
+    { id: 'ntf-3', type: 'success', title: 'e-Fatura GİB Onayı Tamamlandı', message: 'Turkcell Teknoloji A.Ş. (EF2026000004 · ₺2.179.957) ve Koç Sistem faturaları GİB tarafından onaylandı.', isRead: false, link: '/invoices/e-fatura', createdAtUtc: new Date(Date.now() - 2 * 3600000).toISOString() },
+    { id: 'ntf-4', type: 'info',    title: 'Yeni B2B Bayi Siparişi Geldi', message: 'Anadolu Teknik A.Ş. B2B portal üzerinden ₺142.800 tutarında toptan sipariş oluşturdu.', isRead: false, link: '/commercial-hub', createdAtUtc: new Date(Date.now() - 4 * 3600000).toISOString() },
+    { id: 'ntf-5', type: 'warning', title: 'KDV Beyannamesine 11 Gün Kaldı', message: 'Aralık dönemi KDV-1 (₺148.800) ve Muhtasar beyanname hazırlıkları Vergi Takvimi\'nde bekliyor.', isRead: false, link: '/finance-hub', createdAtUtc: new Date(Date.now() - 6 * 3600000).toISOString() },
+    { id: 'ntf-6', type: 'info',    title: '4 Banka Hareketi Eşleşme Bekliyor', message: 'Garanti BBVA (₺463.993) ve İş Bankası (₺285.583) gelen EFT kayıtları cari faturalarla eşleştirilebilir.', isRead: true,  link: '/treasury', createdAtUtc: ago(1) },
+    { id: 'ntf-7', type: 'success', title: 'Kadıköy Şube Sayımı Tamamlandı', message: 'SYM-2026-038 sayım oturumu uygulandı: 5 kalem güncellendi, net +1 adet stok farkı işlendi.', isRead: true,  link: '/inventory-count', createdAtUtc: ago(2) },
+    { id: 'ntf-8', type: 'warning', title: 'Trendyol İade Talebi Onay Bekliyor', message: 'Sipariş #TY-984210 için ₺12.499 tutarlı iade talebi ve e-Gider Pusulası taslağı incelemenizi bekliyor.', isRead: true,  link: '/commercial-hub', createdAtUtc: ago(2) },
+];
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 23. DUYURULAR (GET /api/announcements)
+// ═════════════════════════════════════════════════════════════════════════════
+export const DEMO_ANNOUNCEMENTS = [
+    { id: 'ann-1', title: '2026 Yıl Sonu Envanter Sayım Takvimi Açıklandı', content: 'Merkez Ana Depo, Kadıköy, Ankara ve İzmir depolarında yıl sonu fiziksel sayımı 28-30 Aralık tarihleri arasında mobil barkod sayım modülü üzerinden yapılacaktır.', isPublished: true, priority: 3, startsAtUtc: ago(2), endsAtUtc: fwd(20), publishedAtUtc: ago(2), createdAtUtc: ago(2) },
+    { id: 'ann-2', title: 'GİB e-İrsaliye ve e-Fatura Yeni Şema Güncellemesi', content: 'UBL-TR 1.2.1 zorunlu alanları (taşıyıcı plaka, şoför TCKN ve GTİP kodları) StokNet e-Belge entegrasyonuna otomatik olarak tanımlandı.', isPublished: true, priority: 2, startsAtUtc: ago(6), endsAtUtc: fwd(30), publishedAtUtc: ago(6), createdAtUtc: ago(6) },
+    { id: 'ann-3', title: 'B2B VIP Bayi Kampanyası: Aralık Özel %18 İskonto', content: 'Aralık ayı boyunca ₺100.000 üzeri bayi portalı siparişlerinde ek %3 peşin ödeme iskontosu ve ücretsiz aynı gün sevkiyat aktif edildi.', isPublished: true, priority: 2, startsAtUtc: ago(9), endsAtUtc: fwd(15), publishedAtUtc: ago(9), createdAtUtc: ago(9) },
+    { id: 'ann-4', title: 'POS Valör & Banka Ekstre Otomatik Eşleştirme Yayında', content: 'Hazine modülünde Garanti BBVA ve İş Bankası ekstrelerinizi CSV/Excel yükleyerek açık cari faturalarla tek tıkla eşleştirebilirsiniz.', isPublished: true, priority: 1, startsAtUtc: ago(14), endsAtUtc: fwd(45), publishedAtUtc: ago(14), createdAtUtc: ago(14) },
+    { id: 'ann-5', title: 'KVKK Veri Güvenliği ve 2FA Zorunluluğu Hatırlatması', content: 'Finans ve Yönetici rolündeki tüm kullanıcıların yıl sonuna kadar hesap güvenlik ayarlarını doğrulaması gerekmektedir.', isPublished: true, priority: 1, startsAtUtc: ago(20), endsAtUtc: fwd(60), publishedAtUtc: ago(20), createdAtUtc: ago(20) },
+];
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 24. ALICI RİSK ÖZETİ (GET /api/cari-accounts/buyers/risk-summary)
+// ═════════════════════════════════════════════════════════════════════════════
+export const DEMO_BUYER_RISK_SUMMARY = {
+    totalBuyerCount: DEMO_BUYERS.length,
+    riskyBuyerCount: 5,
+    criticalBuyerCount: 3,
+    totalCurrentBalance: DEMO_BUYERS.reduce((s, b) => s + Math.max(0, b.currentBalance), 0),
+    totalOverdueAmount: 609495,
+    items: [
+        { cariAccountId: cid(7), cariAccountCode: 'MUS-007', cariAccountName: 'ÇiçekSepeti E-Ticaret A.Ş.',          currentBalance: 631954,  riskLimit: 200000,  maturityDays: 30, overdueAmount: 131973, maxOverdueDays: 11, riskUsageRate: 3.16, severity: 'critical' as const },
+        { cariAccountId: cid(4), cariAccountCode: 'MUS-004', cariAccountName: 'Amazon Türkiye Perakende Ltd. Şti.', currentBalance: 1688127, riskLimit: 1000000, maturityDays: 30, overdueAmount: 536978, maxOverdueDays: 42, riskUsageRate: 1.69, severity: 'critical' as const },
+        { cariAccountId: cid(1), cariAccountCode: 'MUS-001', cariAccountName: 'Teknosa İç ve Dış Ticaret A.Ş.',    currentBalance: 661488,  riskLimit: 500000,  maturityDays: 30, overdueAmount: 197495, maxOverdueDays: 14, riskUsageRate: 1.32, severity: 'critical' as const },
+        { cariAccountId: cid(6), cariAccountCode: 'MUS-006', cariAccountName: 'N11 Ticaret A.Ş.',                  currentBalance: 221202,  riskLimit: 350000,  maturityDays: 30, overdueAmount: 65000,  maxOverdueDays: 2,  riskUsageRate: 0.63, severity: 'warning'  as const },
+        { cariAccountId: cid(3), cariAccountCode: 'MUS-003', cariAccountName: 'Vatan Bilgisayar Ticaret A.Ş.',     currentBalance: 126939,  riskLimit: 400000,  maturityDays: 30, overdueAmount: 126939, maxOverdueDays: 18, riskUsageRate: 0.32, severity: 'warning'  as const },
+        { cariAccountId: cid(2), cariAccountCode: 'MUS-002', cariAccountName: 'Media Markt Turkey A.Ş.',           currentBalance: 285583,  riskLimit: 750000,  maturityDays: 45, overdueAmount: 285583, maxOverdueDays: 5,  riskUsageRate: 0.38, severity: 'warning'  as const },
+        { cariAccountId: cid(5), cariAccountCode: 'MUS-005', cariAccountName: 'Hepsiburada Elektronik Ticaret',    currentBalance: 70571,   riskLimit: 600000,  maturityDays: 45, overdueAmount: 0,      maxOverdueDays: 0,  riskUsageRate: 0.12, severity: 'stable'   as const },
+        { cariAccountId: cid(8), cariAccountCode: 'MUS-008', cariAccountName: 'Migros Ticaret A.Ş.',               currentBalance: 50497,   riskLimit: 450000,  maturityDays: 30, overdueAmount: 0,      maxOverdueDays: 0,  riskUsageRate: 0.11, severity: 'stable'   as const },
+    ]
+};
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 25. İK BORDRO / İZİN & SABİT KIYMET MUTABAKAT DEMO VERİSİ
+// ═════════════════════════════════════════════════════════════════════════════
+export const DEMO_HR_PAYROLL_PERIODS = [
+    { id: 'pay-2026-12', period: '2026-12', grossAmount: 62500, deductions: 14500, netAmount: 48000 },
+    { id: 'pay-2026-11', period: '2026-11', grossAmount: 62500, deductions: 14500, netAmount: 48000 },
+    { id: 'pay-2026-10', period: '2026-10', grossAmount: 60000, deductions: 13800, netAmount: 46200 },
+    { id: 'pay-2026-09', period: '2026-09', grossAmount: 60000, deductions: 13800, netAmount: 46200 },
+    { id: 'pay-2026-08', period: '2026-08', grossAmount: 58500, deductions: 13500, netAmount: 45000 },
+    { id: 'pay-2026-07', period: '2026-07', grossAmount: 58500, deductions: 13500, netAmount: 45000 },
+];
+
+export const DEMO_HR_LEAVE_OVERVIEW = {
+    balance: 14,
+    entries: [
+        { id: 'lv-1', grantYear: 2026, startDate: null,         endDate: null,         days: 20, status: 'Granted'  as const },
+        { id: 'lv-2', grantYear: null, startDate: '2026-07-13', endDate: '2026-07-17', days: 5,  status: 'Approved' as const },
+        { id: 'lv-3', grantYear: null, startDate: '2026-10-30', endDate: '2026-10-30', days: 1,  status: 'Approved' as const },
+        { id: 'lv-4', grantYear: null, startDate: '2026-12-28', endDate: '2026-12-30', days: 3,  status: 'Pending'  as const },
+    ]
+};
+
+export const DEMO_FIXED_ASSET_RECONCILIATION = {
+    asOf: '2026-12-31',
+    recorded: 412500,
+    posted: 348500,
+    open: 64000,
+    rows: [
+        { assetId: 'fa-1', assetName: 'Forklift 2.5 Ton Elektrikli (Linde)', period: 2026, periodDate: '2026-12-31', amount: 196000, voucherNo: 'YEV-2026-000141', status: 'Posted'  as const },
+        { assetId: 'fa-2', assetName: 'Fiat Doblo Cargo 34 KOB 418',         period: 2026, periodDate: '2026-12-31', amount: 112000, voucherNo: 'YEV-2026-000141', status: 'Posted'  as const },
+        { assetId: 'fa-3', assetName: 'Ağır Yük Depo Raf Sistemi (400 Palet)',period: 2026, periodDate: '2026-12-31', amount: 64000,  voucherNo: null,              status: 'Missing' as const },
+        { assetId: 'fa-4', assetName: 'Zebra El Terminali & Yazıcı Seti',    period: 2026, periodDate: '2026-12-31', amount: 40500,  voucherNo: 'YEV-2026-000150', status: 'Draft'   as const },
+    ]
+};
 

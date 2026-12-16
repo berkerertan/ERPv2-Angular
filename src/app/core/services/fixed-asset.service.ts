@@ -22,13 +22,17 @@ export interface AssetReconciliation {
     }[];
 }
 
-const STORAGE_KEY = 'stoknet_fixed_assets_v1';
+const STORAGE_KEY = 'stoknet_fixed_assets_v2';
 
 const SEED_ASSETS: FixedAsset[] = [
-    { id: 'fa-1', assetNo: 'SK-2024-001', name: 'Forklift 2.5 Ton Elektrikli (Linde)', category: 'Makine & Teçhizat', purchaseDate: '2024-03-15', purchaseCost: 980000, usefulLifeYears: 5, method: 'StraightLine', accumulatedDepreciation: 392000, location: 'Merkez Depo', status: 'Active' },
-    { id: 'fa-2', assetNo: 'SK-2025-004', name: 'Fiat Doblo Cargo 34 KOB 418', category: 'Taşıtlar', purchaseDate: '2025-01-20', purchaseCost: 1120000, usefulLifeYears: 5, method: 'StraightLine', accumulatedDepreciation: 224000, location: 'Sevkiyat Filosu', status: 'Active' },
-    { id: 'fa-3', assetNo: 'SK-2025-009', name: 'Ağır Yük Depo Raf Sistemi (400 Palet)', category: 'Depo Altyapı', purchaseDate: '2025-06-10', purchaseCost: 640000, usefulLifeYears: 10, method: 'StraightLine', accumulatedDepreciation: 64000, location: 'Merkez Depo', status: 'Active' },
-    { id: 'fa-4', assetNo: 'SK-2026-012', name: 'Zebra El Terminali & Yazıcı Seti (6 Adet)', category: 'Demirbaş & IT', purchaseDate: '2026-02-01', purchaseCost: 185000, usefulLifeYears: 4, method: 'DecliningBalance', accumulatedDepreciation: 46250, location: 'Depo & POS', status: 'Active' }
+    { id: 'fa-1', assetNo: 'SK-2024-001', name: 'Forklift 2.5 Ton Elektrikli (Linde)',        category: 'Makine & Teçhizat', purchaseDate: '2024-03-15', purchaseCost: 980000,  usefulLifeYears: 5,  method: 'StraightLine',     accumulatedDepreciation: 392000, location: 'Merkez Depo',      status: 'Active' },
+    { id: 'fa-2', assetNo: 'SK-2025-004', name: 'Fiat Doblo Cargo 34 KOB 418',                category: 'Taşıtlar',          purchaseDate: '2025-01-20', purchaseCost: 1120000, usefulLifeYears: 5,  method: 'StraightLine',     accumulatedDepreciation: 224000, location: 'Sevkiyat Filosu',  status: 'Active' },
+    { id: 'fa-3', assetNo: 'SK-2025-009', name: 'Ağır Yük Depo Raf Sistemi (400 Palet)',      category: 'Depo Altyapı',      purchaseDate: '2025-06-10', purchaseCost: 640000,  usefulLifeYears: 10, method: 'StraightLine',     accumulatedDepreciation: 64000,  location: 'Merkez Depo',      status: 'Active' },
+    { id: 'fa-4', assetNo: 'SK-2026-012', name: 'Zebra El Terminali & Yazıcı Seti (6 Adet)',  category: 'Demirbaş & IT',     purchaseDate: '2026-02-01', purchaseCost: 185000,  usefulLifeYears: 4,  method: 'DecliningBalance', accumulatedDepreciation: 46250,  location: 'Depo & POS',       status: 'Active' },
+    { id: 'fa-5', assetNo: 'SK-2025-014', name: 'CNC Fiber Lazer Kesim Tezgahı 3kW',          category: 'Makine & Teçhizat', purchaseDate: '2025-04-12', purchaseCost: 1850000, usefulLifeYears: 8,  method: 'StraightLine',     accumulatedDepreciation: 231250, location: 'Üretim Hattı B',   status: 'Active' },
+    { id: 'fa-6', assetNo: 'SK-2025-018', name: 'Mercedes Sprinter 316 CDI (34 ERP 890)',     category: 'Taşıtlar',          purchaseDate: '2025-08-05', purchaseCost: 2150000, usefulLifeYears: 5,  method: 'StraightLine',     accumulatedDepreciation: 430000, location: 'Sevkiyat Filosu',  status: 'Active' },
+    { id: 'fa-7', assetNo: 'SK-2026-015', name: 'Dell PowerEdge R750 ERP Sunucu Kabini',      category: 'Demirbaş & IT',     purchaseDate: '2026-01-10', purchaseCost: 420000,  usefulLifeYears: 4,  method: 'DecliningBalance', accumulatedDepreciation: 105000, location: 'Merkez Sistem Odası', status: 'Active' },
+    { id: 'fa-8', assetNo: 'SK-2024-008', name: 'Aksa 110kVA Dizel Yedek Jeneratör',          category: 'Makine & Teçhizat', purchaseDate: '2024-09-18', purchaseCost: 560000,  usefulLifeYears: 10, method: 'StraightLine',     accumulatedDepreciation: 112000, location: 'Merkez Bina Bahçe',status: 'Active' }
 ];
 
 @Injectable({ providedIn: 'root' })
