@@ -195,6 +195,23 @@
             </div>
             }
         </div>
+        @if (progress.history?.length) {
+        <div class="detail-items">
+            <div class="detail-items__title">Mal Kabul Geçmişi</div>
+            @for (receipt of progress.history; track receipt.id) {
+            <details>
+                <summary>{{ receipt.receivedAtUtc | date:'medium' }} · {{ receipt.lines.length }} kalem</summary>
+                @for (line of receipt.lines; track line.orderLineId) {
+                <div class="detail-item-row">
+                    <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
+                    <span>{{ line.quantity | number:'1.0-3' }}</span>
+                    <span>{{ line.unitPrice | currency:'TRY':'symbol':'1.2-2' }}</span>
+                </div>
+                }
+            </details>
+            }
+        </div>
+        }
         }
         @if (receiptError()) {
         <div class="form-error" role="alert">{{ receiptError() }}</div>
