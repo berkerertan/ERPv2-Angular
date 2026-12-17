@@ -400,7 +400,7 @@ export class ExpensesComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-masraflar-${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `multifo-masraflar-${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         this.toast.success('CSV İndirildi', `${this.filtered().length} masraf kaydı dışa aktarıldı.`);

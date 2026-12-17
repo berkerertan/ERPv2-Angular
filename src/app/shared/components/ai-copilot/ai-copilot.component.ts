@@ -11,14 +11,14 @@ import { CopilotActionLink, CopilotMessage, ErpCopilotService } from '../../../c
     template: `
     @if (copilot.isOpen()) {
       <div class="cop-backdrop" (click)="copilot.close()"></div>
-      <aside class="cop-drawer" role="dialog" aria-label="StokNet AI ERP Asistanı">
+      <aside class="cop-drawer" role="dialog" aria-label="Multifo AI ERP Asistanı">
         <div class="cop-head">
           <div class="cop-title-row">
             <div class="cop-orb">
               <span class="material-icons-outlined">auto_awesome</span>
             </div>
             <div>
-              <h2>StokNet AI Copilot</h2>
+              <h2>Multifo AI Copilot</h2>
               <p>Tüm ERP modüllerinden canlı analiz · <kbd>Ctrl+I</kbd></p>
             </div>
           </div>

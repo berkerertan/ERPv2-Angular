@@ -26,7 +26,7 @@ export interface ClassifiedStockItem {
     recommendedAction: string;
 }
 
-const STORAGE_KEY = 'stoknet_abc_stock_v2';
+const STORAGE_KEY = 'multifo_abc_stock_v2';
 
 const SEED_ITEMS: StockVelocityItem[] = [
     { id: 'abc-1',  sku: 'STK-0014', productName: 'Bosch GSR 18V-55 Akülü Vidalama',          category: 'El Aletleri',  stockQty: 42,  stockValue: 203700, annualRevenue: 1480000, daysSinceLastSale: 1,   suggestedClearancePct: 0 },

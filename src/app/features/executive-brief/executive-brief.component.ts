@@ -357,7 +357,7 @@ export class ExecutiveBriefComponent implements OnInit {
 
     copyBrief(): void {
         const lines = [
-            `STOKNET YÖNETİCİ HAFTALIK ÖZETİ (${this.todayLabel})`,
+            `MULTIFO YÖNETİCİ HAFTALIK ÖZETİ (${this.todayLabel})`,
             `Operasyon Sağlık Skoru: ${this.healthScore()}/100`,
             `• Ağırlıklı CRM Tahmini: ₺${this.crmWeighted().toLocaleString('tr-TR')} (${this.openDealsCount()} açık fırsat)`,
             `• Aylık Tekrarlayan Gelir (MRR): ₺${this.activeMrr().toLocaleString('tr-TR')} (${this.activeContractsCount()} sözleşme)`,

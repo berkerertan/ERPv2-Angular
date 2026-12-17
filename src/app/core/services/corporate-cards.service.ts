@@ -16,7 +16,7 @@ export interface CorporateCardTx {
     receiptNo?: string;
 }
 
-const STORAGE_KEY = 'stoknet_corporate_cards_v2';
+const STORAGE_KEY = 'multifo_corporate_cards_v2';
 
 const SEED_TX: CorporateCardTx[] = [
     { id: 'cc-1', cardHolder: 'Mert Demir',   bankAndLast4: 'Garanti · 4821',    txDate: '2026-12-15', merchant: 'Opet İstasyonu Kartal',        category: 'Yakıt & Filo',        amount: 3450,  receiptMatched: true,  receiptNo: 'FIS-90124' },

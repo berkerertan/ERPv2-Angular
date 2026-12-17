@@ -355,7 +355,7 @@ export class PosSettlementComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-pos-valor-${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `multifo-pos-valor-${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         this.toast.success('CSV İndirildi', `${this.filtered().length} POS partisi dışa aktarıldı.`);

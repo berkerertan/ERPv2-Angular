@@ -194,12 +194,12 @@ export class CollectionPlansComponent implements OnInit {
         const iban = 'TR32 0006 1005 1978 6457 8413 26 (Garanti BBVA)';
 
         if (this.waTone() === 'friendly') {
-            return `Merhaba ${item.cariName} Finans Ekibi,\n\nCari hesabınızda (${item.cariCode}) vadesi ${item.overdueDays} gün geçmiş ${amountStr} (toplam bakiye ${totalStr}) açık tutar görünmektedir. Ödeme planınızı paylaşabilirseniz çok seviniriz.\n\nHavale/EFT IBAN: ${iban}\nİyi çalışmalar dileriz — StokNet Finans`;
+            return `Merhaba ${item.cariName} Finans Ekibi,\n\nCari hesabınızda (${item.cariCode}) vadesi ${item.overdueDays} gün geçmiş ${amountStr} (toplam bakiye ${totalStr}) açık tutar görünmektedir. Ödeme planınızı paylaşabilirseniz çok seviniriz.\n\nHavale/EFT IBAN: ${iban}\nİyi çalışmalar dileriz — Multifo Finans`;
         }
         if (this.waTone() === 'formal') {
-            return `Sayın ${item.cariName} Yetkilisi,\n\n${item.cariCode} numaralı cari hesabınıza ait ${amountStr} tutarındaki bakiyenin vadesi ${item.overdueDays} gün aşmıştır (Risk limit kullanımı: %${Math.round(item.riskUsageRate * 100)}). Sevkiyat sürekliliği açısından 3 iş günü içinde ödeme teyidinizi rica ederiz.\n\nIBAN: ${iban}\nStokNet Finans & Tahsilat`;
+            return `Sayın ${item.cariName} Yetkilisi,\n\n${item.cariCode} numaralı cari hesabınıza ait ${amountStr} tutarındaki bakiyenin vadesi ${item.overdueDays} gün aşmıştır (Risk limit kullanımı: %${Math.round(item.riskUsageRate * 100)}). Sevkiyat sürekliliği açısından 3 iş günü içinde ödeme teyidinizi rica ederiz.\n\nIBAN: ${iban}\nMultifo Finans & Tahsilat`;
         }
-        return `Sayın ${item.cariName} Yetkilisi,\n\nGecikmiş ${amountStr} tutarındaki bakiyenizi kolaylıkla kapatabilmeniz için ${instCount} eşit taksitli (${perInst} × ${instCount} ay) yapılandırma planı hazırladık. İlk taksit onayıyla cari risk blokajınız anında kaldırılacaktır.\n\nIBAN: ${iban}\nOnay için bu mesaja "ONAY" yazmanız yeterlidir. — StokNet Finans`;
+        return `Sayın ${item.cariName} Yetkilisi,\n\nGecikmiş ${amountStr} tutarındaki bakiyenizi kolaylıkla kapatabilmeniz için ${instCount} eşit taksitli (${perInst} × ${instCount} ay) yapılandırma planı hazırladık. İlk taksit onayıyla cari risk blokajınız anında kaldırılacaktır.\n\nIBAN: ${iban}\nOnay için bu mesaja "ONAY" yazmanız yeterlidir. — Multifo Finans`;
     }
 
     copyWhatsappMessage(): void {

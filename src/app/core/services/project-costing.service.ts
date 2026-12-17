@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ErpProject, ProjectStatus } from '../models/project-costing.model';
 
-const STORAGE_KEY = 'stoknet_projects_costing_v2';
+const STORAGE_KEY = 'multifo_projects_costing_v2';
 
 const SEED_PROJECTS: ErpProject[] = [
     { id: 'prj-1', projectCode: 'PRJ-2026-01', name: 'Kuzey Tekstil Fabrika LED Aydınlatma',        customerName: 'Kuzey Tekstil Sanayi',              managerName: 'Emre Yılmaz',  startDate: '2026-11-01', dueDate: '2026-12-30', contractValue: 480000,  materialCost: 268000, laborAndExpenseCost: 74000,  progressPct: 78,  status: 'Active' },

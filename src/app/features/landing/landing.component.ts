@@ -26,7 +26,7 @@ interface PricingPlan {
 export class LandingComponent implements OnInit, OnDestroy {
     public authService = inject(AuthService);
     private featureInterval: ReturnType<typeof setInterval> | null = null;
-    readonly offlineDownloadUrl = `${environment.apiUrl}/downloads/ERPv2-Offline-Package.zip`;
+    readonly offlineDownloadUrl = `${environment.apiUrl}/downloads/Multifo-Offline-Package.zip`;
 
     isScrolled = signal(false);
     billingAnnual = signal(false);
@@ -155,7 +155,7 @@ export class LandingComponent implements OnInit, OnDestroy {
             name: 'Ahmet Yılmaz',
             role: 'Market sahibi, İstanbul',
             avatar: 'AY',
-            text: 'StokNet sayesinde kasadan stoğa kadar her şeyi tek sistemden yönetiyorum. Aylık ciddi bir iş gücü tasarrufu sağladık.',
+            text: 'Multifo sayesinde kasadan stoğa kadar her şeyi tek sistemden yönetiyorum. Aylık ciddi bir iş gücü tasarrufu sağladık.',
             rating: 5
         },
         {

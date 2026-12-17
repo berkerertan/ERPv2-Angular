@@ -58,7 +58,7 @@ export class BackupKvkkComponent {
     downloadFullBackup(): void {
         const snapshot: Record<string, unknown> = {
             exportedAt: new Date().toISOString(),
-            app: 'StokNet KOBİ ERP',
+            app: 'Multifo KOBİ ERP',
             modules: {}
         };
         const mods: Record<string, unknown> = {};
@@ -77,11 +77,11 @@ export class BackupKvkkComponent {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-erp-yedek-${new Date().toISOString().split('T')[0]}.json`;
+        a.download = `multifo-erp-yedek-${new Date().toISOString().split('T')[0]}.json`;
         a.click();
         URL.revokeObjectURL(url);
 
         this.lastBackup.set(new Date().toLocaleTimeString('tr-TR'));
-        this.toast.success('Yedek İndirildi', 'Tüm StokNet modül verileri JSON olarak indirildi.');
+        this.toast.success('Yedek İndirildi', 'Tüm Multifo modül verileri JSON olarak indirildi.');
     }
 }

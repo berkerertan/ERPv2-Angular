@@ -51,7 +51,7 @@ Thumbs.db
 src/environments/environment.local.ts
 src/environments/environment.secrets.ts
 
-# ── StokNet: Proje özel ignore ───────────────────────────────────────────────
+# ── Multifo: Proje özel ignore ───────────────────────────────────────────────
 
 # Build ve log çıktıları
 build.log

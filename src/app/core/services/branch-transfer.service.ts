@@ -20,7 +20,7 @@ export interface BranchTransferOrder {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_branch_transfers_v2';
+const STORAGE_KEY = 'multifo_branch_transfers_v2';
 
 const SEED_TRANSFERS: BranchTransferOrder[] = [
     {

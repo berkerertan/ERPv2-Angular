@@ -350,7 +350,7 @@ export class SalesCommissionComponent implements OnInit {
 
     copyPayrollSummary(): void {
         const lines = [
-            'STOKNET PLASİYER PRİM HAKEDİŞ BORDROSU',
+            'MULTIFO PLASİYER PRİM HAKEDİŞ BORDROSU',
             ...this.rows().map(x =>
                 `• ${x.rep.repCode} ${x.rep.fullName} (${x.rep.region}): Kota %${x.calc.attainmentPct} | Oran %${x.calc.effectiveRatePct} | Hak Edilen: ₺${x.calc.earnedCommission.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} [${this.statusLabel(x.rep.status)}]`
             ),

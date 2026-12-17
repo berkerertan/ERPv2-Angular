@@ -22,7 +22,7 @@ export interface AssetReconciliation {
     }[];
 }
 
-const STORAGE_KEY = 'stoknet_fixed_assets_v2';
+const STORAGE_KEY = 'multifo_fixed_assets_v2';
 
 const SEED_ASSETS: FixedAsset[] = [
     { id: 'fa-1', assetNo: 'SK-2024-001', name: 'Forklift 2.5 Ton Elektrikli (Linde)',        category: 'Makine & Teçhizat', purchaseDate: '2024-03-15', purchaseCost: 980000,  usefulLifeYears: 5,  method: 'StraightLine',     accumulatedDepreciation: 392000, location: 'Merkez Depo',      status: 'Active' },

@@ -507,7 +507,7 @@ export class ErpCopilotService {
                 const openDeals = ctx.crm.filter(d => d.stage !== 'Won' && d.stage !== 'Lost').reduce((s, d) => s + d.value, 0);
                 return {
                     id, intent: 'briefing', timestamp: now,
-                    title: 'StokNet Günlük KOBİ Yönetici Brifingi',
+                    title: 'Multifo Günlük KOBİ Yönetici Brifingi',
                     summary: 'Tüm operasyonlardan canlı toplanan nakit, stok, tahsilat ve satış sinyallerinizin anlık özeti hazır:',
                     metrics: [
                         { label: 'TL Likidite', value: fmtTry(bankTry + cashTry), tone: 'lime' },

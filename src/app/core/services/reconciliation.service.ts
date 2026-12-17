@@ -5,7 +5,7 @@ import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CariReconciliation, ReconciliationStatus } from '../models/reconciliation.model';
 
-const STORAGE_KEY = 'stoknet_reconciliations_v2';
+const STORAGE_KEY = 'multifo_reconciliations_v2';
 
 const SEED_RECONCILIATIONS: CariReconciliation[] = [
     { id: 'rec-1', period: '2026-11', type: 'BS',      cariName: 'Anadolu Teknik A.Ş.',                 taxNumber: '1234567890', contactEmail: 'muhasebe@anadoluteknik.com.tr',  contactPhone: '+90 212 444 01 90', documentCount: 14, amount: 391991,  currency: 'TRY', status: 'Confirmed', sentAt: '2026-12-02', respondedAt: '2026-12-03' },

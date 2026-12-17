@@ -220,7 +220,7 @@ export function findMaterialsAcrossLayouts(
     return hits.sort((a, b) => a.distanceMeters - b.distanceMeters);
 }
 
-const STORAGE_KEY = 'stoknet_warehouse_layouts_v1';
+const STORAGE_KEY = 'multifo_warehouse_layouts_v1';
 
 @Injectable({ providedIn: 'root' })
 export class WarehouseLayoutService {

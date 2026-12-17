@@ -36,7 +36,9 @@
                     <tbody>
                         @for (row of trialRows(); track row.accountId) {
                             <tr>
-                                <td>{{ row.code }} {{ row.name }}</td>
+                                <td><button type="button" class="btn btn-secondary" (click)="openLedger(row)">
+                                    {{ row.code }} {{ row.name }}
+                                </button></td>
                                 <td>{{ row.openingBalance | number:'1.2-2' }}</td>
                                 <td>{{ row.debit | number:'1.2-2' }}</td>
                                 <td>{{ row.credit | number:'1.2-2' }}</td>
@@ -125,6 +127,54 @@
 </div>
 
 <!-- ═══ Hesap Ekleme/Düzenleme Modalı ═══ -->
+@if (ledgerAccount(); as account) {
+<div class="overlay" (click)="closeLedger()"></div>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="account-ledger-title">
+    <div class="modal-header">
+        <h2 id="account-ledger-title">Hesap ekstresi · {{ account.code }} {{ account.name }}</h2>
+        <button class="modal-close" type="button" aria-label="Kapat" (click)="closeLedger()">×</button>
+    </div>
+    @if (ledgerLoading()) {
+        <p role="status">Hesap ekstresi yükleniyor…</p>
+    } @else if (ledgerError()) {
+        <p class="form-error" role="alert">{{ ledgerError() }}</p>
+        <button type="button" class="btn btn-secondary" (click)="loadLedgerPage(ledger()?.page ?? 1)">Yeniden dene</button>
+    } @else if (ledger(); as result) {
+        <p>Devir bakiyesi {{ result.openingBalance | number:'1.2-2' }}</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Tarih</th><th>Fiş</th><th>Açıklama</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr></thead>
+                <tbody>
+                    @for (line of result.lines; track line.lineId) {
+                        <tr>
+                            <td>{{ line.entryDateUtc | date:'mediumDate':'UTC' }}</td>
+                            <td>{{ line.voucherNo }}</td>
+                            <td>
+                                {{ line.description }}
+                                @if (line.purchaseInvoiceId) {
+                                    <a class="row-link" [routerLink]="['/invoices', line.purchaseInvoiceType === archiveInvoiceType ? 'earsiv' : 'efatura']"
+                                        [queryParams]="{ invoiceId: line.purchaseInvoiceId }">Alış faturası</a>
+                                }
+                            </td>
+                            <td>{{ line.debit | number:'1.2-2' }}</td>
+                            <td>{{ line.credit | number:'1.2-2' }}</td>
+                            <td>{{ line.balance | number:'1.2-2' }}</td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="6">Bu dönemde hesap hareketi bulunmuyor.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" [disabled]="result.page === 1" (click)="loadLedgerPage(result.page - 1)">Önceki</button>
+            <span>Sayfa {{ result.page }}</span>
+            <button type="button" class="btn btn-secondary" [disabled]="!result.hasMore" (click)="loadLedgerPage(result.page + 1)">Sonraki</button>
+        </div>
+    }
+</div>
+}
+
 @if (showModal()) {
 <div class="overlay" (click)="showModal.set(false)"></div>
 <div class="modal" style="width: 440px;">

@@ -19,7 +19,7 @@ export interface VaultDocument {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_document_vault_v2';
+const STORAGE_KEY = 'multifo_document_vault_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();

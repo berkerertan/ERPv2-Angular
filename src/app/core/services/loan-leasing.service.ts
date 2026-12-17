@@ -21,7 +21,7 @@ export interface LoanFacility {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_loan_leasing_v2';
+const STORAGE_KEY = 'multifo_loan_leasing_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();

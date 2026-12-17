@@ -22,7 +22,7 @@ export interface PosSettlementBatch {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_pos_settlement_v2';
+const STORAGE_KEY = 'multifo_pos_settlement_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();

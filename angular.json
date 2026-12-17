@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "StokNet": {
+    "Multifo": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:class": {
@@ -84,10 +84,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "StokNet:build:production"
+              "buildTarget": "Multifo:build:production"
             },
             "development": {
-              "buildTarget": "StokNet:build:development"
+              "buildTarget": "Multifo:build:development"
             }
           },
           "defaultConfiguration": "development"

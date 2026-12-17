@@ -65,7 +65,7 @@ export class AuthService {
         // Çoklu sekme oturum senkronizasyonu: başka sekmede çıkış yapıldığında bu sekmeyi de kapat
         if (typeof window !== 'undefined') {
             window.addEventListener('storage', (event: StorageEvent) => {
-                if (event.key === null || (event.key === 'stoknet_token' && !event.newValue)) {
+                if (event.key === null || (event.key === 'multifo_token' && !event.newValue)) {
                     this.tokenSignal.set(null);
                     this.currentUserSignal.set(null);
                     this.sessionTickSignal.set(Date.now());
@@ -87,7 +87,7 @@ export class AuthService {
                         userName: 'demo',
                         role: 'User',
                         tenantId: 'demo-tenant',
-                        tenantName: 'StokNet Demo İşletme A.Ş.',
+                        tenantName: 'Multifo Demo İşletme A.Ş.',
                         subscriptionPlan: SubscriptionPlan.Enterprise,
                         subscriptionStatus: SubscriptionStatus.Active,
                         features: ['all']
@@ -142,7 +142,7 @@ export class AuthService {
 
     /** Access token yenile */
     refreshToken(): Observable<AuthResponse> {
-        const refreshToken = localStorage.getItem('stoknet_refresh_token');
+        const refreshToken = localStorage.getItem('multifo_refresh_token');
         if (!refreshToken) {
             return throwError(() => new Error('No refresh token'));
         }
@@ -243,7 +243,7 @@ export class AuthService {
     }
 
     logout(): void {
-        const refreshToken = localStorage.getItem('stoknet_refresh_token');
+        const refreshToken = localStorage.getItem('multifo_refresh_token');
         if (refreshToken) {
             this.http.post(`${this.apiUrl}/logout`, { refreshToken } as LogoutRequest)
                 .subscribe({ error: () => {} });
@@ -274,8 +274,8 @@ export class AuthService {
         const mockToken = 'dev-mock-jwt-token';
         this.tokenSignal.set(mockToken);
         this.currentUserSignal.set(mockUser);
-        localStorage.setItem('stoknet_token', mockToken);
-        localStorage.setItem('stoknet_user', JSON.stringify(mockUser));
+        localStorage.setItem('multifo_token', mockToken);
+        localStorage.setItem('multifo_user', JSON.stringify(mockUser));
         if (role === 'SuperAdmin' || role === 'Admin') {
             this.router.navigate(['/admin/dashboard']);
         } else {
@@ -316,17 +316,17 @@ export class AuthService {
             accessTokenExpiresAtUtc: response.accessTokenExpiresAtUtc
         };
         this.currentUserSignal.set(user);
-        localStorage.setItem('stoknet_token', response.accessToken);
-        localStorage.setItem('stoknet_refresh_token', response.refreshToken);
-        localStorage.setItem('stoknet_user', JSON.stringify(user));
+        localStorage.setItem('multifo_token', response.accessToken);
+        localStorage.setItem('multifo_refresh_token', response.refreshToken);
+        localStorage.setItem('multifo_user', JSON.stringify(user));
     }
 
     clearAuth(): void {
         this.tokenSignal.set(null);
         this.currentUserSignal.set(null);
-        localStorage.removeItem('stoknet_token');
-        localStorage.removeItem('stoknet_refresh_token');
-        localStorage.removeItem('stoknet_user');
+        localStorage.removeItem('multifo_token');
+        localStorage.removeItem('multifo_refresh_token');
+        localStorage.removeItem('multifo_user');
         // Ortak bilgisayarda kiracılar/kullanıcılar arası yerel ERP verisi sızıntısını önle
         const keysToRemove: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
@@ -339,8 +339,8 @@ export class AuthService {
     }
 
     private loadFromStorage(): void {
-        const token = localStorage.getItem('stoknet_token');
-        const userStr = localStorage.getItem('stoknet_user');
+        const token = localStorage.getItem('multifo_token');
+        const userStr = localStorage.getItem('multifo_user');
         if (token && userStr) {
             try {
                 const parsedUser = JSON.parse(userStr) as User;

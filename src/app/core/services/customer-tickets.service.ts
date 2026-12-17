@@ -21,7 +21,7 @@ export interface CustomerTicket {
     createdDate: string;
 }
 
-const STORAGE_KEY = 'stoknet_customer_tickets_v2';
+const STORAGE_KEY = 'multifo_customer_tickets_v2';
 
 const SEED_TICKETS: CustomerTicket[] = [
     { id: 'tkt-1', ticketNo: 'DST-2026-301', customerName: 'Kuzey Yapı Market Ltd.',             category: 'Kargo Hasarı',   subject: '3 koliden 1 adedinin dış ambalajı ezilmiş, tutanak tutuldu',           priority: 'Urgent', slaHours: 4,  elapsedHours: 3,  assignedTo: 'Seda Arslan',  status: 'Investigating',   createdDate: '2026-12-15' },

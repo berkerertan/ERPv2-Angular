@@ -29,7 +29,7 @@ export interface BundleMetrics {
     marginPct: number;
 }
 
-const STORAGE_KEY = 'stoknet_product_bundles_v2';
+const STORAGE_KEY = 'multifo_product_bundles_v2';
 
 const SEED_BUNDLES: ProductBundle[] = [
     {

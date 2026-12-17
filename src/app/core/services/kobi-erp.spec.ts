@@ -59,7 +59,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { BankTransactionType } from '../models/accounting.model';
 
-describe('StokNet KOBİ ERP Core Logic Suite', () => {
+describe('Multifo KOBİ ERP Core Logic Suite', () => {
     let httpMock: HttpTestingController;
 
     beforeEach(() => {

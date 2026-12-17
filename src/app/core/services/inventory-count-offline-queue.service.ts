@@ -5,7 +5,7 @@ import { StockMovementService } from './stock-movement.service';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryCountOfflineQueueService {
-    private readonly storageKey = 'stoknet.inventoryCountQueue.v1';
+    private readonly storageKey = 'multifo.inventoryCountQueue.v1';
 
     readonly queuedItems = signal<QueuedInventoryCountRequest[]>(this.readQueue());
     readonly isOnline = signal(typeof navigator === 'undefined' ? true : navigator.onLine);

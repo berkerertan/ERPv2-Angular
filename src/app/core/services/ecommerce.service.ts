@@ -5,8 +5,8 @@ import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { MarketplaceOrder, MarketplaceOrderStatus, ReturnRequest, ReturnStatus } from '../models/ecommerce.model';
 
-const ORDERS_KEY = 'stoknet_ecom_orders_v2';
-const RETURNS_KEY = 'stoknet_ecom_returns_v2';
+const ORDERS_KEY = 'multifo_ecom_orders_v2';
+const RETURNS_KEY = 'multifo_ecom_returns_v2';
 
 const SEED_ORDERS: MarketplaceOrder[] = [
     {

@@ -18,7 +18,7 @@ export interface MaintenanceTask {
     downtimeHours: number;
 }
 
-const STORAGE_KEY = 'stoknet_maintenance_cmms_v2';
+const STORAGE_KEY = 'multifo_maintenance_cmms_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();

@@ -30,7 +30,7 @@ export interface ReorderCalculation {
     urgency: ReorderUrgency;
 }
 
-const STORAGE_KEY = 'stoknet_reorder_mrp_v2';
+const STORAGE_KEY = 'multifo_reorder_mrp_v2';
 
 const SEED_ITEMS: ReorderRuleItem[] = [
     {

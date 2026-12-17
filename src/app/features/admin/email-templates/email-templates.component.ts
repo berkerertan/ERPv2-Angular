@@ -36,22 +36,22 @@ const COMMON_VARS = ['{{TenantName}}', '{{TenantCode}}', '{{RecipientEmail}}'];
 const SAMPLE_VALUES: Record<string, string> = {
     '{{TenantName}}':          'Örnek Şirket A.Ş.',
     '{{TenantCode}}':          'ornek-sirket',
-    '{{RecipientEmail}}':      'demo@stoknet.local',
-    '{{LoginUrl}}':            'https://app.stoknet.local/login',
+    '{{RecipientEmail}}':      'demo@multifo.com.tr',
+    '{{LoginUrl}}':            'https://app.multifo.com.tr/login',
     '{{Plan}}':                'Profesyonel',
     '{{SubscriptionStatus}}':  'Aktif',
     '{{SubscriptionEndDate}}': '31.03.2026',
     '{{InvoiceNo}}':           'INV-2026-0042',
     '{{InvoiceDate}}':         '25.03.2026',
     '{{Amount}}':              '₺1.499,00',
-    '{{InvoiceUrl}}':          'https://app.stoknet.local/invoices/42',
+    '{{InvoiceUrl}}':          'https://app.multifo.com.tr/invoices/42',
     '{{DueDate}}':             '01.04.2026',
     '{{DaysLeft}}':            '7',
-    '{{PaymentUrl}}':          'https://app.stoknet.local/payment',
+    '{{PaymentUrl}}':          'https://app.multifo.com.tr/payment',
     '{{PlanName}}':            'Profesyonel',
     '{{ExpiryDate}}':          '31.03.2026',
-    '{{RenewalUrl}}':          'https://app.stoknet.local/renew',
-    '{{ResetLink}}':           'https://app.stoknet.local/reset?token=abc123xyz',
+    '{{RenewalUrl}}':          'https://app.multifo.com.tr/renew',
+    '{{ResetLink}}':           'https://app.multifo.com.tr/reset?token=abc123xyz',
     '{{ExpiryHours}}':         '24',
 };
 
@@ -372,17 +372,17 @@ export class EmailTemplatesComponent implements OnInit, OnDestroy {
         <td style="background:#f8f9ff;padding:24px 48px 32px;
                    text-align:center">
           <p style="margin:0 0 6px;font-size:12px;color:#9ca3af">
-            Bu e-posta StokNet Platformu tarafından otomatik olarak gönderilmiştir.
+            Bu e-posta Multifo Platformu tarafından otomatik olarak gönderilmiştir.
           </p>
           <p style="margin:0 0 16px;font-size:12px;color:#9ca3af">
             Yardım için
-            <a href="mailto:destek@stoknet.local"
+            <a href="mailto:destek@multifo.com.tr"
                style="color:#f97316;text-decoration:none">
-              destek@stoknet.local
+              destek@multifo.com.tr
             </a>
           </p>
           <p style="margin:0;font-size:11px;color:#d1d5db">
-            &copy; 2026 StokNet &mdash; Tüm hakları saklıdır.
+            &copy; 2026 Multifo &mdash; Tüm hakları saklıdır.
           </p>
         </td>
       </tr>

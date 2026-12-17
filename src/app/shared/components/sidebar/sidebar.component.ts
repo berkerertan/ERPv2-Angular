@@ -72,21 +72,22 @@ export class SidebarComponent {
             title: 'Stok & Operasyon',
             items: [
                 { icon: 'inventory_2',   label: 'Ürünler',          route: '/products' },
+                { icon: 'view_in_ar',    label: 'Depolar & 3D Maket', route: '/warehouses' },
                 { icon: 'swap_horiz',    label: 'Stok Hareketleri', route: '/stock-movements' },
                 { icon: 'fact_check',    label: 'Stok Sayımı',      route: '/inventory-count' },
-                { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (4)', route: '/hub/operations' },
+                { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (11)', route: '/hub/operations' },
                 { icon: 'label',         label: 'Etiket Bas',       route: '/label-print' },
             ]
         },
         {
             title: 'Ticaret & Büyüme',
             items: [
-                { icon: 'rocket_launch', label: 'CRM, E-Ticaret & B2B (5)', route: '/hub/commerce' },
+                { icon: 'rocket_launch', label: 'CRM, E-Ticaret & B2B (10)', route: '/hub/commerce' },
                 { icon: 'shopping_cart', label: 'Satış Siparişleri', route: '/sales-orders' },
                 { icon: 'assignment_return', label: 'Satın Alma & Teklifler', route: '/purchase-orders' },
                 { icon: 'shopping_bag', label: 'Alıcılar', route: '/cari-accounts/buyers' },
                 { icon: 'local_shipping', label: 'Tedarikçiler', route: '/cari-accounts/suppliers' },
-                { icon: 'build_circle', label: 'Servis & Tedarik Karnesi (2)', route: '/hub/after-sales' },
+                { icon: 'build_circle', label: 'Servis & Tedarik Karnesi (5)', route: '/hub/after-sales' },
             ]
         },
         {
@@ -94,7 +95,7 @@ export class SidebarComponent {
             items: [
                 { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' },
                 { icon: 'payments', label: 'Finans & Tahsilat', route: '/finance-movements' },
-                { icon: 'request_page', label: 'Masraf, Mutabakat & Bütçe (4)', route: '/hub/finance-ops' },
+                { icon: 'request_page', label: 'Masraf, Mutabakat & Bütçe (12)', route: '/hub/finance-ops' },
                 { icon: 'receipt_long', label: 'Çek / Senet Takibi', route: '/checks-bills' },
                 { icon: 'verified', label: 'E-Fatura', route: '/invoices/efatura' },
                 { icon: 'inventory', label: 'E-Arşiv', route: '/invoices/earsiv' },
@@ -104,9 +105,9 @@ export class SidebarComponent {
         {
             title: 'Yönetim & Raporlar',
             items: [
-                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & İK (6)', route: '/hub/enterprise' },
+                { icon: 'corporate_fare', label: 'Kurumsal Yönetim & İK (12)', route: '/hub/enterprise' },
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports' },
-                { icon: 'business', label: 'Şirket / Şube / Depo', route: '/companies' },
+                { icon: 'business', label: 'Şirket & Şubeler', route: '/companies' },
                 { icon: 'document_scanner', label: 'Evrak Tarayıcı & Excel', route: '/document-scanner' },
                 { icon: 'manage_accounts', label: 'Profil & Ayarlar', route: '/profile' },
             ]

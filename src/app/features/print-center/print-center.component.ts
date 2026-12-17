@@ -59,7 +59,7 @@ type DocTemplateKey = 'waybill' | 'proforma' | 'reconciliation' | 'service';
           <div class="a4-sheet">
             <div class="a4-head">
               <div>
-                <div class="a4-brand">STOKNET KURUMSAL ERP</div>
+                <div class="a4-brand">MULTIFO KURUMSAL ERP</div>
                 <div class="a4-sub">İkitelli OSB · İstanbul · VKN: 8120456789</div>
               </div>
               <div class="a4-doc-meta">

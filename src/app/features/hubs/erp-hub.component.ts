@@ -19,14 +19,14 @@ interface HubConfig {
 const HUB_CONFIGS: Record<string, HubConfig> = {
     operations: {
         title: 'Depo, Lojistik & Üretim Merkezi',
-        subtitle: 'İrsaliye, kargo takibi, 2D raf haritası, seri/lot/SKT, kritik stok MRP ve KOBİ üretim reçeteleri',
+        subtitle: 'İrsaliye, kargo takibi, 3D depo maketi, seri/lot/SKT, kritik stok MRP ve KOBİ üretim reçeteleri',
         tabs: [
             { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', loadComponent: () => import('../waybills/waybills.component').then(m => m.WaybillsComponent) },
-            { id: 'shipment-cargo', label: 'Kargo & Takip', icon: 'package_2', loadComponent: () => import('../shipment-cargo/shipment-cargo.component').then(m => m.ShipmentCargoComponent) },
+            { id: 'shipment-cargo', label: 'Kargo & Takip', icon: 'inventory_2', loadComponent: () => import('../shipment-cargo/shipment-cargo.component').then(m => m.ShipmentCargoComponent) },
             { id: 'branch-transfer', label: 'Depo Transfer', icon: 'swap_horizontal_circle', loadComponent: () => import('../branch-transfer/branch-transfer.component').then(m => m.BranchTransferComponent) },
             { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', loadComponent: () => import('../reorder-mrp/reorder-mrp.component').then(m => m.ReorderMrpComponent) },
             { id: 'abc-stock', label: 'ABC & Ölü Stok', icon: 'analytics', loadComponent: () => import('../abc-stock-analysis/abc-stock-analysis.component').then(m => m.AbcStockAnalysisComponent) },
-            { id: 'warehouse-map', label: '2D Raf Haritası', icon: 'grid_on', loadComponent: () => import('../warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent) },
+            { id: 'warehouse-map', label: '3D Depo Maketi', icon: 'view_in_ar', loadComponent: () => import('../warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent) },
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', loadComponent: () => import('../lot-tracking/lot-tracking.component').then(m => m.LotTrackingComponent) },
             { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', loadComponent: () => import('../production/production.component').then(m => m.ProductionComponent) },
             { id: 'subcontracting', label: 'Fason Üretim', icon: 'factory', loadComponent: () => import('../subcontracting/subcontracting.component').then(m => m.SubcontractingComponent) },

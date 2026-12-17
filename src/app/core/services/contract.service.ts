@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CustomerContract } from '../models/contract.model';
 
-const STORAGE_KEY = 'stoknet_contracts_v2';
+const STORAGE_KEY = 'multifo_contracts_v2';
 
 const SEED_CONTRACTS: CustomerContract[] = [
     { id: 'cnt-1', contractNo: 'SZL-2026-014', title: 'Yıllık Bakım & Yerinde Destek Sözleşmesi',    cariName: 'Anadolu Teknik A.Ş.',                billingCycle: 'Monthly',   amountPerPeriod: 18500,  startDate: '2026-01-01', endDate: '2026-12-31', autoRenew: true,  lastInvoicedDate: '2026-12-01', status: 'ExpiringSoon' },

@@ -117,7 +117,7 @@ export class ActivityLogComponent implements OnInit {
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = `stoknet-aktivite-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${format === 'excel' ? 'xlsx' : format}`;
+                link.download = `multifo-aktivite-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${format === 'excel' ? 'xlsx' : format}`;
                 link.click();
                 URL.revokeObjectURL(url);
                 this.exportMode.set(null);

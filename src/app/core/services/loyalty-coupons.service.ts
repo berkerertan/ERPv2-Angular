@@ -30,8 +30,8 @@ export interface PromoCoupon {
     isActive: boolean;
 }
 
-const MEMBERS_KEY = 'stoknet_loyalty_members_v2';
-const COUPONS_KEY = 'stoknet_promo_coupons_v2';
+const MEMBERS_KEY = 'multifo_loyalty_members_v2';
+const COUPONS_KEY = 'multifo_promo_coupons_v2';
 
 const SEED_MEMBERS: LoyaltyMember[] = [
     { id: 'loy-1', memberCode: 'SAD-101', customerName: 'Kuzey Yapı Market Ltd.',               phone: '0532 410 11 22', tier: 'Platinum', pointsBalance: 14800, lifetimeSpend: 1650000, lastPurchaseDate: '2026-12-14' },

@@ -5,8 +5,8 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CampaignRule, PriceList } from '../models/price-list.model';
 
-const LISTS_KEY = 'stoknet_price_lists_v2';
-const CAMPS_KEY = 'stoknet_campaigns_v2';
+const LISTS_KEY = 'multifo_price_lists_v2';
+const CAMPS_KEY = 'multifo_campaigns_v2';
 
 const SEED_LISTS: PriceList[] = [
     { id: 'pl-1', code: 'FYT-PRK', name: '2026 Perakende Standart Liste',    segment: 'Perakende',     currency: 'TRY', discountPercent: 0,  productCount: 420, validUntil: '2027-06-30', isActive: true },

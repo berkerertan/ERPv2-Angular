@@ -392,14 +392,14 @@ export class ReconciliationsComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-mutabakat-babs-${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `multifo-mutabakat-babs-${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         this.toast.success('CSV İndirildi', `${this.filtered().length} mutabakat kaydı dışa aktarıldı.`);
     }
 
     buildLetterText(r: CariReconciliation): string {
-        return `Sayın ${r.cariName} (VKN: ${r.taxNumber}),\n\n${r.period} dönemi itibarıyla kayıtlarımıza göre ${this.typeLabel(r.type)} kapsamında:\n• Toplam Belge Adedi: ${r.documentCount} adet\n• Toplam Tutar: ₺${r.amount.toLocaleString('tr-TR')}\n\nKayıtlarınızla mutabık olup olmadığınızı, mutabık değilseniz hesap ekstrenizi paylaşarak bildirmenizi rica ederiz.\n\nSaygılarımızla,\nStokNet Muhasebe & Finans Birimi`;
+        return `Sayın ${r.cariName} (VKN: ${r.taxNumber}),\n\n${r.period} dönemi itibarıyla kayıtlarımıza göre ${this.typeLabel(r.type)} kapsamında:\n• Toplam Belge Adedi: ${r.documentCount} adet\n• Toplam Tutar: ₺${r.amount.toLocaleString('tr-TR')}\n\nKayıtlarınızla mutabık olup olmadığınızı, mutabık değilseniz hesap ekstrenizi paylaşarak bildirmenizi rica ederiz.\n\nSaygılarımızla,\nMultifo Muhasebe & Finans Birimi`;
     }
 
     copyLetter(r: CariReconciliation): void {

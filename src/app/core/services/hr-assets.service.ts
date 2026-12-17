@@ -26,8 +26,8 @@ export interface PayrollPeriod {
     netAmount: number;
 }
 
-const EMP_KEY = 'stoknet_employees_v2';
-const ASSET_KEY = 'stoknet_assets_v2';
+const EMP_KEY = 'multifo_employees_v2';
+const ASSET_KEY = 'multifo_assets_v2';
 
 const SEED_EMPLOYEES: EmployeeRecord[] = [
     { id: 'emp-1', employeeCode: 'PRS-001', fullName: 'Emre Yılmaz',   department: 'Depo & Üretim',      title: 'Depo Sorumlusu',         phone: '+90 532 411 20 10', monthlySalary: 44500, remainingLeaveDays: 12, pendingAdvance: 5000, status: 'Active' },

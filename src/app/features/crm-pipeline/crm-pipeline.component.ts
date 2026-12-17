@@ -299,7 +299,7 @@ export class CrmPipelineComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-crm-firsatlar-${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `multifo-crm-firsatlar-${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         this.toast.success('CRM CSV İndirildi', `${this.filteredDeals().length} fırsat dışa aktarıldı.`);

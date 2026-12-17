@@ -316,7 +316,7 @@ export class ReorderMrpComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-mrp-siparis-${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `multifo-mrp-siparis-${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         this.toast.success('MRP Paketi İndirildi', `${needOrder.length} kritik ürün CSV olarak indirildi.`);

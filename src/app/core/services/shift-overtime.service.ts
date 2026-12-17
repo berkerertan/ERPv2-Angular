@@ -25,7 +25,7 @@ export interface OvertimeCalculation {
     overtimeRatioPct: number;
 }
 
-const STORAGE_KEY = 'stoknet_shift_overtime_v2';
+const STORAGE_KEY = 'multifo_shift_overtime_v2';
 
 const SEED_SHIFTS: ShiftAttendanceRow[] = [
     { id: 'sh-1',  employeeCode: 'PRS-001', fullName: 'Emre Yılmaz',  department: 'Depo & Üretim',      shift: 'Sabah (08-17)', hourlyRate: 245, regularHours: 180, weekdayOvertimeHours: 12, weekendOvertimeHours: 4, absenceDays: 0 },

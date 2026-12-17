@@ -13,8 +13,8 @@ export interface ProductionBatch {
     actualWaste: Record<string, number>;
 }
 
-const BOM_KEY = 'stoknet_boms_v2';
-const WO_KEY = 'stoknet_work_orders_v2';
+const BOM_KEY = 'multifo_boms_v2';
+const WO_KEY = 'multifo_work_orders_v2';
 
 const SEED_BOMS: ProductionBom[] = [
     {

@@ -5,7 +5,7 @@ import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ExpenseRecord, ExpenseStatus } from '../models/expense.model';
 
-const STORAGE_KEY = 'stoknet_expenses_v2';
+const STORAGE_KEY = 'multifo_expenses_v2';
 
 const SEED_EXPENSES: ExpenseRecord[] = [
     { id: 'exp-101', expenseNo: 'MSR-2026-0084', title: 'Merkez Depo Aralık Kirası',               category: 'Kira',            costCenter: 'Depo & Lojistik',   vendorName: 'İkitelli OSB Yönetimi',    expenseDate: '2026-12-01', amountNet: 45000, vatRate: 20, amountGross: 54000, status: 'Paid',     recurrence: 'Monthly', paymentMethod: 'Banka',       receiptNo: 'DK-2026-1201', notes: 'Otomatik havale talimatı ile ödendi.' },

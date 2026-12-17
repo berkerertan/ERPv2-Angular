@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { BudgetTarget } from '../models/budget-target.model';
 
-const STORAGE_KEY = 'stoknet_budget_targets_v2';
+const STORAGE_KEY = 'multifo_budget_targets_v2';
 
 const SEED_BUDGETS: BudgetTarget[] = [
     { id: 'bg-1', period: '2026-12', title: 'Toptan Satış Ciro Hedefi',               department: 'Satış & Saha',          kind: 'RevenueTarget', plannedAmount: 1500000, actualAmount: 1428900, ownerName: 'Mert Demir' },

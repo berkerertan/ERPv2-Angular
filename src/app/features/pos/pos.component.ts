@@ -205,7 +205,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     get cartTax(): number {
-        return Math.round(this.cartTotal * 0.18 * 100) / 100;
+        return Math.round(this.cartTotal * 0.20 * 100) / 100;
     }
 
     get cartGrandTotal(): number {
@@ -637,8 +637,8 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
 </head>
 <body>
     <div class="header">
-        <h2>StokNet</h2>
-        <p>Stok ve Satış Yönetim Sistemi</p>
+        <h2>Multifo</h2>
+        <p>Çok Fonksiyonlu Kurumsal ERP</p>
         <p>Tel: 0212 555 00 00</p>
     </div>
     <div class="divider"></div>
@@ -656,7 +656,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     <div class="divider"></div>
     <div class="total-section">
         <div class="total-row"><span>Ara Toplam:</span><span>₺${data.total.toFixed(2)}</span></div>
-        <div class="total-row"><span>KDV (%18):</span><span>₺${data.tax.toFixed(2)}</span></div>
+        <div class="total-row"><span>KDV (%20):</span><span>₺${data.tax.toFixed(2)}</span></div>
         <div class="total-row grand"><span>TOPLAM:</span><span>₺${data.grandTotal.toFixed(2)}</span></div>
     </div>
     <div class="divider"></div>
@@ -727,7 +727,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     freeItemPrice: number | null = null;
     freeItemQty = 1;
     readonly freeItemPresets = ['Özel Ürün', 'İşçilik / Montaj', 'Kargo / Nakliye', 'Hediye Paketi', 'Tamir Hizmeti'];
-    private readonly FAV_STORAGE_KEY = 'stoknet_pos_favorites_v1';
+    private readonly FAV_STORAGE_KEY = 'multifo_pos_favorites_v1';
     private _clockTimer: any = null;
     private _bannerTimer: any = null;
     private _audioCtx: AudioContext | null = null;

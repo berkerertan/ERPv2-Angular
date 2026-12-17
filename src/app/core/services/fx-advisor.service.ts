@@ -5,8 +5,8 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CurrencyRate, VatSummaryPeriod } from '../models/fx-advisor.model';
 
-const RATES_KEY = 'stoknet_fx_rates_v2';
-const VAT_KEY = 'stoknet_vat_periods_v2';
+const RATES_KEY = 'multifo_fx_rates_v2';
+const VAT_KEY = 'multifo_vat_periods_v2';
 
 const SEED_RATES: CurrencyRate[] = [
     { code: 'USD', name: 'ABD Doları',       buying: 34.82, selling: 34.96, changePct:  0.42, updatedAt: '15.12.2026 15:30 (TCMB)' },

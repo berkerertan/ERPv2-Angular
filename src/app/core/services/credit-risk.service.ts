@@ -28,7 +28,7 @@ export interface CreditRiskAssessment {
     policy: CreditPolicyAction;
 }
 
-const STORAGE_KEY = 'stoknet_credit_risk_v2';
+const STORAGE_KEY = 'multifo_credit_risk_v2';
 
 const SEED_PROFILES: CariCreditProfile[] = [
     { id: 'cr-1', cariCode: 'CRI-001', companyName: 'Kuzey Yapı Market Ltd.',               creditLimit: 600000,  openBalance: 185000, openChecksAmount: 140000, collateralAmount: 250000, overdueDays: 0,  bouncedChecksCount: 0, manuallyBlocked: false },

@@ -21,7 +21,7 @@ export interface CargoShipment {
     status: ShipmentStatus;
 }
 
-const STORAGE_KEY = 'stoknet_shipment_cargo_v2';
+const STORAGE_KEY = 'multifo_shipment_cargo_v2';
 
 const SEED_SHIPMENTS: CargoShipment[] = [
     { id: 'shp-1',  shipmentNo: 'KRG-2026-801', orderNo: 'SIP-2026-412', customerName: 'Kuzey Yapı Market Ltd.',               city: 'Bursa',    carrier: 'Yurtiçi Kargo',  trackingNo: 'YK9048120394', desi: 18, shippingCost: 345,  codAmount: 0,     shipDate: '2026-12-14', status: 'OutForDelivery' },

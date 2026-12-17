@@ -18,7 +18,7 @@ export interface TaxCalendarEntry {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_tax_calendar_v2';
+const STORAGE_KEY = 'multifo_tax_calendar_v2';
 
 function isoOffset(daysOffset: number): string {
     const d = new Date();

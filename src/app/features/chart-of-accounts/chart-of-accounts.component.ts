@@ -1,15 +1,18 @@
 import { Component, computed, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AccountingService } from '../../core/services/accounting.service';
-import { ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType, TrialBalanceRow } from '../../core/models/accounting.model';
+import { ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType, AccountLedgerPage, TrialBalanceRow } from '../../core/models/accounting.model';
+import { InvoiceType } from '../../core/models/invoice.model';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
 
 @Component({
     selector: 'app-chart-of-accounts',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterLink],
     templateUrl: './chart-of-accounts.component.html',
     styleUrls: ['./chart-of-accounts.component.css', '../../shared/styles/crud-page.css']
 })
@@ -25,6 +28,13 @@ export class ChartOfAccountsComponent implements OnInit {
     trialError = signal('');
     trialFrom = '';
     trialTo = '';
+    private trialPeriod = { from: '', to: '' };
+    private ledgerRequest?: Subscription;
+    ledgerAccount = signal<TrialBalanceRow | null>(null);
+    ledger = signal<AccountLedgerPage | null>(null);
+    ledgerLoading = signal(false);
+    ledgerError = signal('');
+    readonly archiveInvoiceType = InvoiceType.EArsiv;
     trialTotals = computed(() => {
         const totals = this.trialRows().reduce((sum, row) => ({
             opening: sum.opening + Math.round(row.openingBalance * 100),
@@ -60,8 +70,10 @@ export class ChartOfAccountsComponent implements OnInit {
             return;
         }
         this.trialLoading.set(true);
-        this.accountingService.getTrialBalance(this.trialFrom, this.trialTo).subscribe({
+        const period = { from: this.trialFrom, to: this.trialTo };
+        this.accountingService.getTrialBalance(period.from, period.to).subscribe({
             next: rows => {
+                this.trialPeriod = period;
                 this.trialRows.set(rows);
                 this.trialLoading.set(false);
             },
@@ -71,6 +83,37 @@ export class ChartOfAccountsComponent implements OnInit {
                 this.trialError.set('Mizan yüklenemedi.');
             }
         });
+    }
+
+    openLedger(account: TrialBalanceRow): void {
+        this.ledgerAccount.set(account);
+        this.ledger.set(null);
+        this.loadLedgerPage(1);
+    }
+
+    loadLedgerPage(page: number): void {
+        const account = this.ledgerAccount();
+        if (!account) return;
+        this.ledgerRequest?.unsubscribe();
+        this.ledgerLoading.set(true);
+        this.ledgerError.set('');
+        this.ledgerRequest = this.accountingService.getAccountLedger(account.accountId, page,
+            this.trialPeriod.from, this.trialPeriod.to).subscribe({
+                next: response => {
+                    this.ledger.set(response);
+                    this.ledgerLoading.set(false);
+                },
+                error: () => {
+                    this.ledgerLoading.set(false);
+                    this.ledgerError.set('Hesap ekstresi yüklenemedi.');
+                }
+            });
+    }
+
+    closeLedger(): void {
+        this.ledgerRequest?.unsubscribe();
+        this.ledgerAccount.set(null);
+        this.ledgerLoading.set(false);
     }
 
     loadItems(): void {

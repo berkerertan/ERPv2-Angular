@@ -28,7 +28,7 @@ export interface CommissionBreakdown {
     pendingCollectionCommission: number;
 }
 
-const STORAGE_KEY = 'stoknet_sales_commission_v2';
+const STORAGE_KEY = 'multifo_sales_commission_v2';
 
 const SEED_REPS: SalesRepQuota[] = [
     { id: 'rep-1', repCode: 'PLS-01', fullName: 'Mert Demir',    region: 'İstanbul Anadolu',    period: '2026-12', monthlyQuota: 850000,  billedSales: 1080000, collectedSales: 960000,  baseRatePct: 2.0,  activeClients: 34, status: 'Accrued' },

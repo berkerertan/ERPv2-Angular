@@ -284,7 +284,7 @@ export class TaxCalendarComponent implements OnInit {
 
     copyAdvisorChecklist(): void {
         const lines = [
-            'STOKNET MALİ MÜŞAVİR VERGİ & SGK TAKİP LİSTESİ',
+            'MULTIFO MALİ MÜŞAVİR VERGİ & SGK TAKİP LİSTESİ',
             ...this.sorted().map(x =>
                 `• [${this.statusLabel(x.entry.status)}] ${x.entry.code} (${x.entry.dueDate}) — ${x.entry.title}${x.entry.estimatedAmount > 0 ? ' | ₺' + x.entry.estimatedAmount.toLocaleString('tr-TR') : ''}`
             ),

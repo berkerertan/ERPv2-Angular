@@ -19,7 +19,7 @@ const LEGAL_CONTENT: Record<string, LegalDocument> = {
     privacy: {
         eyebrow: 'Gizlilik ve veri güvenliği',
         title: 'Gizlilik Politikası',
-        summary: 'Bu politika, StokNet hizmetini kullanırken topladığımız kişisel verileri, bu verileri hangi amaçlarla işlediğimizi ve kullanıcıların sahip olduğu hakları açıklar.',
+        summary: 'Bu politika, Multifo hizmetini kullanırken topladığımız kişisel verileri, bu verileri hangi amaçlarla işlediğimizi ve kullanıcıların sahip olduğu hakları açıklar.',
         lastUpdated: '4 Mayıs 2026',
         sections: [
             {
@@ -62,13 +62,13 @@ const LEGAL_CONTENT: Record<string, LegalDocument> = {
     terms: {
         eyebrow: 'Hizmet şartları',
         title: 'Kullanım Koşulları',
-        summary: 'Bu koşullar, StokNet platformuna erişim sağlayan tüm kullanıcıların uyması gereken temel kullanım kurallarını, sorumluluk sınırlarını ve abonelik esaslarını tanımlar.',
+        summary: 'Bu koşullar, Multifo platformuna erişim sağlayan tüm kullanıcıların uyması gereken temel kullanım kurallarını, sorumluluk sınırlarını ve abonelik esaslarını tanımlar.',
         lastUpdated: '4 Mayıs 2026',
         sections: [
             {
                 heading: '1. Hizmet kapsamı',
                 paragraphs: [
-                    'StokNet; stok yönetimi, satış, satın alma, cari hesap, raporlama ve ilişkili operasyon modüllerini bulut tabanlı olarak sunar.',
+                    'Multifo; stok yönetimi, satış, satın alma, cari hesap, raporlama ve ilişkili operasyon modüllerini bulut tabanlı olarak sunar.',
                     'Sunulan özellikler, seçtiğiniz abonelik planına, kullanıcı rolüne ve ürün geliştirme yol haritasına göre değişebilir.'
                 ]
             },
@@ -89,7 +89,7 @@ const LEGAL_CONTENT: Record<string, LegalDocument> = {
             {
                 heading: '4. Fikri mülkiyet ve kullanım lisansı',
                 paragraphs: [
-                    'StokNet yazılımı, tasarımları, raporlama şablonları ve sistem bileşenleri ilgili fikri mülkiyet hakları kapsamında korunur.',
+                    'Multifo yazılımı, tasarımları, raporlama şablonları ve sistem bileşenleri ilgili fikri mülkiyet hakları kapsamında korunur.',
                     'Kullanıcıya yalnızca hizmetten yararlanmak için sınırlı, devredilemez ve geri alınabilir bir kullanım hakkı tanınır.'
                 ]
             },
@@ -105,7 +105,7 @@ const LEGAL_CONTENT: Record<string, LegalDocument> = {
     cookies: {
         eyebrow: 'Tarayıcı tercihleri',
         title: 'Çerez Politikası',
-        summary: 'Bu politika, StokNet web sitesi ve uygulama yüzeylerinde kullanılan çerez ve benzeri teknolojilerin amacını, kategorilerini ve kullanıcı tercihlerini açıklar.',
+        summary: 'Bu politika, Multifo web sitesi ve uygulama yüzeylerinde kullanılan çerez ve benzeri teknolojilerin amacını, kategorilerini ve kullanıcı tercihlerini açıklar.',
         lastUpdated: '4 Mayıs 2026',
         sections: [
             {

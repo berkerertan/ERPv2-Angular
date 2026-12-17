@@ -5,7 +5,7 @@ import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Waybill, WaybillStatus } from '../models/waybill.model';
 
-const STORAGE_KEY = 'stoknet_waybills_v2';
+const STORAGE_KEY = 'multifo_waybills_v2';
 
 const SEED_WAYBILLS: Waybill[] = [
     {

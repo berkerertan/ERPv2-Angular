@@ -43,7 +43,7 @@ import { environment } from '../../../environments/environment';
 // ── Demo kullanıcı kontrolü ───────────────────────────────────────────────────
 function isDemoUser(): boolean {
     try {
-        const u = localStorage.getItem('stoknet_user');
+        const u = localStorage.getItem('multifo_user');
         return !!u && JSON.parse(u)?.userName === 'demo';
     } catch { return false; }
 }

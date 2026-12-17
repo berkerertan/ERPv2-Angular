@@ -144,7 +144,7 @@ export class BranchBenchmarkComponent implements OnInit {
 
     copyBoardSummary(): void {
         const lines = [
-            'STOKNET ŞUBE PERFORMANS KIYASLAMA ÖZETİ',
+            'MULTIFO ŞUBE PERFORMANS KIYASLAMA ÖZETİ',
             ...this.ranked().map(r =>
                 `• [${r.grade}] ${r.branch.branchName}: Ciro ₺${r.branch.monthlyRevenue.toLocaleString('tr-TR')} (%${r.targetAttainmentPct} hedef) | Net Kâr ₺${r.netProfit.toLocaleString('tr-TR')} (%${r.netMarginPct})`
             ),

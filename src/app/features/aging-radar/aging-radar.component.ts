@@ -133,7 +133,7 @@ export class AgingRadarComponent {
 
     copyReminder(a: AgingAccount): void {
         const overdue = a.bucket31_60 + a.bucket61_90 + a.bucket90Plus;
-        const msg = `Sayın ${a.cariName}, açık cari bakiyeniz ₺${this.totalOf(a).toLocaleString('tr-TR')} (vadesi geçen: ₺${overdue.toLocaleString('tr-TR')}) olup ödeme planınızı paylaşmanızı rica ederiz. — StokNet Finans`;
+        const msg = `Sayın ${a.cariName}, açık cari bakiyeniz ₺${this.totalOf(a).toLocaleString('tr-TR')} (vadesi geçen: ₺${overdue.toLocaleString('tr-TR')}) olup ödeme planınızı paylaşmanızı rica ederiz. — Multifo Finans`;
         navigator.clipboard?.writeText(msg).catch(() => { /* ignore */ });
         this.accounts.update(list => list.map(x => x.id === a.id ? { ...x, reminded: true } : x));
         this.toast.success('Hatırlatma Kopyalandı', `${a.cariName} için tahsilat mesajı panoya kopyalandı.`);

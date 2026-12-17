@@ -1,4 +1,4 @@
-# StokNet KOBİ ERP — Üretim Dağıtımı HTTP Güvenlik Başlıkları (Cloudflare Pages / Netlify / Reverse Proxy referansı)
+# Multifo KOBİ ERP — Üretim Dağıtımı HTTP Güvenlik Başlıkları (Cloudflare Pages / Netlify / Reverse Proxy referansı)
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff

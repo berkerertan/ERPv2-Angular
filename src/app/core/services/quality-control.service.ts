@@ -21,7 +21,7 @@ export interface QualityInspection {
     notes?: string;
 }
 
-const STORAGE_KEY = 'stoknet_quality_control_v2';
+const STORAGE_KEY = 'multifo_quality_control_v2';
 
 const SEED_QC: QualityInspection[] = [
     {

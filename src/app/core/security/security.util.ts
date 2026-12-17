@@ -1,5 +1,5 @@
 /**
- * StokNet KOBİ ERP — Merkezi Güvenlik & Veri Sızıntısı Önleme Yardımcıları
+ * Multifo KOBİ ERP — Merkezi Güvenlik & Veri Sızıntısı Önleme Yardımcıları
  * - HTML / XSS kaçışı ve parça sanitizasyonu
  * - CSV / Excel Formül Enjeksiyonu (DDE) koruması
  * - URL protokol doğrulaması
@@ -11,13 +11,13 @@ const FORMULA_TRIGGER_RE = /^[\t\r\n]*[=+\-@]/;
 const PURE_NUMBER_RE = /^-?\d+([.,]\d+)?$/;
 
 const UI_PREFERENCE_KEYS = new Set([
-    'stoknet_theme',
-    'stoknet_sidebar_collapsed',
-    'stoknet_lang',
-    'stoknet_density'
+    'multifo_theme',
+    'multifo_sidebar_collapsed',
+    'multifo_lang',
+    'multifo_density'
 ]);
 
-const SENSITIVE_BACKUP_EXCLUSION_RE = /(token|secret|password|passwd|auth|session|oauth|pkce|verifier|stoknet_user)/i;
+const SENSITIVE_BACKUP_EXCLUSION_RE = /(token|secret|password|passwd|auth|session|oauth|pkce|verifier|multifo_user)/i;
 
 /** HTML özel karakterlerini güvenli entity'lere dönüştürür (XSS koruması). */
 export function escapeHtml(value: unknown): string {
@@ -131,19 +131,19 @@ export function isSameApiOrigin(requestUrl: string, apiBaseUrl: string): boolean
 
 /** JSON yedeğine dahil edilmeye uygun (token/oturum/kimlik içermeyen) localStorage anahtarı mı? */
 export function isSafeBackupKey(key: string): boolean {
-    if (!key || !key.startsWith('stoknet_')) return false;
+    if (!key || !key.startsWith('multifo_')) return false;
     return !SENSITIVE_BACKUP_EXCLUSION_RE.test(key);
 }
 
 /** Çıkışta (logout) temizlenmesi gereken kiracı/ERP önbellek anahtarı mı? */
 export function isSensitiveTenantStorageKey(key: string): boolean {
-    if (!key || !key.startsWith('stoknet_')) return false;
+    if (!key || (!key.startsWith('multifo_') && !key.startsWith('stoknet_'))) return false;
     return !UI_PREFERENCE_KEYS.has(key);
 }
 
 /**
  * Gerçek bir 3 parçalı JWT içindeki role claim'ini okur.
- * localStorage['stoknet_user'] manipülasyonuyla yetki yükseltmeyi (role spoofing) engellemek için kullanılır.
+ * localStorage['multifo_user'] manipülasyonuyla yetki yükseltmeyi (role spoofing) engellemek için kullanılır.
  */
 export function extractJwtRole(token: string | null | undefined): string | null {
     if (!token) return null;

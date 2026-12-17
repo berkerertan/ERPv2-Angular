@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ServiceStage, ServiceTicket } from '../models/service-warranty.model';
 
-const STORAGE_KEY = 'stoknet_service_tickets_v2';
+const STORAGE_KEY = 'multifo_service_tickets_v2';
 
 const SEED_TICKETS: ServiceTicket[] = [
     {

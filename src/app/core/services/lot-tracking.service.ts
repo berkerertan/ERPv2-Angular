@@ -5,8 +5,8 @@ import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { LotBatch, LotStatus, ProductVariantRow } from '../models/lot-tracking.model';
 
-const LOTS_KEY = 'stoknet_lots_v2';
-const VARIANTS_KEY = 'stoknet_variants_v2';
+const LOTS_KEY = 'multifo_lots_v2';
+const VARIANTS_KEY = 'multifo_variants_v2';
 
 const SEED_LOTS: LotBatch[] = [
     { id: 'lot-1', lotNo: 'LOT-2026-A104', serialRange: 'SN-401201 — SN-401240', sku: 'SKU-4012', productName: 'Akrilik Dış Cephe Boyası 15L (Beyaz)', warehouseName: 'Merkez Depo',        shelfCode: 'A-04-02', quantity: 40,  unit: 'Kova', productionDate: '2026-01-10', expiryDate: '2027-01-05', status: 'ExpiringSoon' },

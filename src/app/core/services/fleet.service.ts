@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { FleetVehicle, VehicleStatus } from '../models/fleet.model';
 
-const STORAGE_KEY = 'stoknet_fleet_v2';
+const STORAGE_KEY = 'multifo_fleet_v2';
 
 const SEED_FLEET: FleetVehicle[] = [
     { id: 'vh-1', plate: '34 KOB 418', model: 'Fiat Doblo Cargo 1.6 MJ',    driverName: 'Mehmet Kaya',   km: 84210,  monthlyFuelCost: 9400,  inspectionExpiry: '2027-01-08', insuranceExpiry: '2027-02-15', lastServiceDate: '2026-10-12', status: 'InspectionDue' },

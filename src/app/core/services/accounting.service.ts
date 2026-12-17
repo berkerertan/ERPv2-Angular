@@ -8,6 +8,7 @@ import {
     UpsertChartOfAccountRequest,
     JournalEntryDto,
     TrialBalanceRow,
+    AccountLedgerPage,
     JournalEntryStatus,
     UpsertJournalEntryRequest,
     CashAccountDto,
@@ -33,6 +34,13 @@ export class AccountingService {
         if (from) params = params.set('from', from);
         if (to) params = params.set('to', to);
         return this.http.get<TrialBalanceRow[]>(`${this.apiUrl}/trial-balance`, { params });
+    }
+
+    getAccountLedger(id: string, page: number, from?: string, to?: string): Observable<AccountLedgerPage> {
+        let params = new HttpParams().set('page', page);
+        if (from) params = params.set('from', from);
+        if (to) params = params.set('to', to);
+        return this.http.get<AccountLedgerPage>(`${this.apiUrl}/chart-of-accounts/${id}/ledger`, { params });
     }
 
     // ── Chart of Accounts ──────────────────────────────────────────────

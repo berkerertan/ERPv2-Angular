@@ -1,7 +1,7 @@
 export const environment = {
     production: true,
     apiUrl: 'https://api.erp.example.com',
-    appName: 'StokNet',
+    appName: 'Multifo',
 
     // ── Social OAuth ─────────────────────────────────────────────────────
     // Prod redirect URI: https://yourdomain.com/auth/callback

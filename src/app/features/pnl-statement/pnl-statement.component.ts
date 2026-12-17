@@ -238,7 +238,7 @@ export class PnlStatementComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-gelir-tablosu-pnl-${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `multifo-gelir-tablosu-pnl-${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         this.toast.success('P&L CSV İndirildi', 'Gelir tablosu dönem verileri dışa aktarıldı.');
@@ -247,7 +247,7 @@ export class PnlStatementComponent implements OnInit {
     copySummary(): void {
         const cur = this.active();
         if (!cur) return;
-        const text = `STOKNET GELİR TABLOSU ÖZETİ (${cur.p.label})\nNet Satışlar: ₺${cur.m.netSales.toLocaleString('tr-TR')}\nBrüt Kâr: ₺${cur.m.grossProfit.toLocaleString('tr-TR')} (%${cur.m.grossMarginPct})\nFAVÖK (EBITDA): ₺${cur.m.ebitda.toLocaleString('tr-TR')} (%${cur.m.ebitdaMarginPct})\nNet Dönem Kârı: ₺${cur.m.netIncome.toLocaleString('tr-TR')} (%${cur.m.netMarginPct})`;
+        const text = `MULTIFO GELİR TABLOSU ÖZETİ (${cur.p.label})\nNet Satışlar: ₺${cur.m.netSales.toLocaleString('tr-TR')}\nBrüt Kâr: ₺${cur.m.grossProfit.toLocaleString('tr-TR')} (%${cur.m.grossMarginPct})\nFAVÖK (EBITDA): ₺${cur.m.ebitda.toLocaleString('tr-TR')} (%${cur.m.ebitdaMarginPct})\nNet Dönem Kârı: ₺${cur.m.netIncome.toLocaleString('tr-TR')} (%${cur.m.netMarginPct})`;
         navigator.clipboard?.writeText(text).then(() => this.toast.success('Kopyalandı', 'Gelir tablosu özeti panoya kopyalandı.'));
     }
 

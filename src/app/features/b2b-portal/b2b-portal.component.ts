@@ -29,7 +29,7 @@ interface B2bOrderRecord {
     items: { sku: string; qty: number }[];
 }
 
-const HISTORY_KEY = 'stoknet_b2b_orders_v2';
+const HISTORY_KEY = 'multifo_b2b_orders_v2';
 
 const DEMO_B2B_ORDERS: B2bOrderRecord[] = [
     { orderNo: 'B2B-2026-105', date: '2026-12-14', itemCount: 55, totalAmount: 98420,  savings: 21580, status: 'Onaylandı',      items: [{ sku: 'SKU-1042', qty: 10 }, { sku: 'SKU-9021', qty: 40 }, { sku: 'SKU-1189', qty: 5 }] },
@@ -277,7 +277,7 @@ export class B2bPortalComponent {
         try {
             const raw = localStorage.getItem(HISTORY_KEY);
             if (raw) return JSON.parse(raw);
-            const u = localStorage.getItem('stoknet_user');
+            const u = localStorage.getItem('multifo_user');
             if (u && JSON.parse(u)?.userName === 'demo') {
                 localStorage.setItem(HISTORY_KEY, JSON.stringify(DEMO_B2B_ORDERS));
                 return [...DEMO_B2B_ORDERS];

@@ -20,7 +20,7 @@ export interface SubcontractOrder {
     status: SubcontractStatus;
 }
 
-const STORAGE_KEY = 'stoknet_subcontracting_v2';
+const STORAGE_KEY = 'multifo_subcontracting_v2';
 
 const SEED_ORDERS: SubcontractOrder[] = [
     { id: 'sub-1', orderNo: 'FSN-2026-601', workshopName: 'Yıldız Elektrostatik Boya Atölyesi', processType: 'Elektrostatik Boya', rawMaterialSummary: 'Ham Sac Pano Gövdesi (120 ad) + RAL7035 Toz Boya', outputProduct: 'Boyalı Pano Gövdesi 60x80',          plannedQty: 120, receivedQty: 60,  laborUnitCost: 145, expectedReturnDate: '2026-12-18', status: 'PartialReturn' },

@@ -33,7 +33,7 @@ export interface ScoredOffer {
     isBest: boolean;
 }
 
-const STORAGE_KEY = 'stoknet_rfq_matrix_v2';
+const STORAGE_KEY = 'multifo_rfq_matrix_v2';
 
 const SEED_TENDERS: RfqTender[] = [
     {

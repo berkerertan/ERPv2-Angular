@@ -273,7 +273,7 @@ export class MarginPricingComponent {
 
     copyAnalysis(): void {
         const r = this.result();
-        const text = `STOKNET KÂRLILIK ANALİZİ (${this.channel()})\nÜrün: ${this.productLabel()}\nSatış (KDV Dahil): ₺${this.salePriceGross().toLocaleString('tr-TR')}\nAlış (KDV Hariç): ₺${this.purchaseCostNet().toLocaleString('tr-TR')}\nKomisyon + POS: ₺${(r.commissionFee + r.posFee).toLocaleString('tr-TR')}\nBaşabaş Fiyat: ₺${r.breakEvenSaleGross.toLocaleString('tr-TR')}\nNet Kâr: ₺${r.netProfit.toLocaleString('tr-TR')} (%${r.netMarginPct} marj)`;
+        const text = `MULTIFO KÂRLILIK ANALİZİ (${this.channel()})\nÜrün: ${this.productLabel()}\nSatış (KDV Dahil): ₺${this.salePriceGross().toLocaleString('tr-TR')}\nAlış (KDV Hariç): ₺${this.purchaseCostNet().toLocaleString('tr-TR')}\nKomisyon + POS: ₺${(r.commissionFee + r.posFee).toLocaleString('tr-TR')}\nBaşabaş Fiyat: ₺${r.breakEvenSaleGross.toLocaleString('tr-TR')}\nNet Kâr: ₺${r.netProfit.toLocaleString('tr-TR')} (%${r.netMarginPct} marj)`;
         navigator.clipboard?.writeText(text).then(() =>
             this.toast.success('Kopyalandı', 'Fiyat ve kârlılık analizi panoya kopyalandı.')
         );

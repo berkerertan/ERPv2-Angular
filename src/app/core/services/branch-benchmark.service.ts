@@ -27,7 +27,7 @@ export interface BranchBenchmarkRow {
     grade: 'A+' | 'A' | 'B' | 'C';
 }
 
-const STORAGE_KEY = 'stoknet_branch_benchmark_v2';
+const STORAGE_KEY = 'multifo_branch_benchmark_v2';
 
 const SEED_BRANCHES: BranchMetrics[] = [
     { id: 'br-1', branchCode: 'SB-01', branchName: 'İstanbul Tuzla Merkez',    city: 'İstanbul', headcount: 14, monthlyRevenue: 2450000, grossProfit: 686000, operatingExpense: 365000, rentExpense: 95000, monthlyTarget: 2200000 },

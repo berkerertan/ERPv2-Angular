@@ -90,6 +90,25 @@ export interface TrialBalanceRow {
     closingBalance: number;
 }
 
+export interface AccountLedgerPage {
+    openingBalance: number;
+    page: number;
+    hasMore: boolean;
+    lines: {
+        lineId: string;
+        journalEntryId: string;
+        voucherNo: string;
+        entryDateUtc: string;
+        status: JournalEntryStatus;
+        description?: string;
+        debit: number;
+        credit: number;
+        balance: number;
+        purchaseInvoiceId?: string;
+        purchaseInvoiceType?: number;
+    }[];
+}
+
 export interface UpsertJournalEntryLineRequest {
     chartOfAccountId: string;
     debit: number;

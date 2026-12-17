@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CrmDeal, DealStage } from '../models/crm.model';
 
-const STORAGE_KEY = 'stoknet_crm_deals_v2';
+const STORAGE_KEY = 'multifo_crm_deals_v2';
 
 const SEED_DEALS: CrmDeal[] = [
     { id: 'dl-1', dealCode: 'FRS-2026-081', title: 'Yıllık Endüstriyel Boya Tedarik Anlaşması',     companyName: 'Anadolu İnşaat & Yapı A.Ş.',        contactPerson: 'Hakan Tunç',     phone: '+90 532 410 99 12', stage: 'Negotiation', value: 420000,  probability: 80,  ownerName: 'Mert Demir',   expectedCloseDate: '2026-12-22', source: 'Saha Satış', nextAction: 'Fiyat revizyonu & vade onayı görüşmesi' },

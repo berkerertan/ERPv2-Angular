@@ -5,8 +5,8 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ApprovalRequest, ApprovalStatus, RolePermissionRow } from '../models/approvals-rbac.model';
 
-const APP_KEY = 'stoknet_approvals_v2';
-const RBAC_KEY = 'stoknet_rbac_matrix_v2';
+const APP_KEY = 'multifo_approvals_v2';
+const RBAC_KEY = 'multifo_rbac_matrix_v2';
 
 const SEED_APPROVALS: ApprovalRequest[] = [
     { id: 'apr-1', requestNo: 'ONY-2026-091', module: 'Satın Alma',    title: 'Özdemir Hırdavat 250 Adet Kablo Alımı',          requestedBy: 'Emre Yılmaz',  amount: 148500,  ruleReason: '₺50.000 üzeri satın alma kuralı',    createdAt: '14 Ara 16:20', status: 'Pending' },

@@ -35,7 +35,7 @@
     <div class="touch-brand">
       <div class="touch-brand-dot"></div>
       <div>
-        <span class="touch-brand-title">StokNet KASA</span>
+        <span class="touch-brand-title">Multifo KASA</span>
         <span class="touch-brand-clock">{{ liveClock() }} · {{ sessionSalesCount() }} satış · ₺{{ sessionRevenue().toLocaleString('tr-TR', { maximumFractionDigits: 0 }) }}</span>
       </div>
     </div>
@@ -271,7 +271,7 @@
           @if (cartDiscountPct() > 0) {
             <span class="tt-disc">İskonto (%{{ cartDiscountPct() }}): -₺{{ cartDiscountAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
           }
-          <span>KDV %18: ₺{{ cartTax.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          <span>KDV %20: ₺{{ cartTax.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
         </div>
         <div class="touch-grand">
           <span>ÖDENECEK</span>
@@ -665,7 +665,7 @@
           <span class="amount">₺{{ cartTotal.toFixed(2) }}</span>
         </div>
         <div class="summary-row">
-          <span>KDV (%18)</span>
+          <span>KDV (%20)</span>
           <span class="amount">₺{{ cartTax.toFixed(2) }}</span>
         </div>
         <div class="summary-divider"></div>
@@ -880,7 +880,7 @@
   <!-- Receipt Preview -->
   <div class="receipt-preview">
     <div class="receipt-paper">
-      <div class="receipt-brand">StokNet</div>
+      <div class="receipt-brand">Multifo</div>
       <div class="receipt-subtitle">Stok ve Satış Yönetim Sistemi</div>
       <div class="receipt-dashed"></div>
 
@@ -929,7 +929,7 @@
         <span>₺{{ lastSaleData()!.total.toFixed(2) }}</span>
       </div>
       <div class="receipt-total-row">
-        <span>KDV (%18):</span>
+        <span>KDV (%20):</span>
         <span>₺{{ lastSaleData()!.tax.toFixed(2) }}</span>
       </div>
       <div class="receipt-total-row grand">

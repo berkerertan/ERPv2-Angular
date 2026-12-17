@@ -32,7 +32,7 @@ export interface LandedCostSummary {
     overheadPct: number;
 }
 
-const STORAGE_KEY = 'stoknet_import_export_v2';
+const STORAGE_KEY = 'multifo_import_export_v2';
 
 const SEED_FILES: TradeFile[] = [
     {

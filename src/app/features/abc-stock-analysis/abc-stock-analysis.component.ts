@@ -159,7 +159,7 @@ export class AbcStockAnalysisComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `stoknet-olu-stok-eritme-${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `multifo-olu-stok-eritme-${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         this.toast.success('Eritme Listesi İndirildi', `${dead.length} ölü stok kalemi CSV olarak indirildi.`);
