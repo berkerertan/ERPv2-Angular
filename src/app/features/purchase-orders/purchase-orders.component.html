@@ -240,6 +240,25 @@
                                 <option [ngValue]="invoiceTypes.EArsiv">e-Arşiv</option>
                             </select>
                         </label>
+                        @for (line of receipt.lines; track line.orderLineId; let index = $index) {
+                            @let input = receiptInvoiceLines[index];
+                            <div class="detail-item-row">
+                                <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
+                                <label>Fatura miktarı
+                                    <input class="form-input" type="number" min="0.001" step="0.001"
+                                        [(ngModel)]="input.quantity" [disabled]="isReceiving()" />
+                                </label>
+                                <label>Fatura birim fiyatı (TL)
+                                    <input class="form-input" type="number" min="0" step="0.01"
+                                        [(ngModel)]="input.unitPrice" [disabled]="isReceiving()" />
+                                </label>
+                            </div>
+                            @if ((input.quantity != null && input.quantity !== line.quantity)
+                                || (input.unitPrice != null && input.unitPrice !== line.unitPrice)) {
+                                <div class="form-error">Mal kabulü {{ line.quantity | number:'1.0-3' }} adet,
+                                    birim fiyat {{ line.unitPrice | currency:'TRY':'symbol':'1.2-2' }}.</div>
+                            }
+                        }
                         <button type="button" class="btn btn-secondary" [disabled]="isReceiving()" (click)="invoiceReceiptId.set(null)">Vazgeç</button>
                         <button type="button" class="btn btn-primary" [disabled]="isReceiving() || !receiptInvoiceNumber.trim()"
                             (click)="createReceiptInvoice(selectedOrderDetail()!.id, receipt.id)">Taslağı oluştur</button>

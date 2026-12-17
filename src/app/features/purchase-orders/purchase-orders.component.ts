@@ -103,6 +103,7 @@ export class PurchaseOrdersComponent implements OnInit {
     isReceiving = signal(false);
     invoiceReceiptId = signal<string | null>(null);
     receiptInvoiceNumber = '';
+    receiptInvoiceLines: { orderLineId: string; quantity: number | null; unitPrice: number | null }[] = [];
     receiptInvoiceType = InvoiceType.EFatura;
     readonly invoiceTypes = InvoiceType;
     pendingReceipts = new Map<string, PurchaseReceiptRequest>();
@@ -347,8 +348,15 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     openReceiptInvoice(receiptId: string): void {
+        const receipt = this.receiptProgress()?.history?.find(entry => entry.id === receiptId);
+        if (!receipt) return;
         this.receiptError.set('');
         this.receiptInvoiceNumber = '';
+        this.receiptInvoiceLines = receipt.lines.map(line => ({
+            orderLineId: line.orderLineId,
+            quantity: null,
+            unitPrice: null
+        }));
         this.receiptInvoiceType = InvoiceType.EFatura;
         this.invoiceReceiptId.set(receiptId);
     }
@@ -360,10 +368,21 @@ export class PurchaseOrdersComponent implements OnInit {
             this.receiptError.set('Tedarikçi fatura numarasını girin.');
             return;
         }
+        const supplierLines = this.receiptInvoiceLines.map(line => ({
+            orderLineId: line.orderLineId,
+            quantity: line.quantity ?? NaN,
+            unitPrice: line.unitPrice ?? NaN
+        }));
+        if (!supplierLines.length || supplierLines.some(line =>
+            !Number.isFinite(line.quantity) || line.quantity <= 0 || Number(line.quantity.toFixed(3)) !== line.quantity ||
+            !Number.isFinite(line.unitPrice) || line.unitPrice < 0 || Number(line.unitPrice.toFixed(2)) !== line.unitPrice)) {
+            this.receiptError.set('Her kalem için faturadaki miktarı ve TL birim fiyatını girin.');
+            return;
+        }
 
         this.isReceiving.set(true);
         this.receiptError.set('');
-        this.invoiceService.createFromPurchaseOrder(id, { invoiceNumber, invoiceType: this.receiptInvoiceType }, receiptId)
+        this.invoiceService.createFromPurchaseOrder(id, { invoiceNumber, invoiceType: this.receiptInvoiceType, supplierLines }, receiptId)
             .subscribe({
                 next: () => {
                     this.isReceiving.set(false);
@@ -376,7 +395,7 @@ export class PurchaseOrdersComponent implements OnInit {
                     this.isReceiving.set(false);
                     this.receiptError.set(err.error?.detail || (typeof err.error === 'string' ? err.error :
                         'Fatura oluşturulamadı. Tekrar denemeden önce fatura listesini kontrol edin.'));
-                    this.loadReceiptProgress(id);
+                    if (!err.error?.differences) this.loadReceiptProgress(id);
                 }
             });
     }
