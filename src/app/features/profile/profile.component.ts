@@ -1,9 +1,12 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, computed, signal, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ModuleKey, SectorProfileService } from '../../core/services/sector-profile.service';
+import { RolePreset, SectorTeamRolesService } from '../../core/services/sector-team-roles.service';
 import {
     CurrentUserDto,
     TwoFactorSetupResponse,
@@ -14,7 +17,7 @@ import {
 @Component({
     selector: 'app-profile',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterModule],
     templateUrl: './profile.component.html',
     styleUrls: ['./profile.component.css', '../../shared/styles/crud-page.css']
 })
@@ -22,11 +25,26 @@ export class ProfileComponent implements OnInit {
     private authService = inject(AuthService);
     private toastService = inject(ToastService);
     private confirmService = inject(ConfirmService);
+    public sectorService = inject(SectorProfileService);
+    public teamService = inject(SectorTeamRolesService);
 
     // ─── Genel State ─────────────────────────────────────────────
     profile = signal<CurrentUserDto | null>(null);
     loading = signal(true);
-    activeTab = signal<'account' | 'security' | 'notifications' | 'sessions'>('account');
+    activeTab = signal<'account' | 'workspace' | 'security' | 'notifications' | 'sessions'>('account');
+
+    // ─── İşletme Profili & Ekip Davet ────────────────────────────
+    wsCompanyName = '';
+    wsCity = 'İstanbul';
+    wsVatRate: 20 | 10 | 1 = 20;
+    wsCurrency: 'TRY' | 'USD' | 'EUR' = 'TRY';
+    inviteName = '';
+    inviteEmail = '';
+    selectedPresetId = '';
+
+    readonly sectorRolePresets = computed<RolePreset[]>(() =>
+        this.teamService.getPresetsForSector(this.sectorService.activeSectorId())
+    );
 
     // ─── Şifre Değiştirme ────────────────────────────────────────
     pwForm = { current: '', next: '', confirm: '' };
@@ -79,9 +97,16 @@ export class ProfileComponent implements OnInit {
         });
         this.load2FAStatus();
         this.loadNotificationPreferences();
+        const cfg = this.sectorService.workspaceConfig();
+        this.wsCompanyName = cfg.companyName;
+        this.wsCity = cfg.city;
+        this.wsVatRate = cfg.defaultVatRate;
+        this.wsCurrency = cfg.currency;
+        const presets = this.sectorRolePresets();
+        if (presets.length > 0) this.selectedPresetId = presets[0].id;
     }
 
-    switchTab(tab: 'account' | 'security' | 'notifications' | 'sessions'): void {
+    switchTab(tab: 'account' | 'workspace' | 'security' | 'notifications' | 'sessions'): void {
         this.activeTab.set(tab);
         if (tab === 'sessions') this.loadSessions();
     }
@@ -332,5 +357,37 @@ export class ProfileComponent implements OnInit {
                 hour: '2-digit', minute: '2-digit'
             });
         } catch { return utc; }
+    }
+
+    // ─── İşletme, Modül & Ekip Yönetimi ──────────────────────────
+    saveWorkspacePreferences(): void {
+        this.sectorService.completeWorkspaceSetup(this.sectorService.activeSectorId(), {
+            companyName: this.wsCompanyName.trim() || this.sectorService.activeProfile().sampleCompany,
+            city: this.wsCity.trim() || 'İstanbul',
+            defaultVatRate: this.wsVatRate,
+            currency: this.wsCurrency,
+            enabledModules: Array.from(this.sectorService.effectiveEnabledModules())
+        });
+        this.toastService.success('Ayarlar Kaydedildi', `Varsayılan KDV %${this.wsVatRate} · ${this.wsCurrency} tüm sisteme uygulandı.`);
+    }
+
+    toggleWorkspaceModule(key: ModuleKey): void {
+        this.sectorService.toggleModule(key);
+        const mod = this.sectorService.moduleCatalog.find(m => m.key === key);
+        const state = this.sectorService.isModuleEnabled(key) ? 'açıldı' : 'gizlendi';
+        this.toastService.info('Modül Güncellendi', `${mod?.label || key} ${state}.`);
+    }
+
+    sendTeamInvite(): void {
+        const presets = this.sectorRolePresets();
+        const chosen = presets.find(p => p.id === this.selectedPresetId) ?? presets[0];
+        if (!chosen || !this.inviteName.trim() || !this.inviteEmail.trim()) {
+            this.toastService.warning('Eksik Bilgi', 'Personel adı ve e-posta adresi girin.');
+            return;
+        }
+        this.teamService.inviteMember(this.inviteName, this.inviteEmail, chosen);
+        this.toastService.success('Davet Gönderildi', `${this.inviteName} (${chosen.name}) ekibinize davet edildi.`);
+        this.inviteName = '';
+        this.inviteEmail = '';
     }
 }

@@ -123,9 +123,9 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Gorsel</th>
+              <th>Görsel</th>
               <th class="sortable" [class.sorted]="sortColumn === 'name'" (click)="sort('name')">
-                Urun Adi
+                Ürün Adı
                 <span class="sort-icon material-icons-outlined">{{ sortColumn === 'name' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span>
               </th>
               <th class="sortable" [class.sorted]="sortColumn === 'code'" (click)="sort('code')">
@@ -141,12 +141,12 @@
                 <span class="sort-icon material-icons-outlined">{{ sortColumn === 'categoryName' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span>
               </th>
               <th class="sortable" [class.sorted]="sortColumn === 'unitPrice'" (click)="sort('unitPrice')">
-                Satis Fiyati
+                Satış Fiyatı
                 <span class="sort-icon material-icons-outlined">{{ sortColumn === 'unitPrice' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span>
               </th>
               <th>Birim</th>
               <th>Durum</th>
-              <th>Islemler</th>
+              <th>İşlemler</th>
             </tr>
           </thead>
           <tbody>
@@ -190,6 +190,9 @@
                 </td>
                 <td>
                   <div class="actions-cell">
+                    <a class="action-btn" title="3D Depoda Rafını Bul" [routerLink]="['/warehouses']" [queryParams]="{ find: product.name.split(' ')[0] }" style="color:#B9FF66;">
+                      <span class="material-icons-outlined">view_in_ar</span>
+                    </a>
                     <input #imageInput type="file" accept="image/*" capture="environment" hidden (change)="onProductImageSelected(product, $event)" />
                     <button class="action-btn image" title="Gorsel Yukle" (click)="imageInput.click()" [disabled]="isImageUploading(product.id)">
                       <span class="material-icons-outlined">{{ isImageUploading(product.id) ? 'hourglass_top' : 'image' }}</span>

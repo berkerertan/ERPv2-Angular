@@ -16,7 +16,7 @@ import { ToastService } from '../../../core/services/toast.service';
                 @case ('success') { check }
                 @case ('error') { priority_high }
                 @case ('warning') { warning_amber }
-                @case ('info') { info_outline }
+                @case ('info') { info }
               }
             </span>
           </div>

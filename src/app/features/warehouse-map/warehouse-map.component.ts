@@ -163,6 +163,14 @@ export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, 
         this.currentPlan().elements.filter(e => this.isStorable(e.type)).length
     );
 
+    readonly kpiOverloadedRacks = computed(() =>
+        this.currentPlan().elements.filter(e => this.isStorable(e.type) && calculateOccupancyPct(e) >= 85).length
+    );
+
+    readonly kpiLowStockItems = computed(() =>
+        this.currentPlan().elements.reduce((acc, el) => acc + el.items.filter(i => i.qty <= 5).length, 0)
+    );
+
     constructor() {
         // Reactively sync Three.js 3D scene whenever plan, floor, selection, search or tool changes
         effect(() => {

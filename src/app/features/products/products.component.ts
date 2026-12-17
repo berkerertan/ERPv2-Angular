@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, finalize, map, of, switchMap } from 'rxjs';
 import {
@@ -55,7 +56,7 @@ interface UnknownBarcodePrompt {
 @Component({
     selector: 'app-products',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterModule],
     templateUrl: './products.component.html',
     styleUrls: ['./products.component.css', '../../shared/styles/crud-page.css']
 })

@@ -75,13 +75,47 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
     // Üretim derlemesinde yerel mock interceptor asla devreye girmez
     if (environment.production || !isDemoUser()) return next(req);
 
-    // Auth endpoint'leri geçir (login/logout/refresh backend'e gitmeli)
+    // Auth endpoint'leri: login/logout/refresh backend'e gider; profil okuma/tercih uçları demo modda 500 üretmemesi için karşılanır
     const url = req.url;
-    if (url.includes('/api/Auth') || url.includes('/api/auth')) return next(req);
-    if (url.toLowerCase().includes('/api/documentscanner')) return next(req);
-
     const path   = getPath(url);
     const method = req.method.toUpperCase();
+    if (url.includes('/api/Auth') || url.includes('/api/auth')) {
+        const lowerPath = path.toLowerCase();
+        if (lowerPath.endsWith('/auth/me') && method === 'GET') {
+            let stored: any = {};
+            try { stored = JSON.parse(localStorage.getItem('multifo_user') || '{}'); } catch { /* ignore */ }
+            return ok({
+                id: stored.id || 'demo-user-0001',
+                userName: stored.userName || 'demo',
+                email: stored.email || 'demo@multifo.com.tr',
+                role: stored.role || 'Admin',
+                tenantId: stored.tenantId || 'demo-tenant-0001',
+                tenantName: stored.tenantName || 'Multifo Demo İşletmesi',
+                subscriptionPlan: 'Enterprise',
+                subscriptionStatus: 'Active',
+                createdAt: '2026-01-15T09:00:00Z'
+            });
+        }
+        if (lowerPath.endsWith('/auth/2fa/status') && method === 'GET') {
+            return ok({ enabled: false });
+        }
+        if (lowerPath.endsWith('/auth/notification-preferences')) {
+            if (method === 'GET') {
+                return ok({
+                    emailInvoice: true, emailPayment: true, emailReminder: true,
+                    emailMarketing: false, pushEnabled: true, pushOrderStatus: true, pushStockAlert: true
+                });
+            }
+            return ok(req.body ?? { ok: true });
+        }
+        if (lowerPath.endsWith('/auth/sessions') && method === 'GET') {
+            return ok([
+                { id: 'sess-current', device: 'Chrome · Windows 11', ipAddress: '127.0.0.1', lastActiveAt: new Date().toISOString(), isCurrent: true }
+            ]);
+        }
+        return next(req);
+    }
+    if (url.toLowerCase().includes('/api/documentscanner')) return next(req);
 
     // ── SABİT KIYMET MUTABAKAT & BORDRO / İZİN DEMO UÇLARI ───────────────────
     if (path === '/api/fixed-assets/reconciliation') {

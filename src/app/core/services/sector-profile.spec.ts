@@ -4,6 +4,7 @@ import { SectorProfileService } from './sector-profile.service';
 import { SectorStudioService } from './sector-studio.service';
 import { SectorPainkillersService } from './sector-painkillers.service';
 import { ErpCopilotService, classifyCopilotIntent } from './erp-copilot.service';
+import { SectorTeamRolesService } from './sector-team-roles.service';
 
 describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
   beforeEach(() => {
@@ -275,5 +276,22 @@ describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
     expect(pk.peekErpBridgeDraft('efatura')).toBeNull();
     pk.clearErpBridgeDraft();
     expect(pk.peekErpBridgeDraft('earsiv')).toBeNull();
+  });
+
+  it('SectorTeamRolesService returns sector-tailored role presets and manages team invites', () => {
+    const team = TestBed.inject(SectorTeamRolesService);
+    const cafePresets = team.getPresetsForSector('kafe-restoran');
+    expect(cafePresets.length).toBe(3);
+    expect(cafePresets.some(p => p.name.includes('Garson') && !p.canViewProfitability)).toBe(true);
+
+    const legalPresets = team.getPresetsForSector('hukuk-danismanlik');
+    expect(legalPresets.some(p => p.name.includes('Avukat'))).toBe(true);
+
+    const initialCount = team.members().length;
+    const invited = team.inviteMember('Ali Veli', 'ali@kafe.com.tr', cafePresets[0]);
+    expect(invited).not.toBeNull();
+    expect(team.members().length).toBe(initialCount + 1);
+    team.removeMember(invited!.id);
+    expect(team.members().length).toBe(initialCount);
   });
 });
