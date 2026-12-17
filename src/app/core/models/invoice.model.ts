@@ -95,10 +95,17 @@ export interface CreateInvoiceFromOrderRequest {
     invoiceType: InvoiceType;
     invoiceNumber?: string;
     supplierLines?: { orderLineId: string; quantity: number; unitPrice: number }[];
+    supplierTotals?: SupplierInvoiceTotals;
     issueDate?: string;
     dueDate?: string;
     currency?: string;
     notes?: string;
+}
+
+export interface SupplierInvoiceTotals {
+    subtotal: number;
+    taxTotal: number;
+    grandTotal: number;
 }
 
 export interface CancelInvoiceRequest {

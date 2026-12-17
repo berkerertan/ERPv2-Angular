@@ -259,6 +259,19 @@
                                     birim fiyat {{ line.unitPrice | currency:'TRY':'symbol':'1.2-2' }}.</div>
                             }
                         }
+                        <div class="detail-item-row">
+                            @for (field of receiptTotalFields; track field.key) {
+                                <label>{{ field.label }} (TL)
+                                    <input class="form-input" type="number" min="0" step="0.01"
+                                        [(ngModel)]="receiptInvoiceTotals[field.key]" [disabled]="isReceiving()" />
+                                    @if (expectedReceiptInvoiceTotals(); as expected) {
+                                        @if (expected[field.key] !== receiptInvoiceTotals[field.key]) {
+                                            <span class="form-error">Beklenen {{ expected[field.key] | currency:'TRY':'symbol':'1.2-2' }}</span>
+                                        }
+                                    }
+                                </label>
+                            }
+                        </div>
                         <button type="button" class="btn btn-secondary" [disabled]="isReceiving()" (click)="invoiceReceiptId.set(null)">Vazgeç</button>
                         <button type="button" class="btn btn-primary" [disabled]="isReceiving() || !receiptInvoiceNumber.trim()"
                             (click)="createReceiptInvoice(selectedOrderDetail()!.id, receipt.id)">Taslağı oluştur</button>

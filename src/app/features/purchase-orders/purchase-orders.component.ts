@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PurchaseOrderService } from '../../core/services/purchase-order.service';
 import { InvoiceService } from '../../core/services/invoice.service';
-import { InvoiceType } from '../../core/models/invoice.model';
+import { InvoiceType, SupplierInvoiceTotals } from '../../core/models/invoice.model';
 import { OrderStatus } from '../../core/models/sales-order.model';
 import {
     CreatePurchaseOrderRequest,
@@ -104,6 +104,13 @@ export class PurchaseOrdersComponent implements OnInit {
     invoiceReceiptId = signal<string | null>(null);
     receiptInvoiceNumber = '';
     receiptInvoiceLines: { orderLineId: string; quantity: number | null; unitPrice: number | null }[] = [];
+    receiptInvoiceTotals: Record<keyof SupplierInvoiceTotals, number | null> = { subtotal: null, taxTotal: null, grandTotal: null };
+    expectedReceiptInvoiceTotals = signal<SupplierInvoiceTotals | null>(null);
+    readonly receiptTotalFields = [
+        { key: 'subtotal', label: 'Ara toplam' },
+        { key: 'taxTotal', label: 'KDV toplamı' },
+        { key: 'grandTotal', label: 'Genel toplam' }
+    ] as const;
     receiptInvoiceType = InvoiceType.EFatura;
     readonly invoiceTypes = InvoiceType;
     pendingReceipts = new Map<string, PurchaseReceiptRequest>();
@@ -352,6 +359,8 @@ export class PurchaseOrdersComponent implements OnInit {
         if (!receipt) return;
         this.receiptError.set('');
         this.receiptInvoiceNumber = '';
+        this.receiptInvoiceTotals = { subtotal: null, taxTotal: null, grandTotal: null };
+        this.expectedReceiptInvoiceTotals.set(null);
         this.receiptInvoiceLines = receipt.lines.map(line => ({
             orderLineId: line.orderLineId,
             quantity: null,
@@ -379,10 +388,22 @@ export class PurchaseOrdersComponent implements OnInit {
             this.receiptError.set('Her kalem için faturadaki miktarı ve TL birim fiyatını girin.');
             return;
         }
+        const supplierTotals = {
+            subtotal: this.receiptInvoiceTotals.subtotal ?? NaN,
+            taxTotal: this.receiptInvoiceTotals.taxTotal ?? NaN,
+            grandTotal: this.receiptInvoiceTotals.grandTotal ?? NaN
+        };
+        if (Object.values(supplierTotals).some(amount => !Number.isFinite(amount) || amount < 0 ||
+            Number(amount.toFixed(2)) !== amount)) {
+            this.receiptError.set('Tedarikçi belgesindeki üç toplamı TL olarak girin.');
+            return;
+        }
 
         this.isReceiving.set(true);
         this.receiptError.set('');
-        this.invoiceService.createFromPurchaseOrder(id, { invoiceNumber, invoiceType: this.receiptInvoiceType, supplierLines }, receiptId)
+        this.expectedReceiptInvoiceTotals.set(null);
+        this.invoiceService.createFromPurchaseOrder(id,
+            { invoiceNumber, invoiceType: this.receiptInvoiceType, supplierLines, supplierTotals }, receiptId)
             .subscribe({
                 next: () => {
                     this.isReceiving.set(false);
@@ -395,7 +416,8 @@ export class PurchaseOrdersComponent implements OnInit {
                     this.isReceiving.set(false);
                     this.receiptError.set(err.error?.detail || (typeof err.error === 'string' ? err.error :
                         'Fatura oluşturulamadı. Tekrar denemeden önce fatura listesini kontrol edin.'));
-                    if (!err.error?.differences) this.loadReceiptProgress(id);
+                    this.expectedReceiptInvoiceTotals.set(err.error?.expectedTotals ?? null);
+                    if (!err.error?.differences && !err.error?.expectedTotals) this.loadReceiptProgress(id);
                 }
             });
     }
