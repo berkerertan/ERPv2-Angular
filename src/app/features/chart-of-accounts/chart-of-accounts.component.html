@@ -7,11 +7,57 @@
             </h1>
             <p class="page-subtitle">Muhasebe hesap planınızı yönetin</p>
         </div>
+        @if (!showTrialBalance()) {
         <button class="btn btn-primary" (click)="openAddModal()">
             <span class="material-icons-outlined">add</span> Yeni Hesap
         </button>
+        }
     </div>
 
+    <div class="tabs">
+        <button class="tab" [class.active]="!showTrialBalance()" (click)="showTrialBalance.set(false)">Hesap Planı</button>
+        <button class="tab" [class.active]="showTrialBalance()" (click)="openTrialBalance()">Mizan</button>
+    </div>
+
+    @if (showTrialBalance()) {
+        <form class="toolbar" (ngSubmit)="loadTrialBalance()">
+            <label>Başlangıç <input class="form-input" type="date" name="trialFrom" [(ngModel)]="trialFrom" /></label>
+            <label>Bitiş <input class="form-input" type="date" name="trialTo" [(ngModel)]="trialTo" /></label>
+            <button type="submit" class="btn btn-primary" [disabled]="trialLoading()">Raporla</button>
+        </form>
+        @if (trialLoading()) {
+            <p role="status">Mizan yükleniyor…</p>
+        } @else if (trialError()) {
+            <p class="form-error" role="alert">{{ trialError() }}</p>
+        } @else {
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>Hesap</th><th>Devir (borç − alacak)</th><th>Dönem borç</th><th>Dönem alacak</th><th>Kapanış (borç − alacak)</th></tr></thead>
+                    <tbody>
+                        @for (row of trialRows(); track row.accountId) {
+                            <tr>
+                                <td>{{ row.code }} {{ row.name }}</td>
+                                <td>{{ row.openingBalance | number:'1.2-2' }}</td>
+                                <td>{{ row.debit | number:'1.2-2' }}</td>
+                                <td>{{ row.credit | number:'1.2-2' }}</td>
+                                <td>{{ row.closingBalance | number:'1.2-2' }}</td>
+                            </tr>
+                        } @empty {
+                            <tr><td colspan="5">Seçilen tarih aralığı için hesap hareketi bulunamadı.</td></tr>
+                        }
+                    </tbody>
+                    @if (trialRows().length) {
+                        <tfoot><tr><th>Toplam</th>
+                            <td>{{ trialTotals().opening | number:'1.2-2' }}</td>
+                            <td>{{ trialTotals().debit | number:'1.2-2' }}</td>
+                            <td>{{ trialTotals().credit | number:'1.2-2' }}</td>
+                            <td>{{ trialTotals().closing | number:'1.2-2' }}</td>
+                        </tr></tfoot>
+                    }
+                </table>
+            </div>
+        }
+    } @else {
     <!-- Toolbar -->
     <div class="toolbar">
         <div class="toolbar-search">
@@ -75,6 +121,7 @@
             </tbody>
         </table>
     </div>
+    }
 </div>
 
 <!-- ═══ Hesap Ekleme/Düzenleme Modalı ═══ -->

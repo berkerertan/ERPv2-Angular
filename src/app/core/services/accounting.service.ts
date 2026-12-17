@@ -7,6 +7,7 @@ import {
     ChartOfAccountDto,
     UpsertChartOfAccountRequest,
     JournalEntryDto,
+    TrialBalanceRow,
     JournalEntryStatus,
     UpsertJournalEntryRequest,
     CashAccountDto,
@@ -26,6 +27,13 @@ export class AccountingService {
     private readonly apiUrl = `${environment.apiUrl}/api/accounting`;
 
     constructor(private http: HttpClient) {}
+
+    getTrialBalance(from?: string, to?: string): Observable<TrialBalanceRow[]> {
+        let params = new HttpParams();
+        if (from) params = params.set('from', from);
+        if (to) params = params.set('to', to);
+        return this.http.get<TrialBalanceRow[]>(`${this.apiUrl}/trial-balance`, { params });
+    }
 
     // ── Chart of Accounts ──────────────────────────────────────────────
     getChartOfAccounts(q?: string, type?: AccountType, isActive?: boolean): Observable<ChartOfAccountDto[]> {

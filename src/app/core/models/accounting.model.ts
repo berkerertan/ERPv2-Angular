@@ -80,6 +80,16 @@ export interface JournalEntryDto {
     createdAtUtc: string;
 }
 
+export interface TrialBalanceRow {
+    accountId: string;
+    code: string;
+    name: string;
+    openingBalance: number;
+    debit: number;
+    credit: number;
+    closingBalance: number;
+}
+
 export interface UpsertJournalEntryLineRequest {
     chartOfAccountId: string;
     debit: number;

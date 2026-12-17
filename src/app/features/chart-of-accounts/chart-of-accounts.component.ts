@@ -1,8 +1,8 @@
-import { Component, signal, OnInit, inject } from '@angular/core';
+import { Component, computed, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AccountingService } from '../../core/services/accounting.service';
-import { ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType } from '../../core/models/accounting.model';
+import { ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType, TrialBalanceRow } from '../../core/models/accounting.model';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -19,6 +19,21 @@ export class ChartOfAccountsComponent implements OnInit {
     private toastService = inject(ToastService);
 
     items = signal<ChartOfAccountDto[]>([]);
+    showTrialBalance = signal(false);
+    trialRows = signal<TrialBalanceRow[]>([]);
+    trialLoading = signal(false);
+    trialError = signal('');
+    trialFrom = '';
+    trialTo = '';
+    trialTotals = computed(() => {
+        const totals = this.trialRows().reduce((sum, row) => ({
+            opening: sum.opening + Math.round(row.openingBalance * 100),
+            debit: sum.debit + Math.round(row.debit * 100),
+            credit: sum.credit + Math.round(row.credit * 100),
+            closing: sum.closing + Math.round(row.closingBalance * 100)
+        }), { opening: 0, debit: 0, credit: 0, closing: 0 });
+        return { opening: totals.opening / 100, debit: totals.debit / 100, credit: totals.credit / 100, closing: totals.closing / 100 };
+    });
     searchTerm = '';
     typeFilter = signal<'all' | string>('all');
 
@@ -32,6 +47,31 @@ export class ChartOfAccountsComponent implements OnInit {
     readonly AccountType = AccountType;
 
     ngOnInit(): void { this.loadItems(); }
+
+    openTrialBalance(): void {
+        this.showTrialBalance.set(true);
+        if (!this.trialLoading()) this.loadTrialBalance();
+    }
+
+    loadTrialBalance(): void {
+        this.trialError.set('');
+        if (this.trialFrom && this.trialTo && this.trialFrom > this.trialTo) {
+            this.trialError.set('Başlangıç tarihi bitiş tarihinden sonra olamaz.');
+            return;
+        }
+        this.trialLoading.set(true);
+        this.accountingService.getTrialBalance(this.trialFrom, this.trialTo).subscribe({
+            next: rows => {
+                this.trialRows.set(rows);
+                this.trialLoading.set(false);
+            },
+            error: () => {
+                this.trialRows.set([]);
+                this.trialLoading.set(false);
+                this.trialError.set('Mizan yüklenemedi.');
+            }
+        });
+    }
 
     loadItems(): void {
         this.accountingService.getChartOfAccounts().subscribe({
