@@ -24,11 +24,12 @@ import {
 } from '../../core/services/sector-painkillers.service';
 import { ToastService } from '../../core/services/toast.service';
 import { buildSafeCsv, escapeHtml } from '../../core/security/security.util';
+import { SectorInnovationsHubComponent } from './sector-innovations-hub.component';
 
 @Component({
   selector: 'app-sector-studio',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, SectorInnovationsHubComponent],
   templateUrl: './sector-studio.component.html',
   styleUrl: './sector-studio.component.css'
 })
@@ -68,6 +69,7 @@ export class SectorStudioComponent implements OnInit {
   );
 
   readonly viewingSectorId = signal<Exclude<SectorId, 'all'>>('bakkal-market');
+  readonly studioView = signal<'innovations' | 'operations'>('innovations');
 
   readonly viewingProfile = computed<SectorProfile>(() => {
     const id = this.viewingSectorId();
@@ -396,6 +398,10 @@ export class SectorStudioComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe(params => {
+      const qView = params.get('view');
+      if (qView === 'operations' || qView === 'innovations') {
+        this.studioView.set(qView);
+      }
       const qSector = params.get('sector') as SectorId | null;
       if (qSector && qSector !== 'all' && this.sectorService.sectors.some(s => s.id === qSector)) {
         this.viewingSectorId.set(qSector);

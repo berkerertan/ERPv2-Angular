@@ -15,6 +15,16 @@ export const routes: Routes = [
         title: 'İşletme Kurulum Sihirbazı | Multifo'
     },
     {
+        path: 'track',
+        loadComponent: () => import('./features/public-track/public-track.component').then(m => m.PublicTrackComponent),
+        title: 'Canlı Müşteri Takip Portalı | Multifo'
+    },
+    {
+        path: 'track/:code',
+        loadComponent: () => import('./features/public-track/public-track.component').then(m => m.PublicTrackComponent),
+        title: 'Canlı Müşteri Takip Portalı | Multifo'
+    },
+    {
         path: 'gizlilik-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'privacy' },

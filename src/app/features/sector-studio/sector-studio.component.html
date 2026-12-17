@@ -19,6 +19,10 @@
     </div>
 
     <div class="studio-hero-actions">
+      <a routerLink="/track/SRV-8821" class="btn-outline-studio">
+        <span class="material-icons-outlined">qr_code_2</span>
+        Müşteri QR Takip Portalı
+      </a>
       @if (sectorService.activeSectorId() !== viewingProfile().id) {
         <button type="button" class="btn-lime" (click)="applySectorToWorkspace()">
           <span class="material-icons-outlined">tune</span>
@@ -49,18 +53,39 @@
     }
   </nav>
 
-  <!-- Common Core Strip -->
-  <section class="studio-overview-strip">
-    <div class="ov-block">
-      <span class="ov-label">Ortak Çekirdek Modüller</span>
-      <div class="ov-chips">
-        @for (m of viewingProfile().commonModules; track m) {
-          <span class="ov-chip">{{ m }}</span>
-        }
-      </div>
+  <!-- Common Core Strip + Studio View Switcher -->
+  <section class="studio-mode-bar">
+    <div class="mode-tabs" role="tablist" aria-label="Stüdyo Görünüm Seçici">
+      <button
+        type="button"
+        class="mode-tab"
+        [class.active]="studioView() === 'innovations'"
+        (click)="studioView.set('innovations')">
+        <span class="material-icons-outlined">auto_awesome</span>
+        <span>10 İnovatif Akıllı Araç</span>
+        <span class="mode-count">10 / 10</span>
+      </button>
+      <button
+        type="button"
+        class="mode-tab"
+        [class.active]="studioView() === 'operations'"
+        (click)="studioView.set('operations')">
+        <span class="material-icons-outlined">dashboard_customize</span>
+        <span>Günlük Operasyonlar &amp; Acı Noktası Çözümleri</span>
+      </button>
+    </div>
+    <div class="ov-chips">
+      @for (m of viewingProfile().commonModules; track m) {
+        <span class="ov-chip">{{ m }}</span>
+      }
     </div>
   </section>
 
+  @if (studioView() === 'innovations') {
+    <app-sector-innovations-hub [sectorId]="viewingSectorId()"></app-sector-innovations-hub>
+  }
+
+  @if (studioView() === 'operations') {
   <!-- =========================================================
        1. BAKKAL & MARKET
        ========================================================= -->
@@ -1573,5 +1598,6 @@
         </section>
       </div>
     </div>
+  }
   }
 </div>
