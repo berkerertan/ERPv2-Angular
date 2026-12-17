@@ -220,10 +220,29 @@
                         Geri alma zamanı {{ receipt.reversedAtUtc | date:'medium' }}
                         @if (receipt.reversedByUserName) { · {{ receipt.reversedByUserName }} }
                     </p>
+                } @else if (receipt.invoiceNumber != null || progress.orderInvoiceNumber != null) {
+                    <p class="text-muted">Fatura {{ receipt.invoiceNumber || progress.orderInvoiceNumber || 'taslağı' }}</p>
                 } @else {
                     <button type="button" class="btn btn-secondary"
                         [disabled]="isReceiving() || pendingReceipts.has(selectedOrderDetail()!.id)"
                         (click)="reverseReceipt(selectedOrderDetail()!.id, receipt.id)">Mal kabulünü geri al</button>
+                    @if (invoiceReceiptId() === receipt.id) {
+                        <label>Fatura numarası
+                            <input class="form-input" maxlength="40" [(ngModel)]="receiptInvoiceNumber" [disabled]="isReceiving()" />
+                        </label>
+                        <label>Fatura türü
+                            <select class="form-input" [(ngModel)]="receiptInvoiceType" [disabled]="isReceiving()">
+                                <option [ngValue]="invoiceTypes.EFatura">e-Fatura</option>
+                                <option [ngValue]="invoiceTypes.EArsiv">e-Arşiv</option>
+                            </select>
+                        </label>
+                        <button type="button" class="btn btn-secondary" [disabled]="isReceiving()" (click)="invoiceReceiptId.set(null)">Vazgeç</button>
+                        <button type="button" class="btn btn-primary" [disabled]="isReceiving() || !receiptInvoiceNumber.trim()"
+                            (click)="createReceiptInvoice(selectedOrderDetail()!.id, receipt.id)">Taslağı oluştur</button>
+                    } @else {
+                        <button type="button" class="btn btn-secondary" [disabled]="isReceiving()"
+                            (click)="openReceiptInvoice(receipt.id)">Alış faturası taslağı</button>
+                    }
                 }
             </details>
             }

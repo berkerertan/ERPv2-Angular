@@ -29,6 +29,7 @@ export interface PurchaseOrderItemDto {
 
 export interface PurchaseReceiptProgress {
     receiveSeparately: boolean;
+    orderInvoiceNumber?: string | null;
     lines: { orderLineId: string; productId: string; ordered: number; received: number }[];
     history?: {
         id: string;
@@ -36,6 +37,7 @@ export interface PurchaseReceiptProgress {
         reversedAtUtc?: string | null;
         receivedByUserName?: string | null;
         reversedByUserName?: string | null;
+        invoiceNumber?: string | null;
         lines: { orderLineId: string; productId: string; quantity: number; unitPrice: number }[];
     }[];
 }

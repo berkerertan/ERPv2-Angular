@@ -22,6 +22,7 @@ export interface Invoice {
     // İlişkili siparişler
     salesOrderId?: string;
     purchaseOrderId?: string;
+    purchaseReceiptId?: string;
 
     // Tarihler
     issueDate: string;
@@ -92,6 +93,7 @@ export interface UpdateInvoiceRequest {
 
 export interface CreateInvoiceFromOrderRequest {
     invoiceType: InvoiceType;
+    invoiceNumber?: string;
     issueDate?: string;
     dueDate?: string;
     currency?: string;

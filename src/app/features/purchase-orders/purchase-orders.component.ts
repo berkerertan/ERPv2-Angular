@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PurchaseOrderService } from '../../core/services/purchase-order.service';
+import { InvoiceService } from '../../core/services/invoice.service';
+import { InvoiceType } from '../../core/models/invoice.model';
 import { OrderStatus } from '../../core/models/sales-order.model';
 import {
     CreatePurchaseOrderRequest,
@@ -51,6 +53,7 @@ type OrderTimelineItem = {
 })
 export class PurchaseOrdersComponent implements OnInit {
     private purchaseOrderService = inject(PurchaseOrderService);
+    private invoiceService = inject(InvoiceService);
     private cariAccountService = inject(CariAccountService);
     private productService = inject(ProductService);
     private warehouseService = inject(WarehouseService);
@@ -95,6 +98,10 @@ export class PurchaseOrdersComponent implements OnInit {
     hasRemainingReceipts = computed(() => this.receiptProgress()?.lines.some(line => line.received < line.ordered) ?? false);
     receiptError = signal('');
     isReceiving = signal(false);
+    invoiceReceiptId = signal<string | null>(null);
+    receiptInvoiceNumber = '';
+    receiptInvoiceType = InvoiceType.EFatura;
+    readonly invoiceTypes = InvoiceType;
     pendingReceipts = new Map<string, PurchaseReceiptRequest>();
     receiptQuantities: Record<string, number | null> = {};
     private cariMap = new Map<string, string>();
@@ -310,6 +317,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     openOrderDetail(id: string): void {
+        this.invoiceReceiptId.set(null);
         this.receiptProgress.set(null);
         this.receiptError.set('');
         this.receiptQuantities = {};
@@ -327,6 +335,41 @@ export class PurchaseOrdersComponent implements OnInit {
                 this.toastService.error('Hata', err.error?.detail || 'Siparis detayi yuklenemedi.');
             }
         });
+    }
+
+    openReceiptInvoice(receiptId: string): void {
+        this.receiptError.set('');
+        this.receiptInvoiceNumber = '';
+        this.receiptInvoiceType = InvoiceType.EFatura;
+        this.invoiceReceiptId.set(receiptId);
+    }
+
+    createReceiptInvoice(id: string, receiptId: string): void {
+        if (this.isReceiving()) return;
+        const invoiceNumber = this.receiptInvoiceNumber.trim();
+        if (!invoiceNumber) {
+            this.receiptError.set('Tedarikçi fatura numarasını girin.');
+            return;
+        }
+
+        this.isReceiving.set(true);
+        this.receiptError.set('');
+        this.invoiceService.createFromPurchaseOrder(id, { invoiceNumber, invoiceType: this.receiptInvoiceType }, receiptId)
+            .subscribe({
+                next: () => {
+                    this.isReceiving.set(false);
+                    this.invoiceReceiptId.set(null);
+                    this.receiptProgress.set(null);
+                    this.loadReceiptProgress(id);
+                    this.toastService.success('Başarılı', 'Alış faturası taslağı oluşturuldu.');
+                },
+                error: err => {
+                    this.isReceiving.set(false);
+                    this.receiptError.set(err.error?.detail || (typeof err.error === 'string' ? err.error :
+                        'Fatura oluşturulamadı. Tekrar denemeden önce fatura listesini kontrol edin.'));
+                    this.loadReceiptProgress(id);
+                }
+            });
     }
 
     closeDetailModal(): void {

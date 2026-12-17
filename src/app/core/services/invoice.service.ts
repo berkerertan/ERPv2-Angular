@@ -99,8 +99,9 @@ export class InvoiceService {
     }
 
     /** Satın alma siparisinden fatura oluştur */
-    createFromPurchaseOrder(purchaseOrderId: string, request: CreateInvoiceFromOrderRequest): Observable<Invoice> {
-        return this.http.post<Invoice>(`${this.apiUrl}/from-purchase-order/${purchaseOrderId}`, request);
+    createFromPurchaseOrder(purchaseOrderId: string, request: CreateInvoiceFromOrderRequest, receiptId?: string): Observable<Invoice> {
+        return this.http.post<Invoice>(`${this.apiUrl}/from-purchase-order/${purchaseOrderId}`, request,
+            receiptId ? { params: { receiptId } } : {});
     }
 
     // ─── İşlemler ─────────────────────────────────────────────

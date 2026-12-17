@@ -5,6 +5,7 @@ import { CreatePurchaseOrderRequest, PurchaseRecommendationItem, PurchaseRecomme
 import { CariAccountService } from '../../core/services/cari-account.service';
 import { ProductService } from '../../core/services/product.service';
 import { PurchaseOrderService } from '../../core/services/purchase-order.service';
+import { InvoiceService } from '../../core/services/invoice.service';
 import { ToastService } from '../../core/services/toast.service';
 import { WarehouseService } from '../../core/services/warehouse.service';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -13,7 +14,7 @@ import { PurchaseOrdersComponent } from './purchase-orders.component';
 describe('Satın alma önerisini taslağa aktarma', () => {
     it('Mal kabulü bekleyen siparişleri arama ve sıralamayla birlikte filtreler', () => {
         TestBed.configureTestingModule({
-            providers: [CariAccountService, ProductService, WarehouseService, ConfirmService, ToastService, PurchaseOrderService]
+            providers: [CariAccountService, ProductService, WarehouseService, ConfirmService, ToastService, PurchaseOrderService, InvoiceService]
                 .map(service => ({ provide: service, useValue: {} }))
         });
         const component = TestBed.runInInjectionContext(() => new PurchaseOrdersComponent());
@@ -38,7 +39,7 @@ describe('Satın alma önerisini taslağa aktarma', () => {
             : throwError(() => new Error(`Order ${orderNo} not found`)));
         TestBed.configureTestingModule({
             providers: [
-                ...[CariAccountService, ProductService, WarehouseService, ConfirmService].map(service => ({
+                ...[CariAccountService, ProductService, WarehouseService, ConfirmService, InvoiceService].map(service => ({
                     provide: service, useValue: {}
                 })),
                 { provide: ToastService, useValue: { success: vi.fn() } },
@@ -91,7 +92,7 @@ describe('Satın alma önerisini taslağa aktarma', () => {
         };
         TestBed.configureTestingModule({
             providers: [
-                ...[CariAccountService, ProductService, WarehouseService, ConfirmService].map(service => ({
+                ...[CariAccountService, ProductService, WarehouseService, ConfirmService, InvoiceService].map(service => ({
                     provide: service, useValue: {}
                 })),
                 { provide: ToastService, useValue: { success: vi.fn() } },
