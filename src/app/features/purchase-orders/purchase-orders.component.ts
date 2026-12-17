@@ -103,11 +103,12 @@ export class PurchaseOrdersComponent implements OnInit {
     isReceiving = signal(false);
     invoiceReceiptId = signal<string | null>(null);
     receiptInvoiceNumber = '';
-    receiptInvoiceLines: { orderLineId: string; quantity: number | null; unitPrice: number | null }[] = [];
-    receiptInvoiceTotals: Record<keyof SupplierInvoiceTotals, number | null> = { subtotal: null, taxTotal: null, grandTotal: null };
+    receiptInvoiceLines: { orderLineId: string; quantity: number | null; unitPrice: number | null; discountRate: number | null }[] = [];
+    receiptInvoiceTotals: Record<keyof SupplierInvoiceTotals, number | null> = { subtotal: null, discountTotal: 0, taxTotal: null, grandTotal: null };
     expectedReceiptInvoiceTotals = signal<SupplierInvoiceTotals | null>(null);
     readonly receiptTotalFields = [
         { key: 'subtotal', label: 'Ara toplam' },
+        { key: 'discountTotal', label: 'İskonto toplamı' },
         { key: 'taxTotal', label: 'KDV toplamı' },
         { key: 'grandTotal', label: 'Genel toplam' }
     ] as const;
@@ -359,12 +360,13 @@ export class PurchaseOrdersComponent implements OnInit {
         if (!receipt) return;
         this.receiptError.set('');
         this.receiptInvoiceNumber = '';
-        this.receiptInvoiceTotals = { subtotal: null, taxTotal: null, grandTotal: null };
+        this.receiptInvoiceTotals = { subtotal: null, discountTotal: 0, taxTotal: null, grandTotal: null };
         this.expectedReceiptInvoiceTotals.set(null);
         this.receiptInvoiceLines = receipt.lines.map(line => ({
             orderLineId: line.orderLineId,
             quantity: null,
-            unitPrice: null
+            unitPrice: null,
+            discountRate: 0
         }));
         this.receiptInvoiceType = InvoiceType.EFatura;
         this.invoiceReceiptId.set(receiptId);
@@ -380,22 +382,26 @@ export class PurchaseOrdersComponent implements OnInit {
         const supplierLines = this.receiptInvoiceLines.map(line => ({
             orderLineId: line.orderLineId,
             quantity: line.quantity ?? NaN,
-            unitPrice: line.unitPrice ?? NaN
+            unitPrice: line.unitPrice ?? NaN,
+            discountRate: line.discountRate ?? 0
         }));
         if (!supplierLines.length || supplierLines.some(line =>
             !Number.isFinite(line.quantity) || line.quantity <= 0 || Number(line.quantity.toFixed(3)) !== line.quantity ||
-            !Number.isFinite(line.unitPrice) || line.unitPrice < 0 || Number(line.unitPrice.toFixed(2)) !== line.unitPrice)) {
-            this.receiptError.set('Her kalem için faturadaki miktarı ve TL birim fiyatını girin.');
+            !Number.isFinite(line.unitPrice) || line.unitPrice < 0 || Number(line.unitPrice.toFixed(2)) !== line.unitPrice ||
+            !Number.isFinite(line.discountRate) || line.discountRate < 0 || line.discountRate > 100 ||
+            Number(line.discountRate.toFixed(2)) !== line.discountRate)) {
+            this.receiptError.set('Her kalem için miktarı, TL birim fiyatını ve varsa %0–100 arası iskontoyu girin.');
             return;
         }
         const supplierTotals = {
             subtotal: this.receiptInvoiceTotals.subtotal ?? NaN,
+            discountTotal: this.receiptInvoiceTotals.discountTotal ?? 0,
             taxTotal: this.receiptInvoiceTotals.taxTotal ?? NaN,
             grandTotal: this.receiptInvoiceTotals.grandTotal ?? NaN
         };
         if (Object.values(supplierTotals).some(amount => !Number.isFinite(amount) || amount < 0 ||
             Number(amount.toFixed(2)) !== amount)) {
-            this.receiptError.set('Tedarikçi belgesindeki üç toplamı TL olarak girin.');
+            this.receiptError.set('Tedarikçi belgesindeki toplamları TL olarak girin.');
             return;
         }
 

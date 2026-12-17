@@ -94,7 +94,7 @@ export interface UpdateInvoiceRequest {
 export interface CreateInvoiceFromOrderRequest {
     invoiceType: InvoiceType;
     invoiceNumber?: string;
-    supplierLines?: { orderLineId: string; quantity: number; unitPrice: number }[];
+    supplierLines?: { orderLineId: string; quantity: number; unitPrice: number; discountRate?: number }[];
     supplierTotals?: SupplierInvoiceTotals;
     issueDate?: string;
     dueDate?: string;
@@ -104,6 +104,7 @@ export interface CreateInvoiceFromOrderRequest {
 
 export interface SupplierInvoiceTotals {
     subtotal: number;
+    discountTotal: number;
     taxTotal: number;
     grandTotal: number;
 }

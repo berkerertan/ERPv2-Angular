@@ -494,6 +494,10 @@
     border: 1px solid var(--border-color);
 }
 
+.receipt-invoice-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+}
+
 .reject-textarea {
     min-height: 120px;
     resize: vertical;

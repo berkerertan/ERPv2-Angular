@@ -242,7 +242,7 @@
                         </label>
                         @for (line of receipt.lines; track line.orderLineId; let index = $index) {
                             @let input = receiptInvoiceLines[index];
-                            <div class="detail-item-row">
+                            <div class="detail-item-row receipt-invoice-grid">
                                 <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
                                 <label>Fatura miktarı
                                     <input class="form-input" type="number" min="0.001" step="0.001"
@@ -252,6 +252,10 @@
                                     <input class="form-input" type="number" min="0" step="0.01"
                                         [(ngModel)]="input.unitPrice" [disabled]="isReceiving()" />
                                 </label>
+                                <label>Satır iskontosu (%)
+                                    <input class="form-input" type="number" min="0" max="100" step="0.01"
+                                        [(ngModel)]="input.discountRate" [disabled]="isReceiving()" />
+                                </label>
                             </div>
                             @if ((input.quantity != null && input.quantity !== line.quantity)
                                 || (input.unitPrice != null && input.unitPrice !== line.unitPrice)) {
@@ -259,7 +263,7 @@
                                     birim fiyat {{ line.unitPrice | currency:'TRY':'symbol':'1.2-2' }}.</div>
                             }
                         }
-                        <div class="detail-item-row">
+                        <div class="detail-item-row receipt-invoice-grid">
                             @for (field of receiptTotalFields; track field.key) {
                                 <label>{{ field.label }} (TL)
                                     <input class="form-input" type="number" min="0" step="0.01"
