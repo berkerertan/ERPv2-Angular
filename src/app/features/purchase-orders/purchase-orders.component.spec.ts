@@ -11,6 +11,24 @@ import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-d
 import { PurchaseOrdersComponent } from './purchase-orders.component';
 
 describe('Satın alma önerisini taslağa aktarma', () => {
+    it('Mal kabulü bekleyen siparişleri arama ve sıralamayla birlikte filtreler', () => {
+        TestBed.configureTestingModule({
+            providers: [CariAccountService, ProductService, WarehouseService, ConfirmService, ToastService, PurchaseOrderService]
+                .map(service => ({ provide: service, useValue: {} }))
+        });
+        const component = TestBed.runInInjectionContext(() => new PurchaseOrdersComponent());
+        component.orders.set([
+            { id: '1', orderNumber: 'SA-1', cariAccountName: 'İzmir', status: 'Approved', hasPendingReceipt: true, totalAmount: 20, createdAt: '' },
+            { id: '2', orderNumber: 'SA-2', cariAccountName: 'İzmir', status: 'Approved', hasPendingReceipt: false, totalAmount: 30, createdAt: '' },
+            { id: '3', orderNumber: 'SA-3', cariAccountName: 'Ankara', status: 'Approved', hasPendingReceipt: true, totalAmount: 10, createdAt: '' }
+        ]);
+        component.activeTab.set('receiving');
+        expect(component.filteredOrders().map(order => order.id)).toEqual(['1', '3']);
+        component.sort('totalAmount');
+        expect(component.filteredOrders().map(order => order.id)).toEqual(['3', '1']);
+        component.searchTerm.set('izmir');
+        expect(component.filteredOrders().map(order => order.id)).toEqual(['1']);
+    });
     it.each([true, false])('Yanıtı kaybolan siparişi numarasından arar (kayıt bulundu: %s)', async found => {
         const create = vi.fn((request: CreatePurchaseOrderRequest) =>
             request.supplierCariAccountId === 'a' ? of('id-a') : throwError(() => new Error('connection lost')));

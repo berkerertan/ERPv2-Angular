@@ -28,6 +28,7 @@ type OrderRow = {
     orderNumber: string;
     cariAccountName: string;
     status: string;
+    hasPendingReceipt?: boolean;
     totalAmount: number;
     createdAt: string;
 };
@@ -56,10 +57,10 @@ export class PurchaseOrdersComponent implements OnInit {
     private confirmService = inject(ConfirmService);
     private toastService = inject(ToastService);
 
-    searchTerm = '';
-    sortColumn = '';
-    sortDir: 'asc' | 'desc' = 'asc';
-    activeTab = signal<'all' | 'Draft' | 'Approved' | 'Cancelled'>('all');
+    searchTerm = signal('');
+    sortColumn = signal<keyof OrderRow | ''>('');
+    sortDir = signal<'asc' | 'desc'>('asc');
+    activeTab = signal<'all' | 'Draft' | 'Approved' | 'Cancelled' | 'receiving'>('all');
     showCreateModal = signal(false);
     showRecommendationModal = signal(false);
     showDetailModal = signal(false);
@@ -134,19 +135,20 @@ export class PurchaseOrdersComponent implements OnInit {
     readonly filteredOrders = computed(() => {
         let items = this.orders();
         const tab = this.activeTab();
-        if (tab !== 'all') items = items.filter(o => o.status === tab);
+        if (tab === 'receiving') items = items.filter(o => o.hasPendingReceipt);
+        else if (tab !== 'all') items = items.filter(o => o.status === tab);
 
-        const term = this.searchTerm.toLowerCase();
+        const term = this.searchTerm().trim().toLocaleLowerCase('tr-TR');
         if (term) {
             items = items.filter(o =>
-                o.orderNumber.toLowerCase().includes(term) ||
-                o.cariAccountName.toLowerCase().includes(term)
+                o.orderNumber.toLocaleLowerCase('tr-TR').includes(term) ||
+                o.cariAccountName.toLocaleLowerCase('tr-TR').includes(term)
             );
         }
 
-        if (this.sortColumn) {
-            const dir = this.sortDir === 'asc' ? 1 : -1;
-            const col = this.sortColumn as keyof OrderRow;
+        const col = this.sortColumn();
+        if (col) {
+            const dir = this.sortDir() === 'asc' ? 1 : -1;
             items = [...items].sort((a, b) =>
                 typeof a[col] === 'number'
                     ? dir * ((a[col] as number) - (b[col] as number))
@@ -209,6 +211,7 @@ export class PurchaseOrdersComponent implements OnInit {
                 orderNumber: o.orderNo || o.id.substring(0, 8),
                 cariAccountName: this.cariMap.get(o.supplierCariAccountId) || `${o.supplierCariAccountId.substring(0, 8)}...`,
                 status: this.mapStatus(o.status),
+                hasPendingReceipt: o.hasPendingReceipt === true,
                 totalAmount: o.totalAmount,
                 createdAt: (o.createdAtUtc || o.orderDateUtc).split('T')[0]
             }))),
@@ -260,12 +263,12 @@ export class PurchaseOrdersComponent implements OnInit {
         }
     }
 
-    sort(col: string): void {
-        if (this.sortColumn === col) {
-            this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+    sort(col: keyof OrderRow): void {
+        if (this.sortColumn() === col) {
+            this.sortDir.update(direction => direction === 'asc' ? 'desc' : 'asc');
         } else {
-            this.sortColumn = col;
-            this.sortDir = 'asc';
+            this.sortColumn.set(col);
+            this.sortDir.set('asc');
         }
     }
 
@@ -374,6 +377,7 @@ export class PurchaseOrdersComponent implements OnInit {
                 this.receiptProgress.set(null);
                 this.loadReceiptProgress(id);
                 this.toastService.success('Başarılı', 'Mal kabulü kaydedildi.');
+                this.loadOrders();
             },
             error: err => {
                 this.isReceiving.set(false);
@@ -402,6 +406,7 @@ export class PurchaseOrdersComponent implements OnInit {
                 this.receiptProgress.set(null);
                 this.loadReceiptProgress(id);
                 this.toastService.success('Başarılı', 'Mal kabulü geri alındı.');
+                this.loadOrders();
             },
             error: err => {
                 this.isReceiving.set(false);

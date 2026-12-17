@@ -60,13 +60,14 @@
         <button class="tab" [class.active]="activeTab() === 'all'" (click)="activeTab.set('all')">Tümü</button>
         <button class="tab" [class.active]="activeTab() === 'Draft'" (click)="activeTab.set('Draft')">Taslak</button>
         <button class="tab" [class.active]="activeTab() === 'Approved'" (click)="activeTab.set('Approved')">Onaylı</button>
+        <button class="tab" [class.active]="activeTab() === 'receiving'" (click)="activeTab.set('receiving')">Mal Kabulü Bekleyen</button>
         <button class="tab" [class.active]="activeTab() === 'Cancelled'" (click)="activeTab.set('Cancelled')">Reddedildi</button>
     </div>
 
     <div class="toolbar">
         <div class="toolbar-search">
             <span class="material-icons-outlined search-icon">search</span>
-            <input type="text" placeholder="Sipariş no veya tedarikçi ara..." [(ngModel)]="searchTerm" />
+            <input type="text" placeholder="Sipariş no veya tedarikçi ara..." [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
         </div>
     </div>
 
@@ -74,11 +75,11 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th class="sortable" [class.sorted]="sortColumn==='orderNumber'" (click)="sort('orderNumber')">Sipariş No</th>
-                    <th class="sortable" [class.sorted]="sortColumn==='cariAccountName'" (click)="sort('cariAccountName')">Tedarikçi</th>
-                    <th class="sortable" [class.sorted]="sortColumn==='totalAmount'" (click)="sort('totalAmount')">Tutar</th>
-                    <th class="sortable" [class.sorted]="sortColumn==='status'" (click)="sort('status')">Durum</th>
-                    <th class="sortable" [class.sorted]="sortColumn==='createdAt'" (click)="sort('createdAt')">Tarih</th>
+                    <th class="sortable" [class.sorted]="sortColumn()==='orderNumber'" (click)="sort('orderNumber')">Sipariş No</th>
+                    <th class="sortable" [class.sorted]="sortColumn()==='cariAccountName'" (click)="sort('cariAccountName')">Tedarikçi</th>
+                    <th class="sortable" [class.sorted]="sortColumn()==='totalAmount'" (click)="sort('totalAmount')">Tutar</th>
+                    <th class="sortable" [class.sorted]="sortColumn()==='status'" (click)="sort('status')">Durum</th>
+                    <th class="sortable" [class.sorted]="sortColumn()==='createdAt'" (click)="sort('createdAt')">Tarih</th>
                     <th>İşlemler</th>
                 </tr>
             </thead>

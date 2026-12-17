@@ -9,6 +9,7 @@ export interface PurchaseOrder {
     warehouseId: string;
     status: OrderStatus;
     receiveSeparately?: boolean;
+    hasPendingReceipt?: boolean;
     orderDateUtc: string;
     createdAtUtc: string;
     approvedAtUtc?: string | null;
