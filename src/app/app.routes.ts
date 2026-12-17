@@ -117,6 +117,11 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
             },
             {
+                path: 'sector-studio',
+                loadComponent: () => import('./features/sector-studio/sector-studio.component').then(m => m.SectorStudioComponent),
+                title: 'Sektör Stüdyosu | Multifo'
+            },
+            {
                 path: 'pos',
                 loadComponent: () => import('./features/pos/pos.component').then(m => m.PosComponent)
             },

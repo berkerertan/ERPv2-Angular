@@ -1,7 +1,8 @@
-﻿import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+﻿import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { SectorId, SectorProfile, SectorProfileService } from '../../core/services/sector-profile.service';
 import { environment } from '../../../environments/environment';
 
 interface PricingPlan {
@@ -25,12 +26,39 @@ interface PricingPlan {
 })
 export class LandingComponent implements OnInit, OnDestroy {
     public authService = inject(AuthService);
+    public sectorService = inject(SectorProfileService);
     private featureInterval: ReturnType<typeof setInterval> | null = null;
     readonly offlineDownloadUrl = `${environment.apiUrl}/downloads/Multifo-Offline-Package.zip`;
 
     isScrolled = signal(false);
     billingAnnual = signal(false);
     activeFeature = signal(0);
+
+    readonly sectorCategories = ['Tümü', 'Perakende', 'Yapı & Teknik', 'Otomotiv', 'Hizmet & Meslek', 'Yeme-İçme', 'Toptan & Üretim'];
+    selectedCategory = signal('Tümü');
+    selectedSectorId = signal<SectorId>('hirdavat-nalbur');
+
+    readonly filteredSectors = computed<SectorProfile[]>(() => {
+        const cat = this.selectedCategory();
+        if (cat === 'Tümü') return this.sectorService.sectors;
+        return this.sectorService.sectors.filter(s => s.categoryGroup === cat);
+    });
+
+    readonly selectedSector = computed<SectorProfile>(() => {
+        return this.sectorService.sectors.find(s => s.id === this.selectedSectorId()) ?? this.sectorService.sectors[0];
+    });
+
+    selectCategory(cat: string): void {
+        this.selectedCategory.set(cat);
+        const list = this.filteredSectors();
+        if (list.length > 0 && !list.some(s => s.id === this.selectedSectorId())) {
+            this.selectedSectorId.set(list[0].id);
+        }
+    }
+
+    selectSector(id: SectorId): void {
+        this.selectedSectorId.set(id);
+    }
 
     plans: PricingPlan[] = [
         {

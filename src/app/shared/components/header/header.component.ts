@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AppNotification, NotificationService } from '../../../core/services/notification.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ErpCopilotService } from '../../../core/services/erp-copilot.service';
+import { SectorId, SectorProfileService } from '../../../core/services/sector-profile.service';
 
 interface NavSubItem {
     icon: string;
@@ -36,6 +37,7 @@ export class HeaderComponent {
 
     showProfileMenu = signal(false);
     showNotifications = signal(false);
+    showSectorMenu = signal(false);
     openGroupId = signal<string | null>(null);
     showCommandPalette = signal(false);
     commandQuery = signal('');
@@ -45,6 +47,7 @@ export class HeaderComponent {
     public notificationService = inject(NotificationService);
     public themeService = inject(ThemeService);
     public copilotService = inject(ErpCopilotService);
+    public sectorService = inject(SectorProfileService);
     private router = inject(Router);
 
     readonly navGroups: TopNavGroup[] = [
@@ -113,9 +116,20 @@ export class HeaderComponent {
         }
     ];
 
+    readonly visibleNavGroups = computed<TopNavGroup[]>(() => {
+        return this.navGroups
+            .map(group => {
+                if (!group.items) return group;
+                const filtered = group.items.filter(item => this.sectorService.isRouteEnabled(item.route));
+                return { ...group, items: filtered };
+            })
+            .filter(group => !group.items || group.items.length > 0);
+    });
+
     readonly allCommands = computed(() => {
         const list: { group: string; icon: string; label: string; route: string; color: string }[] = [
             { group: 'Ana Menü', icon: 'grid_view', label: 'Dashboard', route: '/dashboard', color: 'var(--cat-blue)' },
+            { group: 'Sektör Stüdyosu', icon: 'hub', label: '12 Sektör Dikey Stüdyosu (Bakkal, Hırdavat, Oto, Hukuk, Kafe...)', route: '/sector-studio', color: 'var(--cat-lime)' },
             { group: 'Lojistik & Üretim', icon: 'local_shipping', label: 'İrsaliye & Sevkiyat', route: '/hub/operations?tab=waybills', color: 'var(--cat-blue)' },
             { group: 'Lojistik & Üretim', icon: 'inventory_2', label: 'Kargo & Sevkiyat Takip Merkezi', route: '/hub/operations?tab=shipment-cargo', color: 'var(--cat-cyan)' },
             { group: 'Lojistik & Üretim', icon: 'swap_horizontal_circle', label: 'Şubeler Arası Depo Transfer', route: '/hub/operations?tab=branch-transfer', color: 'var(--cat-blue)' },
@@ -256,9 +270,24 @@ export class HeaderComponent {
         }
     }
 
+    toggleSectorMenu(): void {
+        const next = !this.showSectorMenu();
+        this.closeMenus();
+        this.showSectorMenu.set(next);
+    }
+
+    selectSectorProfile(id: SectorId, openStudio = false): void {
+        this.sectorService.setSector(id);
+        this.closeMenus();
+        if (openStudio || id !== 'all') {
+            this.router.navigate(['/sector-studio'], id !== 'all' ? { queryParams: { sector: id } } : undefined);
+        }
+    }
+
     closeMenus(): void {
         this.showProfileMenu.set(false);
         this.showNotifications.set(false);
+        this.showSectorMenu.set(false);
         this.openGroupId.set(null);
         this.showCommandPalette.set(false);
     }

@@ -8,6 +8,7 @@
         </a>
 
         <div class="nav-links">
+            <button class="nav-link" (click)="scrollTo('sectors')">Sektörler (12)</button>
             <button class="nav-link" (click)="scrollTo('features')">Özellikler</button>
             <button class="nav-link" (click)="scrollTo('pricing')">Fiyatlar</button>
             <button class="nav-link" (click)="scrollTo('testimonials')">Referanslar</button>
@@ -49,28 +50,27 @@
     <div class="hero-container">
         <div class="hero-badge">
             <span class="material-icons-outlined">verified</span>
-            Türkiye'nin KOBİ'ler için 45+ modüllü yeni nesil bulut ERP platformu
+            12 işletme tipine uyarlanan · 50+ ortak modüllü çok fonksiyonlu KOBİ ERP
         </div>
 
         <h1 class="hero-title">
-            Stok, üretim ve finansı<br>
-            <span class="hero-gradient">tek canlı merkezden yönetin.</span>
+            Bakkaldan hukuk bürosuna,<br>
+            <span class="hero-gradient">işletmenize göre şekillenen ERP.</span>
         </h1>
 
         <p class="hero-desc">
-            POS, e-Fatura, İrsaliye, Üretim/BOM, E-Ticaret İade, CRM, e-Mutabakat, Masraf ve 90 Günlük Nakit Simülatörü tek tarayıcıda.
-            Kurulum yok, ağır lisans yok — Demo ile saniyeler içinde deneyimleyin.
+            İşletme tipinizi seçin — POS, e-Fatura, 3D Depo ve Cari gibi ortak çekirdeğin üzerine yalnızca sizin sektörünüzün ihtiyaç duyduğu özel araçlar otomatik açılsın. Demo hesabında tüm 12 sektörün bütün yetenekleri eksiksiz açık.
         </p>
 
         <div class="hero-actions">
-            <a routerLink="/auth/login" [queryParams]="{ demo: 1 }" class="btn btn-primary btn-xl">
-                <span class="material-icons-outlined">play_circle</span>
-                Demo'yu Deneyin
-            </a>
-            <button class="btn btn-outline btn-xl" (click)="scrollTo('features')">
-                <span class="material-icons-outlined">visibility</span>
-                Nasıl Çalışır?
+            <button class="btn btn-primary btn-xl" (click)="scrollTo('sectors')">
+                <span class="material-icons-outlined">category</span>
+                İşletme Tipinizi Seçin
             </button>
+            <a routerLink="/auth/login" [queryParams]="{ demo: 1, sector: 'all' }" class="btn btn-outline btn-xl">
+                <span class="material-icons-outlined">play_circle</span>
+                Tüm Özellikleri Demo'da Gör
+            </a>
         </div>
 
         <div class="hero-trust">
@@ -165,6 +165,125 @@
                 <span class="stat-label">{{ stat.label }}</span>
             </div>
         }
+    </div>
+</section>
+
+<!-- SEKTÖR SEÇİCİ — 12 İŞLETME TİPİNE ÖZEL MULTIFO -->
+<section class="sectors-section" id="sectors">
+    <div class="section-container">
+        <div class="section-header">
+            <div class="section-badge">
+                <span class="material-icons-outlined">hub</span>
+                Çok Fonksiyonlu Modüler Yapı
+            </div>
+            <h2 class="section-title">İşletme tipinizi seçin, Multifo size göre kurulsun</h2>
+            <p class="section-desc">
+                Ortak ERP modüllerini (Fatura, Kasa, Cari, Raporlar) her işletmeyle paylaşın; yalnızca kendi işinizin özel araçlarını açarak sade ve hızlı çalışın.
+            </p>
+        </div>
+
+        <div class="sector-cat-bar">
+            @for (cat of sectorCategories; track cat) {
+                <button
+                    type="button"
+                    class="sector-cat-pill"
+                    [class.active]="selectedCategory() === cat"
+                    (click)="selectCategory(cat)">
+                    {{ cat }}
+                </button>
+            }
+        </div>
+
+        <div class="sector-picker-grid">
+            @for (sector of filteredSectors(); track sector.id) {
+                <button
+                    type="button"
+                    class="sector-card"
+                    [class.active]="selectedSector().id === sector.id"
+                    [style.--sector-color]="sector.color"
+                    (click)="selectSector(sector.id)">
+                    <span class="sector-card-icon">
+                        <span class="material-icons-outlined">{{ sector.icon }}</span>
+                    </span>
+                    <div class="sector-card-copy">
+                        <span class="sector-card-group">{{ sector.categoryGroup }}</span>
+                        <strong class="sector-card-name">{{ sector.name }}</strong>
+                    </div>
+                </button>
+            }
+        </div>
+
+        @let active = selectedSector();
+        <div class="sector-detail-panel" [style.--sector-color]="active.color">
+            <div class="sector-detail-top">
+                <div class="sector-detail-head">
+                    <div class="sector-detail-badge">
+                        <span class="material-icons-outlined">{{ active.icon }}</span>
+                    </div>
+                    <div>
+                        <span class="sector-detail-eyebrow">{{ active.categoryGroup }} · Müşteri Tipi: {{ active.customerTerm }}</span>
+                        <h3 class="sector-detail-title">{{ active.name }} için Multifo</h3>
+                        <p class="sector-detail-tagline">{{ active.tagline }}</p>
+                    </div>
+                </div>
+                <div class="sector-detail-ctas">
+                    <a routerLink="/auth/register" [queryParams]="{ sector: active.id }" class="btn btn-primary">
+                        <span class="material-icons-outlined">rocket_launch</span>
+                        Bu Sektörle Başla
+                    </a>
+                    <a routerLink="/auth/login" [queryParams]="{ demo: 1, sector: active.id }" class="btn btn-outline">
+                        <span class="material-icons-outlined">visibility</span>
+                        Sektörü Demo'da Önizle
+                    </a>
+                </div>
+            </div>
+
+            <div class="sector-detail-body">
+                <div class="sector-col">
+                    <div class="sector-col-label">
+                        <span class="material-icons-outlined">layers</span>
+                        Otomatik Aktif Ortak Modüller
+                    </div>
+                    <div class="sector-common-pills">
+                        @for (mod of active.commonModules; track mod) {
+                            <span class="sector-common-pill">
+                                <span class="material-icons-outlined">check</span>
+                                {{ mod }}
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <div class="sector-col sector-col--wide">
+                    <div class="sector-col-label">
+                        <span class="material-icons-outlined">auto_awesome</span>
+                        {{ active.shortName }} Özel Dikey Fonksiyonları
+                    </div>
+                    <div class="sector-specific-grid">
+                        @for (feat of active.specificFeatures; track feat.title) {
+                            <div class="sector-specific-card">
+                                <span class="material-icons-outlined sector-spec-ico">{{ feat.icon }}</span>
+                                <div>
+                                    <h4>{{ feat.title }}</h4>
+                                    <p>{{ feat.desc }}</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="sector-demo-strip">
+                <div class="sector-demo-strip-copy">
+                    <span class="material-icons-outlined">apps</span>
+                    <span><strong>Hepsini tek seferde mi görmek istiyorsunuz?</strong> Demo hesabında 50+ ortak modül ve 12 sektörün tamamı sınırsız açık gelir.</span>
+                </div>
+                <a routerLink="/auth/login" [queryParams]="{ demo: 1, sector: 'all' }" class="btn btn-ghost btn-sm sector-demo-btn">
+                    Tam Demo'yu Aç
+                    <span class="material-icons-outlined">arrow_forward</span>
+                </a>
+            </div>
+        </div>
     </div>
 </section>
 

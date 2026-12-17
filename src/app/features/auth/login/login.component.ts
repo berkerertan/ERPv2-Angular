@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { SocialAuthService } from '../../../core/services/social-auth.service';
+import { SectorId, SectorProfileService } from '../../../core/services/sector-profile.service';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -26,15 +27,22 @@ export class LoginComponent implements OnInit {
 
     private authService = inject(AuthService);
     private socialAuth = inject(SocialAuthService);
+    private sectorService = inject(SectorProfileService);
     private router = inject(Router);
     private route = inject(ActivatedRoute);
     private demoTriggered = false;
+    private requestedDemoSector: SectorId | null = null;
 
     ngOnInit(): void {
         this.route.queryParamMap.subscribe(params => {
             const verifyPending = params.get('verifyEmailPending');
             const email = params.get('email');
             const demo = params.get('demo');
+            const sectorParam = params.get('sector');
+            if (sectorParam) {
+                const matched = this.sectorService.getProfileById(sectorParam);
+                this.requestedDemoSector = matched ? matched.id : 'all';
+            }
             if (verifyPending === '1') {
                 if (email && !this.userName) {
                     this.userName = email;
@@ -101,7 +109,10 @@ export class LoginComponent implements OnInit {
             this.errorMessage.set('Demo modu üretim ortamında devre dışıdır.');
             return;
         }
-        this.infoMessage.set('Demo ortami aciliyor...');
+        // Demo hesabında varsayılan olarak TÜM 12 sektör ve 50+ modül açık gelir;
+        // ana sayfadan belirli bir sektör önizlemesi seçildiyse o sektör açılır.
+        this.sectorService.setSector(this.requestedDemoSector ?? 'all');
+        this.infoMessage.set('Demo ortamı açılıyor...');
         this.submitLogin('demo', 'Test123!');
     }
 
@@ -119,6 +130,8 @@ export class LoginComponent implements OnInit {
 
                 if (role === 'SuperAdmin' || role === 'Admin') {
                     this.router.navigate(['/admin/dashboard']);
+                } else if (this.requestedDemoSector && this.requestedDemoSector !== 'all') {
+                    this.router.navigate(['/sector-studio'], { queryParams: { sector: this.requestedDemoSector } });
                 } else {
                     this.router.navigate(['/dashboard']);
                 }

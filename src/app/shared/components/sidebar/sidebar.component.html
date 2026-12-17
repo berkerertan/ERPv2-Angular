@@ -1,6 +1,6 @@
 <!-- Floating Desktop Circular Icon Rail -->
 <aside class="icon-rail" aria-label="Hızlı Modül Rayı">
-    @for (item of quickRailItems; track item.route) {
+    @for (item of visibleQuickRailItems(); track item.route) {
     <a
         [routerLink]="item.route"
         routerLinkActive="active"
@@ -76,7 +76,7 @@
             </ul>
             }
         } @else {
-            @for (section of navSections; track section.title) {
+            @for (section of visibleNavSections(); track section.title) {
             <div class="nav-section">
                 <div class="nav-section-title">{{ section.title }}</div>
                 <ul class="nav-list">

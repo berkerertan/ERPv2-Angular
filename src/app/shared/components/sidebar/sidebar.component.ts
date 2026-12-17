@@ -1,7 +1,8 @@
-﻿import { Component, signal, computed } from '@angular/core';
+﻿import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { SectorProfileService } from '../../../core/services/sector-profile.service';
 
 interface NavItem {
     icon: string;
@@ -26,6 +27,8 @@ interface NavItemWithSection extends NavItem {
     styleUrl: './sidebar.component.css'
 })
 export class SidebarComponent {
+    public sectorService = inject(SectorProfileService);
+
     isCollapsed = signal(false);
     isMobileOpen = signal(false);
     isHoverExpanded = signal(false);
@@ -53,18 +56,23 @@ export class SidebarComponent {
 
     readonly quickRailItems: NavItem[] = [
         { icon: 'schedule', label: 'Dashboard', route: '/dashboard' },
+        { icon: 'hub', label: 'Sektör Stüdyosu (12)', route: '/sector-studio' },
         { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos' },
         { icon: 'inventory_2', label: 'Ürünler & Stok', route: '/products' },
-        { icon: 'fact_check', label: 'Stok Sayımı', route: '/inventory-count' },
-        { icon: 'shopping_cart', label: 'Satış Siparişleri', route: '/sales-orders' },
+        { icon: 'view_in_ar', label: 'Depolar & 3D Maket', route: '/warehouses' },
         { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' }
     ];
+
+    readonly visibleQuickRailItems = computed<NavItem[]>(() =>
+        this.quickRailItems.filter(item => this.sectorService.isRouteEnabled(item.route))
+    );
 
     navSections: NavSection[] = [
         {
             title: 'Ana Menü',
             items: [
                 { icon: 'dashboard', label: 'Dashboard', route: '/dashboard' },
+                { icon: 'hub', label: 'Sektör Stüdyosu (12)', route: '/sector-studio' },
                 { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos' },
             ]
         },
@@ -114,12 +122,29 @@ export class SidebarComponent {
         }
     ];
 
+    /** Aktif işletme profiline göre süzülmüş menü bölümleri (Full Demo'da tümü açık) */
+    readonly visibleNavSections = computed<NavSection[]>(() => {
+        const profile = this.sectorService.activeProfile();
+        return this.navSections
+            .map(sec => ({
+                title: sec.title,
+                items: sec.items
+                    .filter(item => this.sectorService.isRouteEnabled(item.route))
+                    .map(item =>
+                        item.route === '/sector-studio' && profile.id !== 'all'
+                            ? { ...item, icon: profile.icon, label: `${profile.shortName} Stüdyosu` }
+                            : item
+                    )
+            }))
+            .filter(sec => sec.items.length > 0);
+    });
+
     /** Arama sorgusu varsa eşleşen menü öğelerini döner, yoksa null (= normal görünüm) */
     readonly filteredNav = computed<NavItemWithSection[] | null>(() => {
         const q = this.searchQuery().toLowerCase().trim();
         if (!q) return null;
         const results: NavItemWithSection[] = [];
-        for (const section of this.navSections) {
+        for (const section of this.visibleNavSections()) {
             for (const item of section.items) {
                 if (
                     item.label.toLowerCase().includes(q) ||

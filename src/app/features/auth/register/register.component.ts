@@ -6,12 +6,14 @@ import { AuthService } from '../../../core/services/auth.service';
 import { SocialAuthService } from '../../../core/services/social-auth.service';
 import { SubscriptionPlan } from '../../../core/models/user.model';
 import { isStrongPassword } from '../../../core/security/security.util';
+import { SectorId, SectorProfile, SectorProfileService } from '../../../core/services/sector-profile.service';
 
 interface RegisterForm {
     fullName: string;
     email: string;
     phone: string;
     companyName: string;
+    selectedSector: SectorId;
     password: string;
     passwordConfirm: string;
     selectedPlan: string;
@@ -33,6 +35,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     showPasswordConfirm = signal(false);
 
     private socialAuth = inject(SocialAuthService);
+    public sectorService = inject(SectorProfileService);
     registerWithGoogle(): void { this.socialAuth.initiateGoogle(); }
     registerWithGithub(): void { this.socialAuth.initiateGithub(); }
 
@@ -41,6 +44,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
         email: '',
         phone: '',
         companyName: '',
+        selectedSector: 'bakkal-market',
         password: '',
         passwordConfirm: '',
         selectedPlan: 'pro',
@@ -88,7 +92,17 @@ export class RegisterComponent implements OnInit, OnDestroy {
             if (params['plan'] && ['starter', 'pro', 'enterprise'].includes(params['plan'])) {
                 this.form.selectedPlan = params['plan'];
             }
+            if (params['sector']) {
+                const match = this.sectorService.getProfileById(params['sector']);
+                if (match && match.id !== 'all') {
+                    this.form.selectedSector = match.id;
+                }
+            }
         });
+    }
+
+    get selectedSectorProfile(): SectorProfile {
+        return this.sectorService.getProfileById(this.form.selectedSector) ?? this.sectorService.sectors[0];
     }
 
     get selectedPlan() {
@@ -150,6 +164,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
             pro: SubscriptionPlan.Pro,
             enterprise: SubscriptionPlan.Enterprise
         };
+
+        this.sectorService.setSector(this.form.selectedSector);
 
         this.authService.registerSaas({
             userName: this.form.email,

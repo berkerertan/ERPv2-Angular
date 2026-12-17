@@ -12,7 +12,7 @@
 
         <!-- Floating Pill Navigation -->
         <nav class="pill-nav-bar" aria-label="Ana Modüller">
-            @for (group of navGroups; track group.id) {
+            @for (group of visibleNavGroups(); track group.id) {
             <div class="nav-pill-wrap">
                 <button
                     type="button"
@@ -51,6 +51,63 @@
     </div>
 
     <div class="header-right">
+        <!-- Sector Profile / Full-Demo Switcher -->
+        <div class="header-action" (click)="toggleSectorMenu()">
+            <button
+                type="button"
+                class="sector-switch-pill"
+                [class.is-full]="sectorService.isFullDemo()"
+                [style.--sec-color]="sectorService.activeProfile().color"
+                title="İşletme Tipi / Full Demo Modu">
+                <span class="material-icons-outlined sector-switch-ico">{{ sectorService.activeProfile().icon }}</span>
+                <span class="sector-switch-txt">{{ sectorService.activeProfile().shortName }}</span>
+                <span class="material-icons-outlined sector-switch-caret">expand_more</span>
+            </button>
+
+            @if (showSectorMenu()) {
+            <div class="dropdown sector-dropdown" (click)="$event.stopPropagation()">
+                <div class="sector-dd-head">
+                    <div>
+                        <h4>İşletme Tipi Profili</h4>
+                        <small>Full Demo tüm 12 sektörü açık tutar; dilerseniz tek sektörü önizleyin.</small>
+                    </div>
+                    <a routerLink="/sector-studio" class="sector-dd-studio-link" (click)="closeMenus()">
+                        Stüdyoyu Aç
+                    </a>
+                </div>
+
+                <button
+                    type="button"
+                    class="sector-dd-all"
+                    [class.active]="sectorService.isFullDemo()"
+                    (click)="selectSectorProfile('all', false)">
+                    <span class="material-icons-outlined">apps</span>
+                    <div class="sector-dd-copy">
+                        <strong>Tüm Modüller Açık (Full Demo)</strong>
+                        <small>50+ ortak ekran + 12 sektörün tamamı aktif</small>
+                    </div>
+                    @if (sectorService.isFullDemo()) {
+                        <span class="material-icons-outlined sector-dd-check">check_circle</span>
+                    }
+                </button>
+
+                <div class="sector-dd-grid">
+                    @for (sec of sectorService.sectors; track sec.id) {
+                    <button
+                        type="button"
+                        class="sector-dd-item"
+                        [class.active]="sectorService.activeSectorId() === sec.id"
+                        [style.--sec-color]="sec.color"
+                        (click)="selectSectorProfile(sec.id, true)">
+                        <span class="material-icons-outlined">{{ sec.icon }}</span>
+                        <span>{{ sec.shortName }}</span>
+                    </button>
+                    }
+                </div>
+            </div>
+            }
+        </div>
+
         <!-- AI Copilot Trigger Pill -->
         <button type="button" class="ai-copilot-pill" (click)="copilotService.toggle()" title="Multifo AI Asistan (Ctrl+I)">
             <span class="material-icons-outlined ai-copilot-ico">auto_awesome</span>
@@ -202,6 +259,6 @@
 </div>
 }
 
-@if (showProfileMenu() || showNotifications() || openGroupId() !== null) {
+@if (showProfileMenu() || showNotifications() || showSectorMenu() || openGroupId() !== null) {
 <div class="backdrop" (click)="closeMenus()"></div>
 }
