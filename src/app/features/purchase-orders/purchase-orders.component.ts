@@ -65,7 +65,10 @@ export class PurchaseOrdersComponent implements OnInit {
     searchTerm = signal('');
     sortColumn = signal<keyof OrderRow | ''>('');
     sortDir = signal<'asc' | 'desc'>('asc');
-    activeTab = signal<'all' | 'Draft' | 'Approved' | 'Cancelled' | 'receiving'>('all');
+    activeTab = signal<'all' | 'Draft' | 'Approved' | 'Cancelled' | 'receiving' | 'invoicing'>('all');
+    uninvoicedReceiptCounts = signal<ReadonlyMap<string, number>>(new Map());
+    invoiceQueueLoading = signal(false);
+    invoiceQueueError = signal(false);
     showCreateModal = signal(false);
     showRecommendationModal = signal(false);
     showDetailModal = signal(false);
@@ -155,6 +158,7 @@ export class PurchaseOrdersComponent implements OnInit {
         let items = this.orders();
         const tab = this.activeTab();
         if (tab === 'receiving') items = items.filter(o => o.hasPendingReceipt);
+        else if (tab === 'invoicing') items = items.filter(o => this.uninvoicedReceiptCounts().has(o.id));
         else if (tab !== 'all') items = items.filter(o => o.status === tab);
 
         const term = this.searchTerm().trim().toLocaleLowerCase('tr-TR');
@@ -229,6 +233,7 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     loadOrders(): void {
+        if (this.activeTab() === 'invoicing') this.loadUninvoicedReceipts();
         this.purchaseOrderService.getAll().subscribe({
             next: data => this.orders.set(data.map(o => ({
                 id: o.id,
@@ -240,6 +245,27 @@ export class PurchaseOrdersComponent implements OnInit {
                 createdAt: (o.createdAtUtc || o.orderDateUtc).split('T')[0]
             }))),
             error: () => this.toastService.error('Hata', 'Satin alma siparisleri yuklenemedi.')
+        });
+    }
+
+    openInvoiceQueue(): void {
+        this.activeTab.set('invoicing');
+        this.loadUninvoicedReceipts();
+    }
+
+    private loadUninvoicedReceipts(): void {
+        this.invoiceQueueLoading.set(true);
+        this.invoiceQueueError.set(false);
+        this.purchaseOrderService.getUninvoicedReceipts().subscribe({
+            next: rows => {
+                this.uninvoicedReceiptCounts.set(new Map(rows.map(row => [row.orderId, row.pendingReceiptCount])));
+                this.invoiceQueueLoading.set(false);
+            },
+            error: () => {
+                this.uninvoicedReceiptCounts.set(new Map());
+                this.invoiceQueueLoading.set(false);
+                this.invoiceQueueError.set(true);
+            }
         });
     }
 
@@ -417,6 +443,7 @@ export class PurchaseOrdersComponent implements OnInit {
                     this.receiptProgress.set(null);
                     this.loadReceiptProgress(id);
                     this.toastService.success('Başarılı', 'Alış faturası taslağı oluşturuldu.');
+                    if (this.activeTab() === 'invoicing') this.loadUninvoicedReceipts();
                 },
                 error: err => {
                     this.isReceiving.set(false);

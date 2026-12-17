@@ -23,6 +23,10 @@ export class PurchaseOrderService {
         return this.http.get<PurchaseOrder[]>(this.apiUrl);
     }
 
+    getUninvoicedReceipts(): Observable<{ orderId: string; pendingReceiptCount: number }[]> {
+        return this.http.get<{ orderId: string; pendingReceiptCount: number }[]>(`${this.apiUrl}/uninvoiced-receipts`);
+    }
+
     getById(id: string): Observable<PurchaseOrder> {
         return this.http.get<PurchaseOrder>(`${this.apiUrl}/${id}`);
     }

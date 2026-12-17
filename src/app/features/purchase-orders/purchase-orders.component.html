@@ -61,6 +61,7 @@
         <button class="tab" [class.active]="activeTab() === 'Draft'" (click)="activeTab.set('Draft')">Taslak</button>
         <button class="tab" [class.active]="activeTab() === 'Approved'" (click)="activeTab.set('Approved')">Onaylı</button>
         <button class="tab" [class.active]="activeTab() === 'receiving'" (click)="activeTab.set('receiving')">Mal Kabulü Bekleyen</button>
+        <button class="tab" [class.active]="activeTab() === 'invoicing'" (click)="openInvoiceQueue()">Fatura Bekleyen Teslimatlar</button>
         <button class="tab" [class.active]="activeTab() === 'Cancelled'" (click)="activeTab.set('Cancelled')">Reddedildi</button>
     </div>
 
@@ -71,6 +72,16 @@
         </div>
     </div>
 
+    @if (activeTab() === 'invoicing' && invoiceQueueLoading()) {
+        <p role="status">Fatura bekleyen teslimatlar yükleniyor…</p>
+    } @else if (activeTab() === 'invoicing' && invoiceQueueError()) {
+        <div class="form-error" role="alert">
+            Fatura bekleyen teslimatlar yüklenemedi.
+            <button type="button" class="btn btn-secondary" (click)="openInvoiceQueue()">Yeniden dene</button>
+        </div>
+    } @else if (activeTab() === 'invoicing' && !filteredOrders().length) {
+        <p role="status">{{ searchTerm().trim() ? 'Aramayla eşleşen teslimat bulunamadı.' : 'Fatura bekleyen teslimat bulunmuyor.' }}</p>
+    } @else {
     <div class="table-container">
         <table class="data-table">
             <thead>
@@ -89,7 +100,12 @@
                     <td><button class="row-link" (click)="openOrderDetail(o.id)">{{ o.orderNumber }}</button></td>
                     <td class="font-medium">{{ o.cariAccountName }}</td>
                     <td class="amount">₺{{ o.totalAmount.toLocaleString('tr-TR') }}</td>
-                    <td><span class="badge" [ngClass]="getStatusBadge(o.status)">{{ getStatusLabel(o.status) }}</span></td>
+                    <td>
+                        <span class="badge" [ngClass]="getStatusBadge(o.status)">{{ getStatusLabel(o.status) }}</span>
+                        @if (activeTab() === 'invoicing') {
+                            <div class="text-muted">{{ uninvoicedReceiptCounts().get(o.id) }} teslimat fatura bekliyor</div>
+                        }
+                    </td>
                     <td class="text-muted">{{ o.createdAt }}</td>
                     <td>
                         <div class="actions-cell">
@@ -114,6 +130,7 @@
             </tbody>
         </table>
     </div>
+    }
 </div>
 
 @if (showDetailModal()) {
