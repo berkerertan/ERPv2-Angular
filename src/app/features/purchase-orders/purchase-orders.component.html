@@ -172,7 +172,7 @@
         </div>
         <div class="detail-items">
             <div class="detail-items__title">Sipariş Kalemleri</div>
-            @for (item of selectedOrderDetail()!.items || []; track item.productId) {
+            @for (item of selectedOrderDetail()!.items || []; track $index) {
             <div class="detail-item-row">
                 <span>{{ products().find(p => p.id === item.productId)?.name || item.productId }}</span>
                 <span>{{ item.quantity }}</span>
@@ -180,10 +180,39 @@
             </div>
             }
         </div>
+        @if (receiptProgress(); as progress) {
+        <div class="detail-items">
+            <div class="detail-items__title">Mal Kabulü</div>
+            @for (line of progress.lines; track line.orderLineId) {
+            <div class="detail-item-row">
+                <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
+                <span>{{ line.received | number:'1.0-3' }} / {{ line.ordered | number:'1.0-3' }} alındı</span>
+                @if (line.received < line.ordered) {
+                <input class="form-input" type="number" min="0" [max]="line.ordered - line.received" step="0.001"
+                    aria-label="Teslim alınan miktar" [(ngModel)]="receiptQuantities[line.orderLineId]"
+                    [disabled]="isReceiving() || pendingReceipts.has(selectedOrderDetail()!.id)" />
+                }
+            </div>
+            }
+        </div>
+        }
+        @if (receiptError()) {
+        <div class="form-error" role="alert">{{ receiptError() }}</div>
+        }
         }
     </div>
     <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeDetailModal()">Kapat</button>
+        <button class="btn btn-secondary" (click)="closeDetailModal()" [disabled]="isReceiving()">Kapat</button>
+        @if (selectedOrderDetail(); as order) {
+            @if (mapStatus(order.status) === 'Draft') {
+                <button class="btn btn-primary" (click)="approveOrder(order.id, true)">Onayla ve mal kabulünü ayrı yap</button>
+            }
+            @if (hasRemainingReceipts() || pendingReceipts.has(order.id)) {
+                <button class="btn btn-primary" (click)="receiveOrder(order.id)" [disabled]="isReceiving()">
+                    {{ pendingReceipts.has(order.id) && !isReceiving() ? 'Mal kabulünü yeniden dene' : 'Mal kabulünü kaydet' }}
+                </button>
+            }
+        }
     </div>
 </div>
 }

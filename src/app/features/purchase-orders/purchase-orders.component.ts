@@ -7,6 +7,8 @@ import { OrderStatus } from '../../core/models/sales-order.model';
 import {
     CreatePurchaseOrderRequest,
     PurchaseOrder,
+    PurchaseReceiptProgress,
+    PurchaseReceiptRequest,
     PurchaseRecommendationHistoryDetail,
     PurchaseRecommendationHistoryListItem,
     PurchaseRecommendationItem,
@@ -88,6 +90,12 @@ export class PurchaseOrdersComponent implements OnInit {
     selectedRecommendationHistoryId = signal<string | null>(null);
     selectedRecommendationHistoryDetail = signal<PurchaseRecommendationHistoryDetail | null>(null);
     selectedOrderDetail = signal<PurchaseOrder | null>(null);
+    receiptProgress = signal<PurchaseReceiptProgress | null>(null);
+    hasRemainingReceipts = computed(() => this.receiptProgress()?.lines.some(line => line.received < line.ordered) ?? false);
+    receiptError = signal('');
+    isReceiving = signal(false);
+    pendingReceipts = new Map<string, PurchaseReceiptRequest>();
+    receiptQuantities: Record<string, number | null> = {};
     private cariMap = new Map<string, string>();
 
     recommendationHistorySearch = '';
@@ -299,12 +307,16 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     openOrderDetail(id: string): void {
+        this.receiptProgress.set(null);
+        this.receiptError.set('');
+        this.receiptQuantities = {};
         this.isLoadingDetail.set(true);
         this.showDetailModal.set(true);
         this.purchaseOrderService.getById(id).subscribe({
             next: order => {
                 this.selectedOrderDetail.set(order);
                 this.isLoadingDetail.set(false);
+                if (order.receiveSeparately) this.loadReceiptProgress(id);
             },
             error: err => {
                 this.showDetailModal.set(false);
@@ -315,8 +327,61 @@ export class PurchaseOrdersComponent implements OnInit {
     }
 
     closeDetailModal(): void {
+        if (this.isReceiving()) return;
         this.showDetailModal.set(false);
         this.selectedOrderDetail.set(null);
+    }
+
+    loadReceiptProgress(id: string): void {
+        this.purchaseOrderService.getReceiptProgress(id).subscribe({
+            next: progress => {
+                if (this.selectedOrderDetail()?.id === id) this.receiptProgress.set(progress);
+            },
+            error: () => {
+                if (this.selectedOrderDetail()?.id === id) this.receiptError.set('Mal kabul bilgileri yüklenemedi.');
+            }
+        });
+    }
+
+    receiveOrder(id: string): void {
+        if (this.isReceiving()) return;
+        let request = this.pendingReceipts.get(id);
+        if (!request) {
+            const lines = (this.receiptProgress()?.lines ?? []).map(line => ({
+                orderLineId: line.orderLineId,
+                quantity: this.receiptQuantities[line.orderLineId] ?? 0,
+                remaining: Number((line.ordered - line.received).toFixed(3))
+            })).filter(line => line.quantity !== 0);
+            if (!lines.length || lines.some(line => !Number.isFinite(line.quantity) || line.quantity < 0
+                || line.quantity > line.remaining || Number(line.quantity.toFixed(3)) !== line.quantity)) {
+                this.receiptError.set('Kalan miktarı aşmayan, en fazla üç ondalıklı bir teslim miktarı girin.');
+                return;
+            }
+            request = {
+                requestId: crypto.randomUUID(),
+                lines: lines.map(({ orderLineId, quantity }) => ({ orderLineId, quantity }))
+            };
+            this.pendingReceipts.set(id, request);
+        }
+
+        this.receiptError.set('');
+        this.isReceiving.set(true);
+        this.purchaseOrderService.receive(id, request).subscribe({
+            next: () => {
+                this.pendingReceipts.delete(id);
+                this.isReceiving.set(false);
+                this.receiptQuantities = {};
+                this.receiptProgress.set(null);
+                this.loadReceiptProgress(id);
+                this.toastService.success('Başarılı', 'Mal kabulü kaydedildi.');
+            },
+            error: err => {
+                this.isReceiving.set(false);
+                if (err.status >= 400 && err.status < 500) this.pendingReceipts.delete(id);
+                this.receiptError.set(err.error?.detail || (typeof err.error === 'string' ? err.error :
+                    'Mal kabulü doğrulanamadı. Aynı kaydı yeniden deneyin.'));
+            }
+        });
     }
 
     openRejectModal(orderId: string): void {
@@ -599,8 +664,8 @@ export class PurchaseOrdersComponent implements OnInit {
         });
     }
 
-    approveOrder(id: string): void {
-        this.purchaseOrderService.approve(id).subscribe({
+    approveOrder(id: string, receiveSeparately = false): void {
+        this.purchaseOrderService.approve(id, receiveSeparately).subscribe({
             next: () => {
                 this.loadOrders();
                 if (this.selectedOrderDetail()?.id === id) {

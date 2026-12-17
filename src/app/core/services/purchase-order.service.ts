@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
     PurchaseOrder,
+    PurchaseReceiptProgress,
+    PurchaseReceiptRequest,
     CreatePurchaseOrderRequest,
     UpdatePurchaseOrderRequest,
     PurchaseRecommendationHistoryDetail,
@@ -68,8 +70,17 @@ export class PurchaseOrderService {
         return this.http.delete<void>(`${this.apiUrl}/${id}`);
     }
 
-    approve(id: string): Observable<void> {
-        return this.http.post<void>(`${this.apiUrl}/${id}/approve`, {});
+    approve(id: string, receiveSeparately = false): Observable<void> {
+        return this.http.post<void>(`${this.apiUrl}/${id}/approve`, {},
+            receiveSeparately ? { params: { receiveSeparately: true } } : {});
+    }
+
+    getReceiptProgress(id: string): Observable<PurchaseReceiptProgress> {
+        return this.http.get<PurchaseReceiptProgress>(`${this.apiUrl}/${id}/receipts`);
+    }
+
+    receive(id: string, request: PurchaseReceiptRequest): Observable<string> {
+        return this.http.post<string>(`${this.apiUrl}/${id}/receipts`, request);
     }
 
     reject(id: string, reason: string): Observable<void> {

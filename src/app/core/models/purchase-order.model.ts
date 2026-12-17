@@ -8,6 +8,7 @@ export interface PurchaseOrder {
     supplierCariAccountId: string;
     warehouseId: string;
     status: OrderStatus;
+    receiveSeparately?: boolean;
     orderDateUtc: string;
     createdAtUtc: string;
     approvedAtUtc?: string | null;
@@ -23,6 +24,16 @@ export interface PurchaseOrderItemDto {
     productId: string;
     quantity: number;
     unitPrice: number;
+}
+
+export interface PurchaseReceiptProgress {
+    receiveSeparately: boolean;
+    lines: { orderLineId: string; productId: string; ordered: number; received: number }[];
+}
+
+export interface PurchaseReceiptRequest {
+    requestId: string;
+    lines: { orderLineId: string; quantity: number }[];
 }
 
 export interface CreatePurchaseOrderRequest {
