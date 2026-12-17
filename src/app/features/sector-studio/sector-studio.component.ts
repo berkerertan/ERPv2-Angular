@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { SectorId, SectorProfile, SectorProfileService } from '../../core/services/sector-profile.service';
 import {
   AutoChecklist,
@@ -16,6 +16,12 @@ import {
   VeresiyeEntry,
   WorkshopJob
 } from '../../core/services/sector-studio.service';
+import {
+  AutoApprovalRecord,
+  HardwarePriceWatchItem,
+  SectorPainkillersService,
+  UnbilledSiteWaybill
+} from '../../core/services/sector-painkillers.service';
 import { ToastService } from '../../core/services/toast.service';
 import { buildSafeCsv, escapeHtml } from '../../core/security/security.util';
 
@@ -30,8 +36,36 @@ export class SectorStudioComponent implements OnInit {
   readonly Math = Math;
   public sectorService = inject(SectorProfileService);
   public studio = inject(SectorStudioService);
+  public pk = inject(SectorPainkillersService);
   private toast = inject(ToastService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
+  // ---- Pain-killer form signals ----
+  zExpected = signal(51200);
+  zCash = signal(20400);
+  zCard = signal(22100);
+  zMealCard = signal(6300);
+  zCredit = signal(2400);
+
+  readonly zLiveDiff = computed(() =>
+    Math.round(((this.zCash() + this.zCard() + this.zMealCard() + this.zCredit()) - this.zExpected()) * 100) / 100
+  );
+
+  hwHikeCategory = signal<HardwarePriceWatchItem['category'] | 'Tümü'>('Kablo');
+  hwHikePct = signal(12);
+
+  readonly hwLossCount = computed(() =>
+    this.pk.state().hardwarePriceWatch.filter(i => i.salePrice < i.cost * (1 + i.minMarginPct / 100)).length
+  );
+
+  distCollected = signal(180000);
+  distExpenses = signal(12500);
+  distFeePct = signal(15);
+
+  readonly execDistribution = computed(() =>
+    this.pk.distributeExecutionCollection(this.distCollected(), this.distExpenses(), this.distFeePct())
+  );
 
   readonly viewingSectorId = signal<Exclude<SectorId, 'all'>>('bakkal-market');
 
@@ -660,9 +694,13 @@ export class SectorStudioComponent implements OnInit {
     this.toast.success('Adisyon Kapatıldı', `${tbl.name} hesabı (₺${amount.toLocaleString('tr-TR')}) tahsil edildi.`);
   }
 
-  // ---- 7. Klinik & Randevu Actions ----
+  // ---- 7. Klinik & Randevu Actions (with Double-Booking Conflict Guard) ----
   submitAppointment(): void {
     if (!this.newApptClient.trim()) return;
+    if (this.pk.hasSpecialistSlotConflict(this.studio.state().appointments, this.newApptSpecialist, this.newApptTime)) {
+      this.toast.error('Çift Rezervasyon Engellendi', `${this.newApptSpecialist} için saat ${this.newApptTime} dolu! Farklı bir saat seçin.`);
+      return;
+    }
     this.studio.addAppointment(this.newApptTime, this.newApptClient, this.newApptSpecialist, this.newApptService, this.newApptSessions, this.newApptFee, this.newApptNote);
     this.toast.success('Randevu Eklendi', `${this.newApptTime} — ${this.newApptClient}`);
     this.newApptClient = '';
@@ -792,5 +830,63 @@ export class SectorStudioComponent implements OnInit {
         return [o.orderNo, o.channel, o.sku, o.product, o.salePrice, o.costPrice, o.commissionPct, o.shippingCost, net.netProfit, o.status];
       })
     );
+  }
+
+  // ---- Pain-Killer & Core ERP Bridge Handlers ----
+  saveZReport(): void {
+    const rec = this.pk.closeZReport(this.zExpected(), this.zCash(), this.zCard(), this.zMealCard(), this.zCredit());
+    const status = rec.diff === 0 ? 'Kasa tam mutabık!' : `Fark: ₺${rec.diff.toLocaleString('tr-TR')}`;
+    this.toast.success('Gün Sonu Z-Raporu Kaydedildi', status);
+  }
+
+  triggerHardwareSupplierHike(): void {
+    this.pk.applySupplierHike(this.hwHikeCategory(), this.hwHikePct());
+    this.toast.warning('Tedarikçi Zammı İşlendi', `${this.hwHikeCategory()} grubuna +%${this.hwHikePct()} maliyet zammı simüle edildi; ${this.hwLossCount()} ürün marj altına düştü.`);
+  }
+
+  fixHardwareLosses(): void {
+    const count = this.pk.autoFixHardwareLossPrices();
+    this.toast.success('Zararına Satış Engellendi', `${count} ürünün satış fiyatı hedef kâr marjına çekildi.`);
+  }
+
+  invoiceSiteWaybill(w: UnbilledSiteWaybill): void {
+    this.pk.markWaybillInvoiced(w.id);
+    this.pk.queueErpBridgeDraft({
+      sourceSector: 'Hırdavat & Nalbur',
+      target: 'efatura',
+      customer: w.contractor,
+      description: `${w.waybillNo} — ${w.site}`,
+      amount: w.amount
+    });
+    this.toast.success('e-Fatura Taslağı Oluşturuldu', `${w.waybillNo} (₺${w.amount.toLocaleString('tr-TR')}) e-Fatura ekranına aktarılıyor...`);
+    this.router.navigate(['/invoices/efatura']);
+  }
+
+  invoiceAutoApproval(a: AutoApprovalRecord): void {
+    this.pk.markAutoApprovalInvoiced(a.id);
+    this.pk.queueErpBridgeDraft({
+      sourceSector: 'Oto Tamir & Yedek Parça',
+      target: 'efatura',
+      customer: `${a.owner} (${a.plate})`,
+      description: a.extraWorkDesc,
+      amount: a.extraAmount
+    });
+    this.toast.success('Servis Faturası Hazır', `${a.plate} onaylı iş emri e-Fatura modülüne aktarılıyor...`);
+    this.router.navigate(['/invoices/efatura']);
+  }
+
+  applyAssortmentToRow(row: TextileMatrixRow): void {
+    // Standart toptan asorti serisi: 1S + 2M + 2L + 1XL = 6 parça
+    this.studio.adjustTextileSize(row.id, 'S', 1);
+    this.studio.adjustTextileSize(row.id, 'M', 2);
+    this.studio.adjustTextileSize(row.id, 'L', 2);
+    this.studio.adjustTextileSize(row.id, 'XL', 1);
+    this.toast.success('Asorti Paket Eklendi', `${row.model}: +1S, +2M, +2L, +1XL (6 parça) matrise işlendi.`);
+  }
+
+  bridgeToPos(customer: string, description: string, amount: number): void {
+    this.pk.queueErpBridgeDraft({ sourceSector: this.viewingProfile().name, target: 'pos', customer, description, amount });
+    this.toast.success('Kasa Moduna Aktarıldı', `${customer} — ₺${amount.toLocaleString('tr-TR')}`);
+    this.router.navigate(['/pos']);
   }
 }

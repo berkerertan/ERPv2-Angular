@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SectorProfileService } from './sector-profile.service';
 import { SectorStudioService } from './sector-studio.service';
+import { SectorPainkillersService } from './sector-painkillers.service';
 
 describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
   beforeEach(() => {
@@ -135,5 +136,43 @@ describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
       salePrice: 500, costPrice: 250, commissionPct: 18, shippingCost: 80, status: 'İade'
     });
     expect(retLoss.netProfit).toBe(-160);
+  });
+
+  it('SectorPainkillersService handles Z-report diff, hardware loss radar, UYAP verify, double-booking guard, subcontracting & buffer stock', () => {
+    const pk = TestBed.inject(SectorPainkillersService);
+    const studio = TestBed.inject(SectorStudioService);
+
+    // 1. Bakkal Z-report with meal cards
+    const zr = pk.closeZReport(50000, 20000, 20000, 6000, 3500);
+    expect(zr.diff).toBe(-500);
+
+    // 2. Hırdavat supplier hike -> below-cost detection & 1-click auto-fix
+    pk.applySupplierHike('Kablo', 20);
+    const fixedCount = pk.autoFixHardwareLossPrices();
+    expect(fixedCount).toBeGreaterThan(0);
+
+    // 5. Hukuk UYAP manual verify + execution collection distribution
+    pk.toggleUyapVerification('uy1');
+    expect(pk.state().uyapChecks.find(u => u.id === 'uy1')?.manuallyVerifiedOnUyap).toBe(true);
+    const dist = pk.distributeExecutionCollection(110000, 10000, 10);
+    expect(dist.attorneyFee).toBe(10000);
+    expect(dist.vat).toBe(2000);
+    expect(dist.clientNet).toBe(88000);
+
+    // 7. Klinik double-booking conflict guard
+    expect(pk.hasSpecialistSlotConflict(studio.state().appointments, 'Uzm. Elif Korkmaz', '10:30')).toBe(true);
+    expect(pk.hasSpecialistSlotConflict(studio.state().appointments, 'Uzm. Elif Korkmaz', '17:30')).toBe(false);
+
+    // 11. Üretim subcontractor return & scrap
+    const subBefore = pk.state().subcontractStocks[0].returnedGoodQty;
+    pk.receiveSubcontractReturn('sc1', 2, 1);
+    expect(pk.state().subcontractStocks[0].returnedGoodQty).toBe(subBefore + 2);
+
+    // 12. E-Ticaret payout discrepancy & buffer stock
+    const aud = pk.computePayoutDiscrepancy(pk.state().payoutAudits[0]);
+    expect(aud.expectedPayout).toBe(106250);
+    expect(aud.discrepancy).toBe(-850);
+    pk.adjustBufferStock('bf1', 1);
+    expect(pk.state().bufferRules.find(b => b.id === 'bf1')?.bufferQty).toBe(3);
   });
 });

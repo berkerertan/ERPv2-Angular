@@ -170,6 +170,29 @@
         </section>
       </div>
     </div>
+
+    <!-- Bakkal Pain-Killer: Gün Sonu Z-Raporu & Yemek Kartı Mutabakatı -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">point_of_sale</span> Gün Sonu Z-Raporu &amp; Çoklu Ödeme Kasa Mutabakatı</h2>
+          <p>Nakit, Kredi Kartı, Yemek Kartı (Multinet/Sodexo/Ticket) ve Veresiye sayımını sistem cirosuyla anında eşleştirin.</p>
+        </div>
+        <div class="head-actions">
+          <span class="kpi-chip" [class.kpi-chip--danger]="zLiveDiff() < 0" [class.kpi-chip--warn]="zLiveDiff() > 0">
+            {{ zLiveDiff() === 0 ? 'Kasa Tam Mutabık ✓' : (zLiveDiff() < 0 ? 'Kasa Açığı: ₺' + zLiveDiff() : 'Kasa Fazlası: +₺' + zLiveDiff()) }}
+          </span>
+          <button type="button" class="btn-lime btn-sm" (click)="saveZReport()">Z-Raporu Kapat</button>
+        </div>
+      </div>
+      <div class="inline-form">
+        <label class="mini-field"><span>Beklenen Ciro (₺)</span><input type="number" [ngModel]="zExpected()" (ngModelChange)="zExpected.set(+$event)" /></label>
+        <label class="mini-field"><span>Nakit (₺)</span><input type="number" [ngModel]="zCash()" (ngModelChange)="zCash.set(+$event)" /></label>
+        <label class="mini-field"><span>POS Kart (₺)</span><input type="number" [ngModel]="zCard()" (ngModelChange)="zCard.set(+$event)" /></label>
+        <label class="mini-field"><span>Yemek Kartı (₺)</span><input type="number" [ngModel]="zMealCard()" (ngModelChange)="zMealCard.set(+$event)" /></label>
+        <label class="mini-field"><span>Veresiye (₺)</span><input type="number" [ngModel]="zCredit()" (ngModelChange)="zCredit.set(+$event)" /></label>
+      </div>
+    </section>
   }
 
   <!-- =========================================================
@@ -264,6 +287,80 @@
                   @if (e.dailyRent > 0) { <button type="button" class="mini-btn" (click)="studio.incrementEmanetDay(e.id)">+1 Gün</button> }
                   <button type="button" class="mini-btn mini-btn--ok" (click)="studio.setEmanetStatus(e.id, 'İade Alındı')">İade Al</button>
                   <button type="button" class="mini-btn" (click)="studio.setEmanetStatus(e.id, 'Faturalandı')">Faturala</button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Hırdavat Pain-Killer: Zararına Satış Radarı + Faturasız Şantiye İrsaliyeleri -->
+    <div class="studio-grid-2">
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">trending_up</span> Toplu Tedarikçi Zam &amp; Zararına Satış Radarı</h2>
+            <p>Tedarikçi zammı sonrası eski fiyattan zararına satılan ürünleri anında yakalayıp tek tıkla güncelleyin.</p>
+          </div>
+          <div class="head-actions">
+            @if (hwLossCount() > 0) {
+              <span class="kpi-chip kpi-chip--danger">{{ hwLossCount() }} Marj Altı Ürün!</span>
+              <button type="button" class="btn-lime btn-sm" (click)="fixHardwareLosses()">Tümünü Kârlı Fiyata Çek</button>
+            } @else {
+              <span class="kpi-chip">Tüm Fiyatlar Kârlı ✓</span>
+            }
+          </div>
+        </div>
+        <div class="inline-form">
+          <select [ngModel]="hwHikeCategory()" (ngModelChange)="hwHikeCategory.set($event)">
+            <option value="Tümü">Tüm Gruplar</option>
+            <option value="Kablo">Kablo</option>
+            <option value="Boya">Boya</option>
+            <option value="Civata">Civata</option>
+            <option value="El Aleti">El Aleti</option>
+          </select>
+          <input type="number" [ngModel]="hwHikePct()" (ngModelChange)="hwHikePct.set(+$event)" placeholder="Zam %" />
+          <button type="button" class="mini-btn mini-btn--danger" (click)="triggerHardwareSupplierHike()">Tedarikçi Zammı Simüle Et (+%{{ hwHikePct() }})</button>
+        </div>
+        <div class="studio-list">
+          @for (hw of pk.state().hardwarePriceWatch; track hw.id) {
+            @let minTarget = Math.ceil(hw.cost * (1 + hw.minMarginPct / 100));
+            @let isRisk = hw.salePrice < minTarget;
+            <div class="list-card" [class.card-alert]="isRisk">
+              <div class="list-main">
+                <strong>{{ hw.sku }} · {{ hw.name }} <span class="status-tag">{{ hw.category }}</span></strong>
+                <span class="muted">Güncel Maliyet: ₺{{ hw.cost }} · Min. Hedef (%{{ hw.minMarginPct }}): ₺{{ minTarget }}</span>
+              </div>
+              <div class="list-right">
+                <span class="money-val" [class.txt-danger]="isRisk">Raf: ₺{{ hw.salePrice }}</span>
+                @if (isRisk) { <span class="status-tag danger">ZARAR RİSKİ</span> }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">receipt_long</span> Faturasız Şantiye İrsaliyeleri → Tek Tık e-Fatura</h2>
+            <p>WhatsApp/telefonla şantiyeye çıkıp faturası unutulan sevkleri yakalayıp doğrudan e-Faturaya aktarın.</p>
+          </div>
+        </div>
+        <div class="studio-list">
+          @for (w of pk.state().unbilledWaybills; track w.id) {
+            <div class="list-card">
+              <div class="list-main">
+                <strong><span class="plate-badge">{{ w.waybillNo }}</span> {{ w.contractor }}</strong>
+                <span class="muted">{{ w.site }} · Sevk: {{ w.date }}</span>
+              </div>
+              <div class="list-right">
+                <span class="money-val">₺{{ w.amount.toLocaleString('tr-TR') }}</span>
+                @if (w.invoiced) {
+                  <span class="status-tag done">e-Faturaya Aktarıldı ✓</span>
+                } @else {
+                  <button type="button" class="mini-btn mini-btn--add" (click)="invoiceSiteWaybill(w)">e-Faturaya Aktar →</button>
                 }
               </div>
             </div>
@@ -371,6 +468,38 @@
         </section>
       </div>
     </div>
+
+    <!-- Oto Pain-Killer: Kaporta/Yakıt Giriş & Dijital Ek Masraf Müşteri Onayı -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">verified_user</span> Kaporta/Yakıt Teslim Kaydı &amp; Dijital Ek Masraf Müşteri Onayı</h2>
+          <p>"Bu çizik bende yoktu" ve "Ek masrafa onay vermedim" tartışmalarını dijital kayıt + tek tık e-Fatura ile bitirin.</p>
+        </div>
+      </div>
+      <div class="studio-list">
+        @for (ap of pk.state().autoApprovals; track ap.id) {
+          <div class="list-card">
+            <div class="list-main">
+              <strong><span class="plate-badge">{{ ap.plate }}</span> {{ ap.owner }} · Yakıt: {{ ap.fuelLevel }}</strong>
+              <span class="muted">Giriş Kaporta Notu: {{ ap.bodyNotes }}</span>
+              <span class="muted"><b>Ek İşlem:</b> {{ ap.extraWorkDesc }} (₺{{ ap.extraAmount.toLocaleString('tr-TR') }}) · Onay: {{ ap.approvedAt }}</span>
+            </div>
+            <div class="list-right">
+              <span class="status-tag" [class.done]="ap.approvalStatus === 'Müşteri Onayladı'" [class.danger]="ap.approvalStatus === 'Reddedildi'">{{ ap.approvalStatus }}</span>
+              <button type="button" class="mini-btn" (click)="copyText('Sayın ' + ap.owner + ', ' + ap.plate + ' aracınızda ek tespit: ' + ap.extraWorkDesc + ' (₺' + ap.extraAmount.toLocaleString('tr-TR') + '). İşleme başlamak için ONAY yazıp yanıtlayın.', ap.plate + ' ek masraf onay mesajı')">Onay Link/WA</button>
+              @if (ap.approvalStatus !== 'Müşteri Onayladı') {
+                <button type="button" class="mini-btn mini-btn--ok" (click)="pk.setAutoApproval(ap.id, 'Müşteri Onayladı')">Onaylandı İşaretle</button>
+              } @else if (!ap.invoiced) {
+                <button type="button" class="mini-btn mini-btn--add" (click)="invoiceAutoApproval(ap)">e-Faturaya Aktar →</button>
+              } @else {
+                <span class="status-tag done">Faturalandı ✓</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
   }
 
   <!-- =========================================================
@@ -482,6 +611,44 @@
         </section>
       </div>
     </div>
+
+    <!-- Boya & İnşaat Pain-Killer: Müteahhit / Şantiye Alt-Cari & Risk Limiti Bloke Paneli -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">shield</span> Müteahhit Şantiye Alt-Carileri &amp; Risk Limiti Konsolide Kontrolü</h2>
+          <p>Açık bakiye + çek riski kredi limitini aştığında sevkiyatı otomatik bloke eder; şantiye bazlı borçları ayrı gösterir.</p>
+        </div>
+      </div>
+      <div class="studio-list">
+        @for (cr of pk.state().contractorRisks; track cr.id) {
+          @let exposure = cr.openBalance + cr.checkRisk;
+          @let blocked = exposure > cr.creditLimit && !cr.overrideApproved;
+          <div class="list-card list-card--col" [class.card-alert]="blocked">
+            <div class="list-row-top">
+              <div class="list-main">
+                <strong>
+                  {{ cr.contractor }}
+                  @if (blocked) { <span class="status-tag danger">SEVKİYAT BLOKE — LİMİT AŞIMI</span> }
+                  @else if (cr.overrideApproved) { <span class="status-tag">Yönetici Onaylı Açık</span> }
+                  @else { <span class="status-tag done">Risk Limiti Uygun</span> }
+                </strong>
+                <span class="muted">Açık Cari: ₺{{ cr.openBalance.toLocaleString('tr-TR') }} + Çek Riski: ₺{{ cr.checkRisk.toLocaleString('tr-TR') }} = <b>₺{{ exposure.toLocaleString('tr-TR') }}</b> / Limit: ₺{{ cr.creditLimit.toLocaleString('tr-TR') }}</span>
+              </div>
+              <div class="list-right">
+                <button type="button" class="mini-btn mini-btn--ok" (click)="pk.recordContractorPayment(cr.id, 60000)">-₺60.000 Tahsilat</button>
+                <button type="button" class="mini-btn" (click)="pk.toggleContractorOverride(cr.id)">{{ cr.overrideApproved ? 'Blokeyi Geri Al' : 'Yönetici Onayı Ver' }}</button>
+              </div>
+            </div>
+            <div class="ov-chips">
+              @for (s of cr.sites; track s.name) {
+                <span class="ov-chip">{{ s.name }}: <b>₺{{ s.balance.toLocaleString('tr-TR') }}</b></span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
   }
 
   <!-- =========================================================
@@ -572,6 +739,50 @@
             <div><span>İşleyen Faiz</span><strong>₺{{ execCalc().interest.toLocaleString('tr-TR') }}</strong></div>
             <div><span>İcra Vekalet Ücreti</span><strong>₺{{ execCalc().attorneyFee.toLocaleString('tr-TR') }}</strong></div>
             <div class="calc-highlight"><span>Toplam Tahsilat</span><strong>₺{{ execCalc().total.toLocaleString('tr-TR') }}</strong></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Hukuk Pain-Killer: UYAP Çift Kontrol Damgası & İcra Tahsilat Paylaştırma -->
+      <div class="studio-grid-2">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">fact_check</span> UYAP Çift Kontrol (Elle Doğrulamalı) Kesin Süre Kalkanı</h2>
+              <p>Otomasyon kopukluklarına karşı her kritik kesin süreyi UYAP Avukat Portal'dan elle doğrulayıp damgalayın.</p>
+            </div>
+          </div>
+          <div class="studio-list">
+            @for (u of pk.state().uyapChecks; track u.id) {
+              <div class="list-card" [class.card-alert]="!u.manuallyVerifiedOnUyap && u.daysLeft <= 5">
+                <div class="list-main">
+                  <strong>{{ u.caseNo }} · {{ u.deadlineText }}</strong>
+                  <span class="muted">{{ u.court }} · Son Gün: <b>{{ u.dueDate }}</b> ({{ u.daysLeft }} gün) · Doğrulama: {{ u.verifiedAt }}</span>
+                </div>
+                <button type="button" class="mini-btn" [class.mini-btn--ok]="u.manuallyVerifiedOnUyap" (click)="pk.toggleUyapVerification(u.id)">
+                  {{ u.manuallyVerifiedOnUyap ? 'UYAP Doğrulandı ✓' : 'UYAP\'tan Doğrula' }}
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">account_balance</span> İcra Tahsilat Paylaştırma (Müvekkil / Vekalet / Masraf)</h2>
+              <p>İcradan tahsil edilen tutarı önce masraf, sonra vekalet+KDV ve kalan müvekkil hakedişine hatasız bölün.</p>
+            </div>
+          </div>
+          <div class="calc-grid">
+            <label><span>Tahsil Edilen (₺)</span><input type="number" [ngModel]="distCollected()" (ngModelChange)="distCollected.set(+$event)" /></label>
+            <label><span>Yapılan Masraf (₺)</span><input type="number" [ngModel]="distExpenses()" (ngModelChange)="distExpenses.set(+$event)" /></label>
+            <label><span>Vekalet Oranı (%)</span><input type="number" [ngModel]="distFeePct()" (ngModelChange)="distFeePct.set(+$event)" /></label>
+          </div>
+          <div class="calc-summary">
+            <div><span>Masraf İadesi</span><strong>₺{{ execDistribution().expenses.toLocaleString('tr-TR') }}</strong></div>
+            <div><span>Vekalet + KDV</span><strong>₺{{ (execDistribution().attorneyFee + execDistribution().vat).toLocaleString('tr-TR') }}</strong></div>
+            <div class="calc-highlight"><span>Müvekkil Net Hakediş</span><strong>₺{{ execDistribution().clientNet.toLocaleString('tr-TR') }}</strong></div>
           </div>
         </section>
       </div>
@@ -695,6 +906,35 @@
         }
       </section>
     </div>
+
+    <!-- Kafe Pain-Killer: Birleşik Online Paket Servis Havuzu + Offline Kasa Kuyruğu -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">delivery_dining</span> Birleşik Online Paket Havuzu (Yemeksepeti · Getir · Trendyol · Migros)</h2>
+          <p>4 ayrı tablet karmaşasını bitirin; tüm paket servisleri salonla aynı ekrandan yönetin, internet kesilse de çevrimdışı devam edin.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="mini-btn" [class.mini-btn--danger]="pk.state().cafeOfflineMode" [class.mini-btn--ok]="!pk.state().cafeOfflineMode" (click)="pk.toggleCafeOfflineMode()">
+            {{ pk.state().cafeOfflineMode ? 'Çevrimdışı Kuyruk Aktif (' + pk.state().cafeOfflineQueue + ' Bekleyen) — Senkronla' : 'Çevrimiçi · Offline Modu Test Et' }}
+          </button>
+        </div>
+      </div>
+      <div class="studio-list">
+        @for (od of pk.state().onlineDeliveries; track od.id) {
+          <div class="list-card">
+            <div class="list-main">
+              <strong><span class="plate-badge">{{ od.platform }}</span> {{ od.orderCode }} · {{ od.customer }}</strong>
+              <span class="muted">{{ od.itemsSummary }} · Komisyon %{{ od.commissionPct }} → Net: ₺{{ Math.round(od.total * (1 - od.commissionPct / 100)).toLocaleString('tr-TR') }}</span>
+            </div>
+            <div class="list-right">
+              <span class="money-val">₺{{ od.total.toLocaleString('tr-TR') }}</span>
+              <button type="button" class="mini-btn mini-btn--ok" [disabled]="od.status === 'Teslim'" (click)="pk.advanceOnlineDelivery(od.id)">{{ od.status }} →</button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
   }
 
   <!-- =========================================================
@@ -764,6 +1004,31 @@
         </div>
       </section>
     </div>
+
+    <!-- Klinik Pain-Killer: Çakışma Koruması + Onaylı Sabit Fiyat, Kapora & No-Show Takibi -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">event_busy</span> Onaylı Sabit Fiyat, Kapora &amp; No-Show (Gelmedi) Koruması</h2>
+          <p>İşlem sonrası sürpriz fiyat kavgasını ve boş koltuk kayıplarını önleyin — yeni randevuda saat çakışması otomatik engellenir.</p>
+        </div>
+        <span class="kpi-chip">Çift Rezervasyon Koruması Aktif ✓</span>
+      </div>
+      <div class="studio-list">
+        @for (cd of pk.state().clinicDeposits; track cd.id) {
+          <div class="list-card" [class.card-alert]="cd.noShow">
+            <div class="list-main">
+              <strong>{{ cd.time }} · {{ cd.client }} ({{ cd.specialist }}) @if (cd.noShow) { <span class="status-tag danger">NO-SHOW</span> }</strong>
+              <span class="muted">Onaylı Sabit Fiyat: <b>₺{{ cd.lockedPrice.toLocaleString('tr-TR') }}</b> · Alınan Kapora: ₺{{ cd.depositPaid.toLocaleString('tr-TR') }} · Kalan: ₺{{ Math.max(0, cd.lockedPrice - cd.depositPaid).toLocaleString('tr-TR') }}</span>
+            </div>
+            <div class="list-right">
+              <button type="button" class="mini-btn mini-btn--ok" (click)="pk.collectClinicDeposit(cd.id, 500)">+₺500 Kapora</button>
+              <button type="button" class="mini-btn mini-btn--danger" (click)="pk.toggleClinicNoShow(cd.id)">{{ cd.noShow ? 'Geldi İşaretle' : 'Gelmedi (No-Show)' }}</button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
   }
 
   <!-- =========================================================
@@ -821,7 +1086,12 @@
                       </div>
                     </td>
                   }
-                  <td><strong>{{ rowTotalStock(row) }}</strong></td>
+                  <td>
+                    <div class="row-between">
+                      <strong>{{ rowTotalStock(row) }}</strong>
+                      <button type="button" class="mini-btn mini-btn--add" title="Toptan 1 Asorti Seri (1S+2M+2L+1XL) Ekle" (click)="applyAssortmentToRow(row)">+Asorti (6)</button>
+                    </div>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -878,6 +1148,29 @@
           </div>
         </section>
       </div>
+
+      <!-- Tekstil Pain-Killer: Şubeler Arası Beden Transfer Önerisi -->
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">swap_horiz</span> Şubeler Arası Beden Transfer Merkezi</h2>
+            <p>Merkezde tükenen bedenleri diğer şubedeki fazla stoktan çekerek "şubede var ama sistem tutmuyor" sorununu önleyin.</p>
+          </div>
+        </div>
+        <div class="studio-list">
+          @for (bt of pk.state().branchTransfers; track bt.id) {
+            <div class="list-card">
+              <div class="list-main">
+                <strong>{{ bt.model }} · Beden: <span class="plate-badge">{{ bt.size }}</span> ({{ bt.qty }} adet)</strong>
+                <span class="muted">{{ bt.fromBranch }} → {{ bt.toBranch }}</span>
+              </div>
+              <button type="button" class="mini-btn" [class.mini-btn--ok]="bt.status === 'Teslim'" [disabled]="bt.status === 'Teslim'" (click)="pk.advanceBranchTransfer(bt.id)">
+                {{ bt.status === 'Teslim' ? 'Teslim Alındı ✓' : bt.status + ' →' }}
+              </button>
+            </div>
+          }
+        </div>
+      </section>
     </div>
   }
 
@@ -930,6 +1223,36 @@
         }
       </div>
     </section>
+
+    <!-- Teknik Servis Pain-Killer: SLA Gecikme Alarmı (>5 Gün) & Müşteri Takip Kodu -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">hourglass_bottom</span> Parça Bekleme SLA Alarmı (&gt;5 Gün) &amp; Müşteri Şeffaf Takip Kodu</h2>
+          <p>"Parça bekleniyor" diye unutulan cihazları kırmızı SLA alarmıyla yakalayın, müşteriye canlı takip kodu gönderin.</p>
+        </div>
+      </div>
+      <div class="studio-list">
+        @for (sl of pk.state().serviceSlaList; track sl.id) {
+          @let breached = !sl.partArrived && sl.waitingDays > sl.slaLimitDays;
+          <div class="list-card" [class.card-alert]="breached">
+            <div class="list-main">
+              <strong>
+                <span class="plate-badge">{{ sl.trackingCode }}</span> {{ sl.device }} · {{ sl.customer }}
+                @if (breached) { <span class="status-tag danger">SLA İHLALİ ({{ sl.waitingDays }} GÜN)</span> }
+              </strong>
+              <span class="muted">Durum: {{ sl.partStatus }} · SLA Hedefi: {{ sl.slaLimitDays }} gün</span>
+            </div>
+            <div class="list-right">
+              <button type="button" class="mini-btn" (click)="copyText('Sayın ' + sl.customer + ', ' + sl.device + ' cihazınızın canlı servis takip kodu: ' + sl.trackingCode + '. Güncel durum: ' + sl.partStatus, sl.trackingCode + ' takip kodu')">Takip Kodu Kopyala</button>
+              @if (!sl.partArrived) {
+                <button type="button" class="mini-btn mini-btn--ok" (click)="pk.markSlaPartArrived(sl.id)">Parça Geldi ✓</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
   }
 
   <!-- =========================================================
@@ -971,6 +1294,44 @@
               </div>
             </div>
             <div class="progress-bar"><span [style.width.%]="pct"></span></div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Toptan Pain-Killer: Canlı Araç Deposu Mutabakatı & GPS/Offline Senkron -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">local_shipping</span> Canlı Araç Deposu Mutabakatı (Yüklenen − Satılan − İade = Kalan)</h2>
+          <p>Akşam depoya dönen sıcak satış araçlarındaki eksik/fire farkını ve çevrimdışı (offline) saha kuyruğunu anında eşleştirin.</p>
+        </div>
+      </div>
+      <div class="studio-list">
+        @for (ts of pk.state().truckStocks; track ts.id) {
+          @let expected = ts.loadedQty - ts.soldQty - ts.returnedQty;
+          @let diff = ts.physicalCount - expected;
+          <div class="list-card" [class.card-alert]="diff !== 0">
+            <div class="list-main">
+              <strong>
+                <span class="plate-badge">{{ ts.plate }}</span> {{ ts.rep }}
+                @if (ts.gpsVerified) { <span class="status-tag done">GPS Konum Doğrulandı ✓</span> }
+              </strong>
+              <span class="muted">
+                Yüklenen: {{ ts.loadedQty }} − Satılan: {{ ts.soldQty }} − İade: {{ ts.returnedQty }} = <b>Beklenen: {{ expected }}</b> ·
+                Fiili Sayım: <b>{{ ts.physicalCount }}</b>
+                @if (diff !== 0) { <b class="txt-danger">(Fark: {{ diff }} ad.)</b> }
+              </span>
+            </div>
+            <div class="list-right">
+              <button type="button" class="mini-btn" (click)="pk.adjustTruckPhysical(ts.id, -1)">-1 Sayım</button>
+              <button type="button" class="mini-btn mini-btn--ok" (click)="pk.adjustTruckPhysical(ts.id, 1)">+1 Sayım</button>
+              @if (ts.offlinePendingCount > 0) {
+                <button type="button" class="mini-btn mini-btn--add" (click)="pk.syncTruckOfflineQueue(ts.id)">Offline Senkronla ({{ ts.offlinePendingCount }})</button>
+              } @else {
+                <span class="status-tag done">Senkron ✓</span>
+              }
+            </div>
           </div>
         }
       </div>
@@ -1047,6 +1408,35 @@
         </div>
       </section>
     </div>
+
+    <!-- Üretim Pain-Killer: Fason Sanal Depo & Dönüş Fire Mutabakatı -->
+    <section class="studio-card">
+      <div class="card-head">
+        <div>
+          <h2><span class="material-icons-outlined">warehouse</span> Fason Sanal Depo, Dönüş Fire &amp; Dış İşçilik Maliyet Mutabakatı</h2>
+          <p>"Fasoncuya giden mal kara delik oluyor" sorununu çözün — dış atölyede bekleyen adedi, fire nedenini ve birim işçilik maliyetini görün.</p>
+        </div>
+      </div>
+      <div class="studio-list">
+        @for (sc of pk.state().subcontractStocks; track sc.id) {
+          @let atVendor = sc.sentQty - sc.returnedGoodQty - sc.scrapQty;
+          @let unitLabor = Math.round(sc.laborInvoiceAmount / Math.max(1, sc.returnedGoodQty));
+          <div class="list-card">
+            <div class="list-main">
+              <strong><span class="plate-badge">{{ sc.orderNo }}</span> {{ sc.vendor }} · {{ sc.process }}</strong>
+              <span class="muted">
+                Gönderilen: {{ sc.sentQty }} · Sağlam Dönen: <b>{{ sc.returnedGoodQty }}</b> · Fire: <b class="txt-danger">{{ sc.scrapQty }} ({{ sc.scrapReason }})</b> ·
+                Fasoncuda Bekleyen: <b>{{ atVendor }} ad.</b> · Birim Fason Maliyeti: ₺{{ unitLabor }}
+              </span>
+            </div>
+            <div class="list-right">
+              <button type="button" class="mini-btn mini-btn--ok" [disabled]="atVendor === 0" (click)="pk.receiveSubcontractReturn(sc.id, 5, 0)">+5 Sağlam Teslim</button>
+              <button type="button" class="mini-btn mini-btn--danger" [disabled]="atVendor === 0" (click)="pk.receiveSubcontractReturn(sc.id, 0, 1)">+1 Fire İşle</button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
   }
 
   <!-- =========================================================
@@ -1119,6 +1509,61 @@
           }
         </div>
       </section>
+
+      <!-- E-Ticaret Pain-Killer: Güvenlik Stoğu (Buffer Stock) Overselling Kalkanı + Hakediş Mutabakatı -->
+      <div class="studio-grid-2">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">security</span> Güvenlik Stoğu (Buffer Stock) — Trendyol Ceza Kalkanı</h2>
+              <p>Stok aşımı (overselling) ve tedarik edilememe cezasını önlemek için pazaryerine otomatik tampon düşerek stok bildirin.</p>
+            </div>
+          </div>
+          <div class="studio-list">
+            @for (bf of pk.state().bufferRules; track bf.id) {
+              @let published = Math.max(0, bf.warehouseQty - bf.bufferQty);
+              <div class="list-card">
+                <div class="list-main">
+                  <strong><span class="plate-badge">{{ bf.sku }}</span> {{ bf.name }}</strong>
+                  <span class="muted">Depo Stoğu: {{ bf.warehouseQty }} − Tampon: <b>{{ bf.bufferQty }}</b> → Pazaryerine Bildirilen: <b class="money-val">{{ published }} ad.</b></span>
+                </div>
+                <div class="list-right">
+                  <button type="button" class="mini-btn" (click)="pk.adjustBufferStock(bf.id, -1)">-Tampon</button>
+                  <button type="button" class="mini-btn mini-btn--ok" (click)="pk.adjustBufferStock(bf.id, 1)">+Tampon</button>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">account_balance_wallet</span> Pazaryeri Hakediş &amp; Ceza Kesinti Mutabakatı</h2>
+              <p>Brüt satıştan kesilen komisyon, kargo ve ceza sonrası bankaya yatan tutarı anında denetleyin.</p>
+            </div>
+          </div>
+          <div class="studio-list">
+            @for (pa of pk.state().payoutAudits; track pa.id) {
+              @let aud = pk.computePayoutDiscrepancy(pa);
+              <div class="list-card" [class.card-alert]="aud.discrepancy < 0">
+                <div class="list-main">
+                  <strong>{{ pa.platform }} · {{ pa.period }}</strong>
+                  <span class="muted">
+                    Brüt ₺{{ pa.grossSales.toLocaleString('tr-TR') }} − Kom. ₺{{ pa.commissionDeducted.toLocaleString('tr-TR') }} − Kargo ₺{{ pa.shippingDeducted.toLocaleString('tr-TR') }} − Ceza ₺{{ pa.penaltyDeducted.toLocaleString('tr-TR') }}
+                  </span>
+                </div>
+                <div class="legal-fee">
+                  <span>Beklenen: ₺{{ aud.expectedPayout.toLocaleString('tr-TR') }} · Yatan: ₺{{ pa.bankReceived.toLocaleString('tr-TR') }}</span>
+                  <strong class="money-val" [class.txt-danger]="aud.discrepancy < 0">
+                    {{ aud.discrepancy === 0 ? 'Tam Mutabık ✓' : 'Fark: ₺' + aud.discrepancy.toLocaleString('tr-TR') }}
+                  </strong>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
     </div>
   }
 </div>

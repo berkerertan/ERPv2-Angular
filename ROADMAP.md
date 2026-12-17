@@ -149,7 +149,21 @@ Son güncelleme: 2026-12-17
 
 ## 3. Uygulama Fazları Özeti
 
+- **Araştırma Temeli:** Türkiye Şikayetvar, DonanımHaber, R10, ÇözümPark, ERPNe ve sektörel kullanıcı forumlarından çıkarılan 12 sektör acı-noktası analizi: [SECTOR_RESEARCH.md](./SECTOR_RESEARCH.md).
 - **Faz 1 (Tamamlandı):** `SectorProfileService`, 12 sektörlü Ana Sayfa seçicisi, Kayıt entegrasyonu, Full-Demo Switcher, Dinamik Navigasyon ve temel `/sector-studio`.
-- **Faz 2 (Aktif — Şimdi Uygulanıyor):** 12 işletme tipinin tamamında derin operasyonlar (Veresiye limiti + EAN-13 terazi + SKT fire; Kesim sepeti + Emanet kira + Döviz sim; Oto ekspertiz + OEM→İş Emri + Bakım radarı; Boya keşif + Tonaj nakliye + Hakediş; Hukuk e-SMM stopaj/KDV + İcra faizi + Kesin süre; Kafe hesap bölme + Masa aktar + Mutfak KDS; Klinik uzman primi + Anamnez + Paket yenileme; Tekstil ikmal + Askı etiketi + Hediye çeki; Teknik servis tutanak + IMEI garanti sorgu + Net kâr; Toptan tahsilat + Palet depozito + Manifesto; Üretim yeni iş emri + Kalite onayı + Fire sapması; E-Ticaret desi barem karşılaştırıcı + Picklist + İade zararı), güvenli A4/termal çıktılar ve CSV ihracı.
-- **Faz 3 (Sıradaki):** Sektör Stüdyosu ↔ Çekirdek ERP canlı kayıt köprüleri (Veresiye→POS, Adisyon→Fiş/Stok, İş Emri→e-Fatura, e-SMM→Resmi Fatura) ve Backend `Tenant.SectorKey` yetkilendirme API'si.
-- **Faz 4:** Sektöre duyarlı **Multifo AI Copilot (`Ctrl+I`)** analizleri, mobil saha PWA ve terazi/termal yazıcı donanım köprüleri.
+- **Faz 2 (Tamamlandı):** 12 işletme tipinin tamamında derin operasyonlar, hesaplayıcılar, güvenli A4/termal çıktılar ve CSV ihraçları.
+- **Faz 3 (Aktif — Şimdi Uygulanıyor — Forum/Şikayetvar Acı Noktası Çözümleri & Çekirdek ERP Köprüleri):**
+  - [x] **Bakkal/Market:** Gün sonu Z-Raporu & Çoklu Ödeme (Nakit/Kart/Multinet-Sodexo-Ticket/Veresiye) Kasa Mutabakatı (açık/fazla tespiti).
+  - [x] **Hırdavat/Nalbur:** Toplu Tedarikçi Zam & **Zararına Satış Radarı** + Faturasız Şantiye İrsaliyesi → Tek Tık e-Fatura Köprüsü.
+  - [x] **Oto Tamir:** Kaporta/Yakıt Giriş Kaydı + **Dijital Müşteri Ek Masraf Onayı** (`Onay Bekliyor → Onaylandı`) + İş Emri → Tek Tık e-Fatura Köprüsü.
+  - [x] **Boya/İnşaat:** Müteahhit / Şantiye Alt-Cari & Risk Limiti Konsolide Bloke Paneli.
+  - [x] **Hukuk Bürosu:** **UYAP Çift Kontrol Damgası (`UYAP Elle Doğrulandı ✓`)** + İcra Tahsilat Paylaştırma Motoru (masraf/vekalet/müvekkil bölüşümü).
+  - [x] **Kafe/Restoran:** **Birleşik Online Paket Servis Havuzu** (Yemeksepeti · GetirYemek · Trendyol Yemek · Migros Yemek) + Offline Adisyon Kuyruğu Göstergesi.
+  - [x] **Klinik/Kuaför:** **Uzman Saat Çakışma Koruması (Double-Booking Guard)** + Onaylı Sabit Fiyat, Kapora & No-Show Takibi.
+  - [x] **Tekstil/Giyim:** **Tek Tık Asorti/Seri Paket (`1S+2M+2L+1XL`) Girişi** + Şubeler Arası Beden Transfer Talebi.
+  - [x] **Teknik Servis:** **SLA Gecikme Alarmı (`> 5 Gün Bekleyen Cihaz`)** + Müşteri Online Takip Kodu (`SRV-XXXX`).
+  - [x] **Toptan Dağıtım:** **Canlı Araç Deposu Mutabakatı** (`Yüklenen − Satılan − İade = Araçta Kalan`) + GPS Doğrulama & Offline Saha Kuyruğu.
+  - [x] **Üretim/Atölye:** **Fason Sanal Depo & Dönüş Fire Mutabakatı** (dış atölyedeki mal + fire + fason işçilik maliyeti).
+  - [x] **E-Ticaret:** **Güvenlik Stoğu (Buffer Stock) Overselling Ceza Kalkanı** + Pazaryeri Hakediş/Ceza Mutabakatı.
+  - [x] **Çekirdek ERP Köprüleri:** Sektör Stüdyosu'ndan tek tıkla e-Fatura/e-Arşiv taslak aktarımı ve POS/Cari hızlı geçişi.
+- **Faz 4 (Sıradaki):** Backend Multi-Tenant `Tenant.SectorKey` yetkilendirme API'si, sektöre duyarlı **Multifo AI Copilot (`Ctrl+I`)** ve fiziksel barkod terazi / Bluetooth termal yazıcı donanım köprüleri.

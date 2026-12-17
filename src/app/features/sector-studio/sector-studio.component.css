@@ -766,3 +766,16 @@
   background: rgba(188, 95, 207, 0.08);
   border-left: 3px solid #bc5fcf;
 }
+
+.mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 120px;
+}
+
+.mini-field span {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
