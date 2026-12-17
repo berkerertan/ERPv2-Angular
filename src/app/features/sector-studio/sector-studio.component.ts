@@ -889,4 +889,10 @@ export class SectorStudioComponent implements OnInit {
     this.toast.success('Kasa Moduna Aktarıldı', `${customer} — ₺${amount.toLocaleString('tr-TR')}`);
     this.router.navigate(['/pos']);
   }
+
+  bridgeToEArsiv(customer: string, description: string, amount: number): void {
+    this.pk.queueErpBridgeDraft({ sourceSector: this.viewingProfile().name, target: 'earsiv', customer, description, amount });
+    this.toast.success('e-Arşiv Taslağı Hazır', `${customer} — ₺${amount.toLocaleString('tr-TR')} e-Arşiv ekranına aktarılıyor...`);
+    this.router.navigate(['/invoices/earsiv']);
+  }
 }

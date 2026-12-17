@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import {
     WarehouseLayoutService,
     calculateOccupancyPct
@@ -23,12 +24,24 @@ interface WarehouseRow {
     templateUrl: './warehouses.component.html',
     styleUrls: ['./warehouses.component.css', '../../shared/styles/crud-page.css']
 })
-export class WarehousesComponent {
+export class WarehousesComponent implements OnInit {
     private readonly layoutService = inject(WarehouseLayoutService);
     private readonly toast = inject(ToastService);
+    private readonly route = inject(ActivatedRoute);
 
     activeTab = signal<'list' | 'locator' | 'design'>('list');
     activeMapWarehouseId = signal<string>('wh-1');
+
+    ngOnInit(): void {
+        const qp = this.route.snapshot.queryParamMap;
+        const wh = qp.get('warehouseId');
+        if (wh) this.activeMapWarehouseId.set(wh);
+        if (qp.get('find')) {
+            this.activeTab.set('locator');
+        } else if (qp.get('mode') === 'design') {
+            this.activeTab.set('design');
+        }
+    }
 
     searchTerm = '';
     showModal = signal(false);

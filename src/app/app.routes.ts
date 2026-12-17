@@ -6,7 +6,8 @@ export const routes: Routes = [
     {
         path: '',
         loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent),
-        pathMatch: 'full'
+        pathMatch: 'full',
+        title: 'Multifo — Çok Fonksiyonlu Kurumsal Yönetim Sistemi'
     },
     {
         path: 'setup',
@@ -34,15 +35,18 @@ export const routes: Routes = [
     {
         path: 'auth/register',
         loadComponent: () => import('./features/auth/register/register.component').then(m => m.RegisterComponent),
-        canActivate: [guestGuard]
+        canActivate: [guestGuard],
+        title: 'Kayıt Ol | Multifo'
     },
     {
         path: 'auth/callback',
-        loadComponent: () => import('./features/auth/oauth-callback/oauth-callback.component').then(m => m.OAuthCallbackComponent)
+        loadComponent: () => import('./features/auth/oauth-callback/oauth-callback.component').then(m => m.OAuthCallbackComponent),
+        title: 'OAuth Giriş | Multifo'
     },
     {
         path: 'auth/verify-email',
-        loadComponent: () => import('./features/auth/verify-email/verify-email.component').then(m => m.VerifyEmailComponent)
+        loadComponent: () => import('./features/auth/verify-email/verify-email.component').then(m => m.VerifyEmailComponent),
+        title: 'E-posta Doğrulama | Multifo'
     },
     {
         path: 'auth',
@@ -51,7 +55,8 @@ export const routes: Routes = [
         children: [
             {
                 path: 'login',
-                loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
+                loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent),
+                title: 'Giriş Yap | Multifo'
             },
             {
                 path: '',
@@ -119,7 +124,8 @@ export const routes: Routes = [
         children: [
             {
                 path: 'dashboard',
-                loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+                loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
+                title: 'Dashboard | Multifo'
             },
             {
                 path: 'sector-studio',
@@ -128,115 +134,143 @@ export const routes: Routes = [
             },
             {
                 path: 'pos',
-                loadComponent: () => import('./features/pos/pos.component').then(m => m.PosComponent)
+                loadComponent: () => import('./features/pos/pos.component').then(m => m.PosComponent),
+                title: 'Hızlı Satış (POS) | Multifo'
             },
             {
                 path: 'products',
-                loadComponent: () => import('./features/products/products.component').then(m => m.ProductsComponent)
+                loadComponent: () => import('./features/products/products.component').then(m => m.ProductsComponent),
+                title: 'Ürünler & Stok | Multifo'
             },
             {
                 path: 'stock-movements',
-                loadComponent: () => import('./features/stock-movements/stock-movements.component').then(m => m.StockMovementsComponent)
+                loadComponent: () => import('./features/stock-movements/stock-movements.component').then(m => m.StockMovementsComponent),
+                title: 'Stok Hareketleri | Multifo'
             },
             {
                 path: 'cari-accounts',
-                loadComponent: () => import('./features/cari-accounts/cari-accounts.component').then(m => m.CariAccountsComponent)
+                loadComponent: () => import('./features/cari-accounts/cari-accounts.component').then(m => m.CariAccountsComponent),
+                title: 'Cari Hesaplar | Multifo'
             },
             {
                 path: 'cari-accounts/buyers',
-                loadComponent: () => import('./features/cari-accounts/buyers/buyers.component').then(m => m.BuyersComponent)
+                loadComponent: () => import('./features/cari-accounts/buyers/buyers.component').then(m => m.BuyersComponent),
+                title: 'Alıcılar | Multifo'
             },
             {
                 path: 'cari-accounts/buyers/:id',
-                loadComponent: () => import('./features/cari-accounts/buyers/detail/buyer-detail.component').then(m => m.BuyerDetailComponent)
+                loadComponent: () => import('./features/cari-accounts/buyers/detail/buyer-detail.component').then(m => m.BuyerDetailComponent),
+                title: 'Alıcı Detay | Multifo'
             },
             {
                 path: 'cari-accounts/suppliers',
-                loadComponent: () => import('./features/cari-accounts/suppliers/suppliers.component').then(m => m.SuppliersComponent)
+                loadComponent: () => import('./features/cari-accounts/suppliers/suppliers.component').then(m => m.SuppliersComponent),
+                title: 'Tedarikçiler | Multifo'
             },
             {
                 path: 'cari-accounts/suppliers/:id',
-                loadComponent: () => import('./features/cari-accounts/suppliers/detail/supplier-detail.component').then(m => m.SupplierDetailComponent)
+                loadComponent: () => import('./features/cari-accounts/suppliers/detail/supplier-detail.component').then(m => m.SupplierDetailComponent),
+                title: 'Tedarikçi Detay | Multifo'
             },
             {
                 path: 'quotes',
-                loadComponent: () => import('./features/quotes/quotes.component').then(m => m.QuotesComponent)
+                loadComponent: () => import('./features/quotes/quotes.component').then(m => m.QuotesComponent),
+                title: 'Teklifler | Multifo'
             },
             {
                 path: 'sales-orders',
-                loadComponent: () => import('./features/sales-orders/sales-orders.component').then(m => m.SalesOrdersComponent)
+                loadComponent: () => import('./features/sales-orders/sales-orders.component').then(m => m.SalesOrdersComponent),
+                title: 'Satış Siparişleri | Multifo'
             },
             {
                 path: 'purchase-orders',
-                loadComponent: () => import('./features/purchase-orders/purchase-orders.component').then(m => m.PurchaseOrdersComponent)
+                loadComponent: () => import('./features/purchase-orders/purchase-orders.component').then(m => m.PurchaseOrdersComponent),
+                title: 'Satın Alma Siparişleri | Multifo'
             },
             {
                 path: 'supplier-quotes',
-                loadComponent: () => import('./features/supplier-quotes/supplier-quotes.component').then(m => m.SupplierQuotesComponent)
+                loadComponent: () => import('./features/supplier-quotes/supplier-quotes.component').then(m => m.SupplierQuotesComponent),
+                title: 'Tedarikçi Teklifleri | Multifo'
             },
             {
                 path: 'companies',
-                loadComponent: () => import('./features/companies/companies.component').then(m => m.CompaniesComponent)
+                loadComponent: () => import('./features/companies/companies.component').then(m => m.CompaniesComponent),
+                title: 'Şirket & Şubeler | Multifo'
             },
             {
                 path: 'branches',
-                loadComponent: () => import('./features/branches/branches.component').then(m => m.BranchesComponent)
+                loadComponent: () => import('./features/branches/branches.component').then(m => m.BranchesComponent),
+                title: 'Şubeler | Multifo'
             },
             {
                 path: 'warehouses',
-                loadComponent: () => import('./features/warehouses/warehouses.component').then(m => m.WarehousesComponent)
+                loadComponent: () => import('./features/warehouses/warehouses.component').then(m => m.WarehousesComponent),
+                title: 'Depolar & 3D Maket | Multifo'
             },
             {
                 path: 'finance-movements',
-                loadComponent: () => import('./features/finance-movements/finance-movements.component').then(m => m.FinanceMovementsComponent)
+                loadComponent: () => import('./features/finance-movements/finance-movements.component').then(m => m.FinanceMovementsComponent),
+                title: 'Finans & Tahsilat | Multifo'
             },
             {
                 path: 'collection-plans',
-                loadComponent: () => import('./features/collection-plans/collection-plans.component').then(m => m.CollectionPlansComponent)
+                loadComponent: () => import('./features/collection-plans/collection-plans.component').then(m => m.CollectionPlansComponent),
+                title: 'Tahsilat Planlama | Multifo'
             },
             {
                 path: 'checks-bills',
-                loadComponent: () => import('./features/checks-bills/checks-bills.component').then(m => m.ChecksBillsComponent)
+                loadComponent: () => import('./features/checks-bills/checks-bills.component').then(m => m.ChecksBillsComponent),
+                title: 'Çek & Senet Takibi | Multifo'
             },
             {
                 path: 'treasury',
-                loadComponent: () => import('./features/treasury/treasury.component').then(m => m.TreasuryComponent)
+                loadComponent: () => import('./features/treasury/treasury.component').then(m => m.TreasuryComponent),
+                title: 'Banka & Kasa | Multifo'
             },
             {
                 path: 'chart-of-accounts',
-                loadComponent: () => import('./features/chart-of-accounts/chart-of-accounts.component').then(m => m.ChartOfAccountsComponent)
+                loadComponent: () => import('./features/chart-of-accounts/chart-of-accounts.component').then(m => m.ChartOfAccountsComponent),
+                title: 'Hesap Planı | Multifo'
             },
             {
                 path: 'invoices/efatura',
-                loadComponent: () => import('./features/invoices/efatura/invoices-efatura.component').then(m => m.InvoicesEFaturaComponent)
+                loadComponent: () => import('./features/invoices/efatura/invoices-efatura.component').then(m => m.InvoicesEFaturaComponent),
+                title: 'E-Fatura | Multifo'
             },
             {
                 path: 'invoices/earsiv',
-                loadComponent: () => import('./features/invoices/earsiv/invoices-earsiv.component').then(m => m.InvoicesEArsivComponent)
+                loadComponent: () => import('./features/invoices/earsiv/invoices-earsiv.component').then(m => m.InvoicesEArsivComponent),
+                title: 'E-Arşiv Fatura | Multifo'
             },
             {
                 path: 'reports',
-                loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent)
+                loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent),
+                title: 'Raporlar | Multifo'
             },
             {
                 path: 'activity-log',
-                loadComponent: () => import('./features/activity-log/activity-log.component').then(m => m.ActivityLogComponent)
+                loadComponent: () => import('./features/activity-log/activity-log.component').then(m => m.ActivityLogComponent),
+                title: 'Aktivite Geçmişi | Multifo'
             },
             {
                 path: 'excel-import',
-                loadComponent: () => import('./features/excel-import/excel-import.component').then(m => m.ExcelImportComponent)
+                loadComponent: () => import('./features/excel-import/excel-import.component').then(m => m.ExcelImportComponent),
+                title: 'Excel Aktarım | Multifo'
             },
             {
                 path: 'label-print',
-                loadComponent: () => import('./features/label-print/label-print.component').then(m => m.LabelPrintComponent)
+                loadComponent: () => import('./features/label-print/label-print.component').then(m => m.LabelPrintComponent),
+                title: 'Etiket Bas | Multifo'
             },
             {
                 path: 'inventory-count',
-                loadComponent: () => import('./features/inventory-count/inventory-count.component').then(m => m.InventoryCountComponent)
+                loadComponent: () => import('./features/inventory-count/inventory-count.component').then(m => m.InventoryCountComponent),
+                title: 'Stok Sayımı | Multifo'
             },
             {
                 path: 'document-scanner',
-                loadComponent: () => import('./features/document-scanner/document-scanner.component').then(m => m.DocumentScannerComponent)
+                loadComponent: () => import('./features/document-scanner/document-scanner.component').then(m => m.DocumentScannerComponent),
+                title: 'Evrak Tarayıcı | Multifo'
             },
             {
                 path: 'waybills',
@@ -324,11 +358,13 @@ export const routes: Routes = [
             },
             {
                 path: 'hub/:hubId',
-                loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent)
+                loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent),
+                title: 'Modül Merkezi | Multifo'
             },
             {
                 path: 'profile',
-                loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
+                loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent),
+                title: 'Profil & Ayarlar | Multifo'
             }
         ]
     },

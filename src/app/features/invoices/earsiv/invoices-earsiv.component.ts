@@ -12,6 +12,7 @@ import { ProductService } from '../../../core/services/product.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { PurchaseJournalComponent } from '../purchase-journal.component';
+import { ErpBridgeDraft, SectorPainkillersService } from '../../../core/services/sector-painkillers.service';
 
 @Component({
     selector: 'app-invoices-earsiv',
@@ -30,6 +31,8 @@ export class InvoicesEArsivComponent implements OnInit {
     private productService = inject(ProductService);
     private confirmService = inject(ConfirmService);
     private toastService = inject(ToastService);
+    private bridgeService = inject(SectorPainkillersService);
+    pendingBridgeDraft = signal<ErpBridgeDraft | null>(null);
     readonly invoiceCategories = InvoiceCategory;
     readonly invoiceStatuses = InvoiceStatus;
     recordingPurchaseId = signal<string | null>(null);
@@ -68,6 +71,7 @@ export class InvoicesEArsivComponent implements OnInit {
         this.loadInvoices();
         this.loadCariAccounts();
         this.loadProducts();
+        this.pendingBridgeDraft.set(this.bridgeService.peekErpBridgeDraft('earsiv'));
         this.route.queryParamMap.pipe(
             map(params => params.get('invoiceId')),
             distinctUntilChanged(),
@@ -103,6 +107,35 @@ export class InvoicesEArsivComponent implements OnInit {
             item.productName = product.name;
             item.unitPrice = product.defaultSalePrice;
         }
+    }
+
+    applyBridgeDraft(): void {
+        const draft = this.pendingBridgeDraft();
+        if (!draft) return;
+        this.formData = {
+            invoiceCategory: 'Satis',
+            tcknVkn: '',
+            email: '',
+            issueDate: new Date().toISOString().split('T')[0],
+            notes: `${draft.sourceSector} Aktarımı — ${draft.customer}: ${draft.description}`,
+            items: [
+                { productId: '', productName: draft.description, quantity: 1, unitPrice: draft.amount, taxRate: 20, unit: 'Adet' }
+            ]
+        };
+        const matchedCari = this.cariAccounts().find(c =>
+            c.name.toLowerCase().includes(draft.customer.split('(')[0].trim().toLowerCase())
+        );
+        if (matchedCari) {
+            this.selectedCariAccountId.set(matchedCari.id);
+        }
+        this.showCreateModal.set(true);
+        this.dismissBridgeDraft();
+        this.toastService.success('e-Arşiv Taslağı Dolduruldu', `${draft.sourceSector} kalemi yeni e-Arşiv formuna aktarıldı.`);
+    }
+
+    dismissBridgeDraft(): void {
+        this.bridgeService.clearErpBridgeDraft();
+        this.pendingBridgeDraft.set(null);
     }
 
     loadInvoices(): void {

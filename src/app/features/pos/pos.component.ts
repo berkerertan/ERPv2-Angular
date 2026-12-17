@@ -10,6 +10,7 @@ import { PosCartService } from '../../core/services/pos-cart.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SectorStudioService } from '../../core/services/sector-studio.service';
 import { SectorPainkillersService } from '../../core/services/sector-painkillers.service';
+import { SectorProfileService } from '../../core/services/sector-profile.service';
 import { Product } from '../../core/models/product.model';
 import { Warehouse } from '../../core/models/warehouse.model';
 import { CariAccount } from '../../core/models/cari-account.model';
@@ -80,6 +81,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     private toastService = inject(ToastService);
     private sectorStudioService = inject(SectorStudioService);
     private bridgeService = inject(SectorPainkillersService);
+    private sectorProfileService = inject(SectorProfileService);
+
+    get activeVatRate(): number {
+        return this.sectorProfileService.workspaceConfig().defaultVatRate || 20;
+    }
     private route = inject(ActivatedRoute);
 
     // ─── Saved Carts ──────────────────────────────────────
@@ -227,7 +233,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     get cartTax(): number {
-        return Math.round(this.cartTotal * 0.20 * 100) / 100;
+        return Math.round(this.cartTotal * (this.activeVatRate / 100) * 100) / 100;
     }
 
     get cartGrandTotal(): number {
@@ -685,7 +691,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     <div class="divider"></div>
     <div class="total-section">
         <div class="total-row"><span>Ara Toplam:</span><span>₺${data.total.toFixed(2)}</span></div>
-        <div class="total-row"><span>KDV (%20):</span><span>₺${data.tax.toFixed(2)}</span></div>
+        <div class="total-row"><span>KDV (%${this.activeVatRate}):</span><span>₺${data.tax.toFixed(2)}</span></div>
         <div class="total-row grand"><span>TOPLAM:</span><span>₺${data.grandTotal.toFixed(2)}</span></div>
     </div>
     <div class="divider"></div>

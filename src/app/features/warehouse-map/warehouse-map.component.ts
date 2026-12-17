@@ -216,6 +216,21 @@ export class WarehouseMapComponent implements OnInit, OnChanges, AfterViewInit, 
         }
         this.selectFirstStorable();
         this.loadErpProducts();
+
+        // Sektör Stüdyosu veya arama linkinden gelen ?find=... sorgusunu 3D depoda otomatik vurgula
+        const qpFind = this.route?.snapshot.queryParamMap.get('find')?.trim();
+        if (qpFind) {
+            this.searchQuery.set(qpFind);
+            const hits = this.searchHits();
+            if (hits.length > 0) {
+                const first = hits[0];
+                this.selectedWarehouseId.set(first.warehouseId);
+                this.activeFloorIndex.set(first.element.floor ?? 0);
+                this.selectedElementId.set(first.element.id);
+                this.highlightedItemId.set(first.item.id);
+                this.toast.info('3D Raf Bulundu', `${first.item.productName} → ${first.element.code}`);
+            }
+        }
     }
 
     ngAfterViewInit(): void {

@@ -271,7 +271,7 @@
           @if (cartDiscountPct() > 0) {
             <span class="tt-disc">İskonto (%{{ cartDiscountPct() }}): -₺{{ cartDiscountAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
           }
-          <span>KDV %20: ₺{{ cartTax.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          <span>KDV %{{ activeVatRate }}: ₺{{ cartTax.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
         </div>
         <div class="touch-grand">
           <span>ÖDENECEK</span>
@@ -665,7 +665,7 @@
           <span class="amount">₺{{ cartTotal.toFixed(2) }}</span>
         </div>
         <div class="summary-row">
-          <span>KDV (%20)</span>
+          <span>KDV (%{{ activeVatRate }})</span>
           <span class="amount">₺{{ cartTax.toFixed(2) }}</span>
         </div>
         <div class="summary-divider"></div>
@@ -929,7 +929,7 @@
         <span>₺{{ lastSaleData()!.total.toFixed(2) }}</span>
       </div>
       <div class="receipt-total-row">
-        <span>KDV (%20):</span>
+        <span>KDV (%{{ activeVatRate }}):</span>
         <span>₺{{ lastSaleData()!.tax.toFixed(2) }}</span>
       </div>
       <div class="receipt-total-row grand">

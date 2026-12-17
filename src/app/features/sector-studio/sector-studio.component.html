@@ -441,6 +441,7 @@
                 </div>
                 <div class="list-right">
                   <button type="button" class="mini-btn mini-btn--add" (click)="addOemPartToSelectedJob(p.name + ' (Muadil)', p.altPrice)">+İş Emrine (₺{{ p.altPrice.toLocaleString('tr-TR') }})</button>
+                  <a class="mini-btn" routerLink="/warehouses" [queryParams]="{ find: 'Kablo' }">3D Depo</a>
                 </div>
               </div>
             }
@@ -708,7 +709,10 @@
               <h2><span class="material-icons-outlined">receipt_long</span> e-Serbest Meslek Makbuzu (e-SMM) Hesaplayıcı</h2>
               <p>Kurumsal (%20 Stopaj + %20 KDV) veya Bireysel (%0 Stopaj + %20 KDV) otomatik hesap.</p>
             </div>
-            <button type="button" class="mini-btn mini-btn--add" (click)="printEsmmDraft()">A4 e-SMM Yazdır</button>
+            <div class="head-actions">
+              <button type="button" class="mini-btn mini-btn--ok" (click)="bridgeToEArsiv(esmmClientName(), 'Serbest Meslek Vekalet Makbuzu (e-SMM)', esmmCalc().netBeforeVat)">e-Arşive Aktar →</button>
+              <button type="button" class="mini-btn mini-btn--add" (click)="printEsmmDraft()">A4 e-SMM Yazdır</button>
+            </div>
           </div>
           <div class="calc-grid">
             <label><span>Müvekkil Unvanı</span><input type="text" [ngModel]="esmmClientName()" (ngModelChange)="esmmClientName.set($event)" /></label>
@@ -853,6 +857,7 @@
             <div class="head-actions">
               <span class="kpi-chip">₺{{ tableTotal(tbl).toLocaleString('tr-TR') }}</span>
               @if (tbl.items.length > 0) {
+                <button type="button" class="mini-btn mini-btn--add" (click)="bridgeToEArsiv(tbl.name + ' Misafiri', tbl.name + ' Adisyonu (' + tbl.items.length + ' kalem)', tableTotal(tbl))">e-Arşiv →</button>
                 <button type="button" class="mini-btn" (click)="printCafeBill(tbl)">Fiş Yazdır</button>
               }
             </div>
@@ -1217,6 +1222,9 @@
               <span class="money-val">{{ tk.warranty ? 'Garantili' : '₺' + tk.estimate.toLocaleString('tr-TR') }}</span>
               <button type="button" class="mini-btn mini-btn--ok" (click)="studio.advanceTechTicket(tk.id)">{{ tk.stage }} →</button>
               <button type="button" class="mini-btn" (click)="copyTechApprovalSms(tk)">Onay SMS</button>
+              @if (!tk.warranty && tk.estimate > 0) {
+                <button type="button" class="mini-btn mini-btn--add" (click)="bridgeToEArsiv(tk.customer, tk.device + ' (' + tk.imei + ') — ' + tk.issue, tk.estimate)">e-Arşiv →</button>
+              }
               <button type="button" class="mini-btn" (click)="printTechReceipt(tk)">A4 Tutanak</button>
             </div>
           </div>

@@ -130,11 +130,15 @@ export class SidebarComponent {
                 title: sec.title,
                 items: sec.items
                     .filter(item => this.sectorService.isRouteEnabled(item.route))
-                    .map(item =>
-                        item.route === '/sector-studio' && profile.id !== 'all'
-                            ? { ...item, icon: profile.icon, label: `${profile.shortName} Stüdyosu` }
-                            : item
-                    )
+                    .map(item => {
+                        if (item.route === '/sector-studio' && profile.id !== 'all') {
+                            return { ...item, icon: profile.icon, label: `${profile.shortName} Stüdyosu` };
+                        }
+                        if (item.route === '/cari-accounts/buyers' && profile.id !== 'all') {
+                            return { ...item, label: profile.customerTerm };
+                        }
+                        return item;
+                    })
             }))
             .filter(sec => sec.items.length > 0);
     });

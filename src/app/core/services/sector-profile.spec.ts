@@ -252,4 +252,28 @@ describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
     expect(sector.isRouteEnabled('/pos')).toBe(true);
     expect(sector.isRouteEnabled('/hub/operations')).toBe(true);
   });
+
+  it('supports e-Arşiv bridge draft and dynamic workspace defaultVatRate persistence', () => {
+    const pk = TestBed.inject(SectorPainkillersService);
+    const sector = TestBed.inject(SectorProfileService);
+
+    sector.completeWorkspaceSetup('bakkal-market', {
+      companyName: 'Güneş Market',
+      defaultVatRate: 10,
+      currency: 'TRY'
+    });
+    expect(sector.workspaceConfig().defaultVatRate).toBe(10);
+
+    pk.queueErpBridgeDraft({
+      sourceSector: 'Hukuk & Danışmanlık Bürosu',
+      target: 'earsiv',
+      customer: 'Atlas Lojistik A.Ş.',
+      description: 'Serbest Meslek Vekalet Makbuzu (e-SMM)',
+      amount: 39200
+    });
+    expect(pk.peekErpBridgeDraft('earsiv')?.amount).toBe(39200);
+    expect(pk.peekErpBridgeDraft('efatura')).toBeNull();
+    pk.clearErpBridgeDraft();
+    expect(pk.peekErpBridgeDraft('earsiv')).toBeNull();
+  });
 });
