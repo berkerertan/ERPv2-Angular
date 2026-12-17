@@ -75,6 +75,14 @@
                     }
                 </select>
             </label>
+            <label>Tedarikçi
+                <select class="form-input" [ngModel]="invoiceQueueSupplierId()" (ngModelChange)="selectInvoiceQueueSupplier($event)">
+                    <option value="">Tüm tedarikçiler</option>
+                    @for (supplier of suppliers(); track supplier.id) {
+                        <option [value]="supplier.id">{{ supplier.name }}</option>
+                    }
+                </select>
+            </label>
         }
         <div class="toolbar-search">
             <span class="material-icons-outlined search-icon">search</span>
@@ -92,6 +100,10 @@
     } @else if (activeTab() === 'invoicing' && !filteredOrders().length) {
         <p role="status">{{ searchTerm().trim() ? 'Aramayla eşleşen teslimat bulunamadı.' : 'Fatura bekleyen teslimat bulunmuyor.' }}</p>
     } @else {
+    @if (activeTab() === 'invoicing') {
+        <p>{{ visibleInvoiceQueueSummary().count }} teslimat ·
+            {{ visibleInvoiceQueueSummary().netAmount | currency:'TRY':'symbol':'1.2-2' }} sipariş fiyatıyla, KDV hariç</p>
+    }
     <div class="table-container">
         <table class="data-table">
             <thead>
@@ -115,6 +127,7 @@
                         @if (activeTab() === 'invoicing' && uninvoicedReceipts().get(o.id); as pending) {
                             <div class="text-muted">{{ pending.pendingReceiptCount }} teslimat fatura bekliyor</div>
                             <div class="text-muted">En eski kabul {{ pending.oldestReceiptAtUtc | date:'mediumDate' }}</div>
+                            <div class="text-muted">{{ pending.pendingNetAmount | currency:'TRY':'symbol':'1.2-2' }} KDV hariç</div>
                         }
                     </td>
                     <td class="text-muted">{{ o.createdAt }}</td>

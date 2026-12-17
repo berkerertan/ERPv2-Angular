@@ -24,9 +24,11 @@ export class PurchaseOrderService {
         return this.http.get<PurchaseOrder[]>(this.apiUrl);
     }
 
-    getUninvoicedReceipts(warehouseId?: string): Observable<UninvoicedReceiptOrder[]> {
-        return this.http.get<UninvoicedReceiptOrder[]>(`${this.apiUrl}/uninvoiced-receipts`,
-            warehouseId ? { params: { warehouseId } } : {});
+    getUninvoicedReceipts(warehouseId?: string, supplierId?: string): Observable<UninvoicedReceiptOrder[]> {
+        let params = new HttpParams();
+        if (warehouseId) params = params.set('warehouseId', warehouseId);
+        if (supplierId) params = params.set('supplierId', supplierId);
+        return this.http.get<UninvoicedReceiptOrder[]>(`${this.apiUrl}/uninvoiced-receipts`, { params });
     }
 
     getById(id: string): Observable<PurchaseOrder> {

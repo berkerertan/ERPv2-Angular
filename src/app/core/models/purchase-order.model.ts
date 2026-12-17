@@ -55,6 +55,7 @@ export interface UninvoicedReceiptOrder {
     orderId: string;
     pendingReceiptCount: number;
     oldestReceiptAtUtc: string;
+    pendingNetAmount: number;
 }
 
 export interface PurchaseReceiptRequest {

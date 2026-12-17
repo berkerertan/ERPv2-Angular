@@ -69,6 +69,7 @@ export class PurchaseOrdersComponent implements OnInit {
     activeTab = signal<'all' | 'Draft' | 'Approved' | 'Cancelled' | 'receiving' | 'invoicing'>('all');
     uninvoicedReceipts = signal<ReadonlyMap<string, UninvoicedReceiptOrder>>(new Map());
     invoiceQueueWarehouseId = signal('');
+    invoiceQueueSupplierId = signal('');
     private invoiceQueueRequest?: Subscription;
     invoiceQueueLoading = signal(false);
     invoiceQueueError = signal(false);
@@ -188,6 +189,19 @@ export class PurchaseOrdersComponent implements OnInit {
         return items;
     });
 
+    readonly visibleInvoiceQueueSummary = computed(() => {
+        const queue = this.uninvoicedReceipts();
+        let count = 0;
+        let cents = 0;
+        for (const order of this.filteredOrders()) {
+            const receipt = queue.get(order.id);
+            if (!receipt) continue;
+            count += receipt.pendingReceiptCount;
+            cents += Math.round(receipt.pendingNetAmount * 100);
+        }
+        return { count, netAmount: cents / 100 };
+    });
+
     readonly filteredRecommendationHistory = computed(() => {
         const term = this.recommendationHistorySearch.trim().toLocaleLowerCase('tr-TR');
         const warehouseId = this.recommendationFilters.warehouseId;
@@ -264,11 +278,17 @@ export class PurchaseOrdersComponent implements OnInit {
         this.loadUninvoicedReceipts();
     }
 
+    selectInvoiceQueueSupplier(supplierId: string): void {
+        this.invoiceQueueSupplierId.set(supplierId);
+        this.loadUninvoicedReceipts();
+    }
+
     private loadUninvoicedReceipts(): void {
         this.invoiceQueueRequest?.unsubscribe();
         this.invoiceQueueLoading.set(true);
         this.invoiceQueueError.set(false);
-        this.invoiceQueueRequest = this.purchaseOrderService.getUninvoicedReceipts(this.invoiceQueueWarehouseId() || undefined).subscribe({
+        this.invoiceQueueRequest = this.purchaseOrderService.getUninvoicedReceipts(
+            this.invoiceQueueWarehouseId() || undefined, this.invoiceQueueSupplierId() || undefined).subscribe({
             next: rows => {
                 this.uninvoicedReceipts.set(new Map(rows.map(row => [row.orderId, row])));
                 this.invoiceQueueLoading.set(false);

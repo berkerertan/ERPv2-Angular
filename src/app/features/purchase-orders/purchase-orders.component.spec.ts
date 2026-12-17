@@ -42,8 +42,8 @@ it('Faturadan gelindiğinde kaynak siparişi ve ilgili teslimatı açar', () => 
 describe('Satın alma önerisini taslağa aktarma', () => {
     it('Fatura bekleyen siparişleri en eski teslimattan başlatır ve depo filtresini API’ye iletir', () => {
         const getUninvoicedReceipts = vi.fn((warehouseId?: string) => of([
-            { orderId: 'recent', pendingReceiptCount: 1, oldestReceiptAtUtc: '2026-12-17T08:00:00Z' },
-            ...(!warehouseId ? [{ orderId: 'old', pendingReceiptCount: 1, oldestReceiptAtUtc: '2026-12-16T08:00:00Z' }] : [])
+            { orderId: 'recent', pendingReceiptCount: 1, oldestReceiptAtUtc: '2026-12-17T08:00:00Z', pendingNetAmount: 0.20 },
+            ...(!warehouseId ? [{ orderId: 'old', pendingReceiptCount: 1, oldestReceiptAtUtc: '2026-12-16T08:00:00Z', pendingNetAmount: 0.10 }] : [])
         ]));
         TestBed.configureTestingModule({
             providers: [
@@ -58,9 +58,12 @@ describe('Satın alma önerisini taslağa aktarma', () => {
         })));
         component.openInvoiceQueue();
         expect(component.filteredOrders().map(order => order.id)).toEqual(['old', 'recent']);
+        expect(component.visibleInvoiceQueueSummary()).toEqual({ count: 2, netAmount: 0.30 });
         component.selectInvoiceQueueWarehouse('warehouse-a');
-        expect(getUninvoicedReceipts).toHaveBeenLastCalledWith('warehouse-a');
+        component.selectInvoiceQueueSupplier('supplier-a');
+        expect(getUninvoicedReceipts).toHaveBeenLastCalledWith('warehouse-a', 'supplier-a');
         expect(component.filteredOrders().map(order => order.id)).toEqual(['recent']);
+        expect(component.visibleInvoiceQueueSummary()).toEqual({ count: 1, netAmount: 0.20 });
     });
     it('Mal kabulü bekleyen siparişleri arama ve sıralamayla birlikte filtreler', () => {
         TestBed.configureTestingModule({
