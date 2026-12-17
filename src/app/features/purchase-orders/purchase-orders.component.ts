@@ -1,7 +1,7 @@
 ﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PurchaseOrderService } from '../../core/services/purchase-order.service';
 import { InvoiceService } from '../../core/services/invoice.service';
 import { InvoiceType } from '../../core/models/invoice.model';
@@ -52,6 +52,8 @@ type OrderTimelineItem = {
     styleUrls: ['./purchase-orders.component.css', '../../shared/styles/crud-page.css']
 })
 export class PurchaseOrdersComponent implements OnInit {
+    private route = inject(ActivatedRoute, { optional: true });
+    private router = inject(Router, { optional: true });
     private purchaseOrderService = inject(PurchaseOrderService);
     private invoiceService = inject(InvoiceService);
     private cariAccountService = inject(CariAccountService);
@@ -97,6 +99,7 @@ export class PurchaseOrdersComponent implements OnInit {
     receiptProgress = signal<PurchaseReceiptProgress | null>(null);
     hasRemainingReceipts = computed(() => this.receiptProgress()?.lines.some(line => line.received < line.ordered) ?? false);
     receiptError = signal('');
+    linkedReceiptId = signal<string | null>(null);
     isReceiving = signal(false);
     invoiceReceiptId = signal<string | null>(null);
     receiptInvoiceNumber = '';
@@ -209,6 +212,11 @@ export class PurchaseOrdersComponent implements OnInit {
         this.loadSuppliers();
         this.loadProducts();
         this.loadWarehouses();
+        const params = this.route?.snapshot.queryParamMap;
+        const orderId = params?.get('orderId');
+        if (orderId && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(orderId)) {
+            this.openOrderDetail(orderId, params?.get('receiptId') ?? null);
+        }
     }
 
     loadOrders(): void {
@@ -316,7 +324,8 @@ export class PurchaseOrdersComponent implements OnInit {
         this.recommendationSource.set('live');
     }
 
-    openOrderDetail(id: string): void {
+    openOrderDetail(id: string, receiptId: string | null = null): void {
+        this.linkedReceiptId.set(receiptId);
         this.invoiceReceiptId.set(null);
         this.receiptProgress.set(null);
         this.receiptError.set('');
@@ -376,6 +385,15 @@ export class PurchaseOrdersComponent implements OnInit {
         if (this.isReceiving()) return;
         this.showDetailModal.set(false);
         this.selectedOrderDetail.set(null);
+        this.linkedReceiptId.set(null);
+        if (this.route?.snapshot.queryParamMap.has('orderId')) {
+            void this.router?.navigate([], {
+                relativeTo: this.route,
+                queryParams: { orderId: null, receiptId: null },
+                queryParamsHandling: 'merge',
+                replaceUrl: true
+            });
+        }
     }
 
     loadReceiptProgress(id: string): void {

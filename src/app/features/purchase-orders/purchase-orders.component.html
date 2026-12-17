@@ -200,7 +200,7 @@
         <div class="detail-items">
             <div class="detail-items__title">Mal Kabul Geçmişi</div>
             @for (receipt of progress.history; track receipt.id) {
-            <details>
+            <details [open]="receipt.id === linkedReceiptId()">
                 <summary>
                     {{ receipt.receivedAtUtc | date:'medium' }} · {{ receipt.lines.length }} kalem
                     @if (receipt.reversedAtUtc) { · Geri alındı }

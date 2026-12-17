@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { CreatePurchaseOrderRequest, PurchaseRecommendationItem, PurchaseRecommendationResponse } from '../../core/models/purchase-order.model';
@@ -10,6 +11,33 @@ import { ToastService } from '../../core/services/toast.service';
 import { WarehouseService } from '../../core/services/warehouse.service';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { PurchaseOrdersComponent } from './purchase-orders.component';
+
+it('Faturadan gelindiğinde kaynak siparişi ve ilgili teslimatı açar', () => {
+    const orderId = '965e82ba-61f5-4416-8df7-daa8e14ddd72';
+    const receiptId = '34b73f4d-b54e-4323-92f8-019b1949df25';
+    const getById = vi.fn(() => of({ id: orderId, receiveSeparately: true }));
+    const getReceiptProgress = vi.fn(() => of({ lines: [], history: [{ id: receiptId }] }));
+    const navigate = vi.fn().mockResolvedValue(true);
+    TestBed.configureTestingModule({
+        providers: [
+            { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ orderId, receiptId }) } } },
+            { provide: Router, useValue: { navigate } },
+            { provide: CariAccountService, useValue: { getSuppliers: () => of([]) } },
+            { provide: ProductService, useValue: { getAll: () => of([]) } },
+            { provide: WarehouseService, useValue: { getAll: () => of([]) } },
+            { provide: PurchaseOrderService, useValue: { getById, getReceiptProgress, getAll: () => of([]) } },
+            ...[ConfirmService, ToastService, InvoiceService].map(service => ({ provide: service, useValue: {} }))
+        ]
+    });
+    const component = TestBed.runInInjectionContext(() => new PurchaseOrdersComponent());
+    component.ngOnInit();
+    expect(getById).toHaveBeenCalledExactlyOnceWith(orderId);
+    expect(getReceiptProgress).toHaveBeenCalledExactlyOnceWith(orderId);
+    expect(component.showDetailModal()).toBe(true);
+    expect(component.linkedReceiptId()).toBe(receiptId);
+    component.closeDetailModal();
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { orderId: null, receiptId: null } }));
+});
 
 describe('Satın alma önerisini taslağa aktarma', () => {
     it('Mal kabulü bekleyen siparişleri arama ve sıralamayla birlikte filtreler', () => {

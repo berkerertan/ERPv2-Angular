@@ -424,6 +424,10 @@
 
     <div class="modal-footer">
         @if (selectedInvoice()) {
+        @if (selectedInvoice()!.invoice.purchaseOrderId; as orderId) {
+        <a class="btn btn-secondary" routerLink="/purchase-orders"
+            [queryParams]="{ orderId, receiptId: selectedInvoice()!.invoice.purchaseReceiptId }">Kaynak satın alma siparişi</a>
+        }
         <button class="btn btn-secondary" (click)="openPreview(selectedInvoice()!.invoice.id)">
             <span class="material-icons-outlined">print</span> Yazdır / Önizle
         </button>

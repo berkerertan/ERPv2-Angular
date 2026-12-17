@@ -2,7 +2,7 @@ import { Component, DestroyRef, signal, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { InvoiceService } from '../../../core/services/invoice.service';
 import { InvoiceType, InvoiceStatus, InvoiceCategory, CreateInvoiceRequest, InvoiceDetailDto } from '../../../core/models/invoice.model';
@@ -15,7 +15,7 @@ import { ToastService } from '../../../core/services/toast.service';
 @Component({
     selector: 'app-invoices-efatura',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterLink],
     templateUrl: './invoices-efatura.component.html',
     styleUrls: ['./invoices-efatura.component.css', '../../../shared/styles/crud-page.css']
 })
