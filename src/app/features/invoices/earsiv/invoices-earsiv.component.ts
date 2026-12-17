@@ -29,6 +29,9 @@ export class InvoicesEArsivComponent implements OnInit {
     private productService = inject(ProductService);
     private confirmService = inject(ConfirmService);
     private toastService = inject(ToastService);
+    readonly invoiceCategories = InvoiceCategory;
+    readonly invoiceStatuses = InvoiceStatus;
+    recordingPurchaseId = signal<string | null>(null);
 
     searchTerm = '';
     sortColumn = '';
@@ -105,8 +108,9 @@ export class InvoicesEArsivComponent implements OnInit {
                 id:              inv.id,
                 invoiceNumber:   inv.invoiceNumber,
                 invoiceCategory: inv.invoiceCategory === InvoiceCategory.Satis ? 'Satis'
-                               : inv.invoiceCategory === InvoiceCategory.Iade  ? 'Iade' : 'Standart',
-                status:          this.mapStatus(inv.status),
+                               : inv.invoiceCategory === InvoiceCategory.Iade ? 'Iade'
+                               : inv.invoiceCategory === InvoiceCategory.Alis ? 'Alis' : 'Standart',
+                status:          this.mapStatus(inv.status, inv.invoiceCategory),
                 customerName:    inv.customerName || inv.supplierName || '—',
                 tcknVkn:         inv.taxNumber || '',
                 email:           '',
@@ -118,7 +122,8 @@ export class InvoicesEArsivComponent implements OnInit {
         });
     }
 
-    mapStatus(status: InvoiceStatus): string {
+    mapStatus(status: InvoiceStatus, category?: InvoiceCategory): string {
+        if (status === InvoiceStatus.Approved && category === InvoiceCategory.Alis) return 'Recorded';
         switch (status) {
             case InvoiceStatus.Draft: return 'Draft';
             case InvoiceStatus.Sent: return 'Sent';
@@ -158,6 +163,7 @@ export class InvoicesEArsivComponent implements OnInit {
 
     getStatusBadge(s: string) {
         switch (s) {
+            case 'Recorded': return 'badge-success';
             case 'Draft': return 'badge-secondary';
             case 'Sent': return 'badge-success';
             case 'Cancelled': return 'badge-warning';
@@ -167,6 +173,7 @@ export class InvoicesEArsivComponent implements OnInit {
 
     getStatusLabel(s: string) {
         switch (s) {
+            case 'Recorded': return 'Alış kaydı kesinleşti';
             case 'Draft': return 'Taslak';
             case 'Sent': return 'Düzenlendi';
             case 'Cancelled': return 'İptal';
@@ -257,6 +264,31 @@ export class InvoicesEArsivComponent implements OnInit {
             error: (err) => {
                 this.isSaving.set(false);
                 this.formError.set(err.error?.detail || 'Fatura oluşturulamadı.');
+            }
+        });
+    }
+
+    async recordPurchase(id: string): Promise<void> {
+        if (this.recordingPurchaseId()) return;
+        const confirmed = await this.confirmService.confirm({
+            title: 'Alış faturasını kesinleştir',
+            message: 'Tedarikçi faturası iç kayda alınacak. Taslak daha sonra silinemez.',
+            confirmText: 'Kesinleştir',
+            type: 'primary'
+        });
+        if (!confirmed || this.recordingPurchaseId()) return;
+        this.recordingPurchaseId.set(id);
+        this.invoiceService.recordPurchase(id).subscribe({
+            next: invoice => {
+                this.recordingPurchaseId.set(null);
+                this.selectedInvoice.update(detail => detail?.invoice.id === id ? { ...detail, invoice } : detail);
+                this.loadInvoices();
+                this.toastService.success('Başarılı', 'Alış faturası kesinleştirildi.');
+            },
+            error: err => {
+                this.recordingPurchaseId.set(null);
+                this.toastService.error('Hata', err.error?.detail || (typeof err.error === 'string' ? err.error :
+                    'Alış faturası kesinleştirilemedi.'));
             }
         });
     }

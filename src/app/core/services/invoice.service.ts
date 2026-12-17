@@ -111,6 +111,10 @@ export class InvoiceService {
         return this.http.post<Invoice>(`${this.apiUrl}/${id}/send`, {});
     }
 
+    recordPurchase(id: string): Observable<Invoice> {
+        return this.http.post<Invoice>(`${this.apiUrl}/${id}/record-purchase`, {});
+    }
+
     /** Faturayı iptal et */
     cancel(id: string, reason: string): Observable<Invoice> {
         return this.http.post<Invoice>(`${this.apiUrl}/${id}/cancel`, { reason });

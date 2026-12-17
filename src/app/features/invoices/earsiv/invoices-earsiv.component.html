@@ -95,7 +95,7 @@
                     <td>
                         <span class="badge" [class.badge-info]="inv.invoiceCategory === 'Satis'"
                             [class.badge-warning]="inv.invoiceCategory === 'Iade'">
-                            {{ inv.invoiceCategory === 'Satis' ? 'Satış' : 'İade' }}
+                            {{ inv.invoiceCategory === 'Satis' ? 'Satış' : inv.invoiceCategory === 'Alis' ? 'Alış' : 'İade' }}
                         </span>
                     </td>
                     <td class="font-medium" style="color: var(--text-primary);">{{ inv.customerName }}</td>
@@ -109,7 +109,12 @@
                     <td class="text-muted">{{ inv.issueDate }}</td>
                     <td>
                         <div class="actions-cell" (click)="$event.stopPropagation()">
-                            @if (inv.status === 'Draft') {
+                            @if (inv.status === 'Draft' && inv.invoiceCategory === 'Alis') {
+                            <button class="action-btn approve" title="Alış faturasını kesinleştir" [disabled]="!!recordingPurchaseId()"
+                                (click)="recordPurchase(inv.id)">
+                                <span class="material-icons-outlined">check_circle</span>
+                            </button>
+                            } @else if (inv.status === 'Draft') {
                             <button class="action-btn approve" title="Düzenle (Gönder)" (click)="sendInvoice(inv.id)">
                                 <span class="material-icons-outlined">send</span>
                             </button>
@@ -331,8 +336,8 @@
             <div class="inv-meta">
                 <div class="inv-type-label earsiv-type">E-ARŞİV</div>
                 <div class="inv-number">{{ selectedInvoice()!.invoice.invoiceNumber }}</div>
-                <span class="badge" [ngClass]="getStatusBadge(mapStatus(selectedInvoice()!.invoice.status))">
-                    {{ getStatusLabel(mapStatus(selectedInvoice()!.invoice.status)) }}
+                <span class="badge" [ngClass]="getStatusBadge(mapStatus(selectedInvoice()!.invoice.status, selectedInvoice()!.invoice.invoiceCategory))">
+                    {{ getStatusLabel(mapStatus(selectedInvoice()!.invoice.status, selectedInvoice()!.invoice.invoiceCategory)) }}
                 </span>
             </div>
         </div>
@@ -417,6 +422,11 @@
 
     <div class="modal-footer">
         @if (selectedInvoice()) {
+        @if (selectedInvoice()!.invoice.invoiceCategory === invoiceCategories.Alis && selectedInvoice()!.invoice.status === invoiceStatuses.Draft) {
+        <button class="btn btn-primary" [disabled]="!!recordingPurchaseId()" (click)="recordPurchase(selectedInvoice()!.invoice.id)">
+            Alış faturasını kesinleştir
+        </button>
+        }
         @if (selectedInvoice()!.invoice.purchaseOrderId; as orderId) {
         <a class="btn btn-secondary" routerLink="/purchase-orders"
             [queryParams]="{ orderId, receiptId: selectedInvoice()!.invoice.purchaseReceiptId }">Kaynak satın alma siparişi</a>
