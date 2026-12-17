@@ -1,6 +1,9 @@
-import { Component, signal, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, signal, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { InvoiceService } from '../../../core/services/invoice.service';
 import { InvoiceType, InvoiceStatus, InvoiceCategory, CreateInvoiceRequest, InvoiceDetailDto } from '../../../core/models/invoice.model';
 import { CariAccountService } from '../../../core/services/cari-account.service';
@@ -18,6 +21,10 @@ import { ToastService } from '../../../core/services/toast.service';
 })
 export class InvoicesEFaturaComponent implements OnInit {
     private invoiceService = inject(InvoiceService);
+    private route = inject(ActivatedRoute);
+    private router = inject(Router);
+    private destroyRef = inject(DestroyRef);
+    private detailRequest?: Subscription;
     private cariAccountService = inject(CariAccountService);
     private productService = inject(ProductService);
     private confirmService = inject(ConfirmService);
@@ -55,6 +62,13 @@ export class InvoicesEFaturaComponent implements OnInit {
         this.loadInvoices();
         this.loadCariAccounts();
         this.loadProducts();
+        this.route.queryParamMap.pipe(
+            map(params => params.get('invoiceId')),
+            distinctUntilChanged(),
+            takeUntilDestroyed(this.destroyRef)
+        ).subscribe(id => {
+            if (id && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) this.viewDetail({ id });
+        });
     }
 
     private loadCariAccounts(): void {
@@ -280,17 +294,31 @@ export class InvoicesEFaturaComponent implements OnInit {
         });
     }
 
-    viewDetail(invoice: any): void {
+    viewDetail(invoice: { id: string }): void {
+        this.detailRequest?.unsubscribe();
         this.selectedInvoice.set(null);
         this.isLoadingDetail.set(true);
         this.showDetailModal.set(true);
-        this.invoiceService.getDetail(invoice.id).subscribe({
+        this.detailRequest = this.invoiceService.getDetail(invoice.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
             next: (detail) => { this.selectedInvoice.set(detail); this.isLoadingDetail.set(false); },
-            error: () => { this.isLoadingDetail.set(false); this.showDetailModal.set(false); }
+            error: () => {
+                this.closeDetailModal();
+                this.toastService.error('Hata', 'Fatura detayı yüklenemedi.');
+            }
         });
     }
 
-    closeDetailModal(): void { this.showDetailModal.set(false); this.selectedInvoice.set(null); }
+    closeDetailModal(): void {
+        this.detailRequest?.unsubscribe();
+        this.showDetailModal.set(false);
+        this.selectedInvoice.set(null);
+        this.isLoadingDetail.set(false);
+        if (this.route.snapshot.queryParamMap.has('invoiceId')) {
+            void this.router.navigate([], {
+                relativeTo: this.route, queryParams: { invoiceId: null }, queryParamsHandling: 'merge', replaceUrl: true
+            });
+        }
+    }
 
     openPreview(id: string): void {
         this.invoiceService.getPreviewHtml(id).subscribe(html => {

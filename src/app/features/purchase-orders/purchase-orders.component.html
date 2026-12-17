@@ -220,6 +220,10 @@
                         Geri alma zamanı {{ receipt.reversedAtUtc | date:'medium' }}
                         @if (receipt.reversedByUserName) { · {{ receipt.reversedByUserName }} }
                     </p>
+                } @else if (receipt.invoice || progress.orderInvoice) {
+                    @let invoice = (receipt.invoice || progress.orderInvoice)!;
+                    <a class="row-link" [routerLink]="['/invoices', invoice.invoiceType === invoiceTypes.EArsiv ? 'earsiv' : 'efatura']"
+                        [queryParams]="{ invoiceId: invoice.id }">Fatura {{ invoice.invoiceNumber || 'taslağını aç' }}</a>
                 } @else if (receipt.invoiceNumber != null || progress.orderInvoiceNumber != null) {
                     <p class="text-muted">Fatura {{ receipt.invoiceNumber || progress.orderInvoiceNumber || 'taslağı' }}</p>
                 } @else {

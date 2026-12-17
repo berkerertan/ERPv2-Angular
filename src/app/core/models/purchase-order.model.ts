@@ -1,6 +1,7 @@
 /** PurchaseOrder — Backend PurchaseOrderDto + Items + Create/Update Requests */
 
 import { OrderStatus } from './sales-order.model';
+import { InvoiceType } from './invoice.model';
 
 export interface PurchaseOrder {
     id: string;
@@ -30,6 +31,7 @@ export interface PurchaseOrderItemDto {
 export interface PurchaseReceiptProgress {
     receiveSeparately: boolean;
     orderInvoiceNumber?: string | null;
+    orderInvoice?: PurchaseReceiptInvoice | null;
     lines: { orderLineId: string; productId: string; ordered: number; received: number }[];
     history?: {
         id: string;
@@ -38,8 +40,15 @@ export interface PurchaseReceiptProgress {
         receivedByUserName?: string | null;
         reversedByUserName?: string | null;
         invoiceNumber?: string | null;
+        invoice?: PurchaseReceiptInvoice | null;
         lines: { orderLineId: string; productId: string; quantity: number; unitPrice: number }[];
     }[];
+}
+
+export interface PurchaseReceiptInvoice {
+    id: string;
+    invoiceNumber: string;
+    invoiceType: InvoiceType;
 }
 
 export interface PurchaseReceiptRequest {
