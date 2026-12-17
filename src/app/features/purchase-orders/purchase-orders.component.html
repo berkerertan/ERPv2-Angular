@@ -200,13 +200,23 @@
             <div class="detail-items__title">Mal Kabul Geçmişi</div>
             @for (receipt of progress.history; track receipt.id) {
             <details>
-                <summary>{{ receipt.receivedAtUtc | date:'medium' }} · {{ receipt.lines.length }} kalem</summary>
+                <summary>
+                    {{ receipt.receivedAtUtc | date:'medium' }} · {{ receipt.lines.length }} kalem
+                    @if (receipt.reversedAtUtc) { · Geri alındı }
+                </summary>
                 @for (line of receipt.lines; track line.orderLineId) {
                 <div class="detail-item-row">
                     <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
                     <span>{{ line.quantity | number:'1.0-3' }}</span>
                     <span>{{ line.unitPrice | currency:'TRY':'symbol':'1.2-2' }}</span>
                 </div>
+                }
+                @if (receipt.reversedAtUtc) {
+                    <p class="text-muted">Geri alma zamanı {{ receipt.reversedAtUtc | date:'medium' }}</p>
+                } @else {
+                    <button type="button" class="btn btn-secondary"
+                        [disabled]="isReceiving() || pendingReceipts.has(selectedOrderDetail()!.id)"
+                        (click)="reverseReceipt(selectedOrderDetail()!.id, receipt.id)">Mal kabulünü geri al</button>
                 }
             </details>
             }

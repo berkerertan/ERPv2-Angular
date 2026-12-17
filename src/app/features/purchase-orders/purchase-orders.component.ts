@@ -384,6 +384,33 @@ export class PurchaseOrdersComponent implements OnInit {
         });
     }
 
+    async reverseReceipt(id: string, receiptId: string): Promise<void> {
+        if (this.isReceiving()) return;
+        const confirmed = await this.confirmService.confirm({
+            title: 'Mal kabulünü geri al',
+            message: 'Bu teslimatın miktarı stoktan ve tutarı tedarikçi borcundan düşülecek.',
+            confirmText: 'Geri al',
+            type: 'danger'
+        });
+        if (!confirmed || this.isReceiving() || this.selectedOrderDetail()?.id !== id) return;
+        this.isReceiving.set(true);
+        this.receiptError.set('');
+        this.purchaseOrderService.reverseReceipt(id, receiptId).subscribe({
+            next: () => {
+                this.isReceiving.set(false);
+                this.receiptQuantities = {};
+                this.receiptProgress.set(null);
+                this.loadReceiptProgress(id);
+                this.toastService.success('Başarılı', 'Mal kabulü geri alındı.');
+            },
+            error: err => {
+                this.isReceiving.set(false);
+                this.receiptError.set(err.error?.detail || (typeof err.error === 'string' ? err.error :
+                    'Mal kabulü geri alınamadı. İşlemi yeniden deneyin.'));
+            }
+        });
+    }
+
     openRejectModal(orderId: string): void {
         this.rejectTargetId.set(orderId);
         this.rejectReason = '';

@@ -678,6 +678,7 @@ export class StockMovementsComponent implements OnInit, OnDestroy {
             case StockMovementReason.ProductionConsumption: return 'Üretim sarfı';
             case StockMovementReason.ProductionReceipt: return 'Mamul girişi';
             case StockMovementReason.ProductionWaste: return 'Üretim firesi';
+            case StockMovementReason.PurchaseReceiptReversal: return 'Mal kabulü geri alma';
             default: return 'Manuel';
         }
     }

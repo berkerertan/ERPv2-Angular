@@ -83,6 +83,10 @@ export class PurchaseOrderService {
         return this.http.post<string>(`${this.apiUrl}/${id}/receipts`, request);
     }
 
+    reverseReceipt(id: string, receiptId: string): Observable<void> {
+        return this.http.post<void>(`${this.apiUrl}/${id}/receipts/${receiptId}/reverse`, {});
+    }
+
     reject(id: string, reason: string): Observable<void> {
         return this.http.post<void>(`${this.apiUrl}/${id}/reject`, { reason });
     }

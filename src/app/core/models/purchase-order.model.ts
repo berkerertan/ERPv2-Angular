@@ -32,6 +32,7 @@ export interface PurchaseReceiptProgress {
     history?: {
         id: string;
         receivedAtUtc: string;
+        reversedAtUtc?: string | null;
         lines: { orderLineId: string; productId: string; quantity: number; unitPrice: number }[];
     }[];
 }
