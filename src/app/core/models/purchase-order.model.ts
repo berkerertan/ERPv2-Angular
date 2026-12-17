@@ -33,6 +33,8 @@ export interface PurchaseReceiptProgress {
         id: string;
         receivedAtUtc: string;
         reversedAtUtc?: string | null;
+        receivedByUserName?: string | null;
+        reversedByUserName?: string | null;
         lines: { orderLineId: string; productId: string; quantity: number; unitPrice: number }[];
     }[];
 }

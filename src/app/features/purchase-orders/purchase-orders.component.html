@@ -204,6 +204,9 @@
                     {{ receipt.receivedAtUtc | date:'medium' }} · {{ receipt.lines.length }} kalem
                     @if (receipt.reversedAtUtc) { · Geri alındı }
                 </summary>
+                @if (receipt.receivedByUserName) {
+                    <p class="text-muted">Teslim alan {{ receipt.receivedByUserName }}</p>
+                }
                 @for (line of receipt.lines; track line.orderLineId) {
                 <div class="detail-item-row">
                     <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
@@ -212,7 +215,10 @@
                 </div>
                 }
                 @if (receipt.reversedAtUtc) {
-                    <p class="text-muted">Geri alma zamanı {{ receipt.reversedAtUtc | date:'medium' }}</p>
+                    <p class="text-muted">
+                        Geri alma zamanı {{ receipt.reversedAtUtc | date:'medium' }}
+                        @if (receipt.reversedByUserName) { · {{ receipt.reversedByUserName }} }
+                    </p>
                 } @else {
                     <button type="button" class="btn btn-secondary"
                         [disabled]="isReceiving() || pendingReceipts.has(selectedOrderDetail()!.id)"
