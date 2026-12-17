@@ -119,6 +119,10 @@ export class InvoiceService {
         return this.http.post<Invoice>(`${this.apiUrl}/${id}/reopen-purchase`, { reason });
     }
 
+    createPurchaseJournal(id: string, request: { purchaseAccountId: string; payableAccountId: string; vatAccountId?: string }): Observable<string> {
+        return this.http.post<string>(`${this.apiUrl}/${id}/purchase-journal`, request);
+    }
+
     /** Faturayı iptal et */
     cancel(id: string, reason: string): Observable<Invoice> {
         return this.http.post<Invoice>(`${this.apiUrl}/${id}/cancel`, { reason });

@@ -146,4 +146,5 @@ export interface InvoiceDetailDto {
     supplierCariAccountId?: string;
     supplierName?: string;
     canReopenPurchase?: boolean;
+    purchaseJournalEntryId?: string | null;
 }

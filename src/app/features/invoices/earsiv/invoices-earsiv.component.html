@@ -417,6 +417,10 @@
         @if (selectedInvoice()!.invoice.notes) {
         <div class="inv-notes"><strong>Not:</strong> {{ selectedInvoice()!.invoice.notes }}</div>
         }
+        @if (selectedInvoice()!.invoice.invoiceCategory === invoiceCategories.Alis &&
+            selectedInvoice()!.invoice.status === invoiceStatuses.Approved && selectedInvoice()!.invoice.currency === 'TRY') {
+            <app-purchase-journal [detail]="selectedInvoice()!" (journalCreated)="linkPurchaseJournal($event)" />
+        }
     </div>
     }
 

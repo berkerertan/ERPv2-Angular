@@ -11,11 +11,12 @@ import { CariAccount } from '../../../core/models/cari-account.model';
 import { ProductService } from '../../../core/services/product.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../core/services/toast.service';
+import { PurchaseJournalComponent } from '../purchase-journal.component';
 
 @Component({
     selector: 'app-invoices-efatura',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, RouterLink, PurchaseJournalComponent],
     templateUrl: './invoices-efatura.component.html',
     styleUrls: ['./invoices-efatura.component.css', '../../../shared/styles/crud-page.css']
 })
@@ -318,6 +319,11 @@ export class InvoicesEFaturaComponent implements OnInit {
                     'Alış faturası kesinleştirilemedi.'));
             }
         });
+    }
+
+    linkPurchaseJournal(id: string): void {
+        this.selectedInvoice.update(detail => detail ? { ...detail, purchaseJournalEntryId: id, canReopenPurchase: false } : detail);
+        this.showReopenPurchase.set(false);
     }
 
     reopenPurchase(id: string): void {
