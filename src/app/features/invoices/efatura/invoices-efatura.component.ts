@@ -32,6 +32,8 @@ export class InvoicesEFaturaComponent implements OnInit {
     readonly invoiceCategories = InvoiceCategory;
     readonly invoiceStatuses = InvoiceStatus;
     recordingPurchaseId = signal<string | null>(null);
+    showReopenPurchase = signal(false);
+    reopenReason = '';
 
     searchTerm = '';
     sortColumn = '';
@@ -306,7 +308,7 @@ export class InvoicesEFaturaComponent implements OnInit {
         this.invoiceService.recordPurchase(id).subscribe({
             next: invoice => {
                 this.recordingPurchaseId.set(null);
-                this.selectedInvoice.update(detail => detail?.invoice.id === id ? { ...detail, invoice } : detail);
+                this.selectedInvoice.update(detail => detail?.invoice.id === id ? { ...detail, invoice, canReopenPurchase: true } : detail);
                 this.loadInvoices();
                 this.toastService.success('Başarılı', 'Alış faturası kesinleştirildi.');
             },
@@ -314,6 +316,27 @@ export class InvoicesEFaturaComponent implements OnInit {
                 this.recordingPurchaseId.set(null);
                 this.toastService.error('Hata', err.error?.detail || (typeof err.error === 'string' ? err.error :
                     'Alış faturası kesinleştirilemedi.'));
+            }
+        });
+    }
+
+    reopenPurchase(id: string): void {
+        const reason = this.reopenReason.trim();
+        if (!reason || reason.length > 350 || this.recordingPurchaseId()) return;
+        this.recordingPurchaseId.set(id);
+        this.invoiceService.reopenPurchase(id, reason).subscribe({
+            next: invoice => {
+                this.recordingPurchaseId.set(null);
+                this.showReopenPurchase.set(false);
+                this.reopenReason = '';
+                this.selectedInvoice.update(detail => detail?.invoice.id === id ? { ...detail, invoice, canReopenPurchase: false } : detail);
+                this.loadInvoices();
+                this.toastService.success('Başarılı', 'Alış faturası taslağa döndürüldü.');
+            },
+            error: err => {
+                this.recordingPurchaseId.set(null);
+                this.toastService.error('Hata', err.error?.detail || (typeof err.error === 'string' ? err.error :
+                    'Alış faturası taslağa döndürülemedi.'));
             }
         });
     }
@@ -327,6 +350,8 @@ export class InvoicesEFaturaComponent implements OnInit {
 
     viewDetail(invoice: { id: string }): void {
         this.detailRequest?.unsubscribe();
+        this.showReopenPurchase.set(false);
+        this.reopenReason = '';
         this.selectedInvoice.set(null);
         this.isLoadingDetail.set(true);
         this.showDetailModal.set(true);

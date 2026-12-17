@@ -145,4 +145,5 @@ export interface InvoiceDetailDto {
     customerName?: string;
     supplierCariAccountId?: string;
     supplierName?: string;
+    canReopenPurchase?: boolean;
 }

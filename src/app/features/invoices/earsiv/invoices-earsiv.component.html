@@ -422,6 +422,19 @@
 
     <div class="modal-footer">
         @if (selectedInvoice()) {
+        @if (selectedInvoice()!.canReopenPurchase) {
+            @if (showReopenPurchase()) {
+                <label>Düzeltme gerekçesi
+                    <input class="form-input" maxlength="350" [(ngModel)]="reopenReason" [disabled]="!!recordingPurchaseId()" />
+                </label>
+                <button type="button" class="btn btn-secondary" [disabled]="!!recordingPurchaseId()" (click)="showReopenPurchase.set(false)">Vazgeç</button>
+                <button type="button" class="btn btn-primary" [disabled]="!reopenReason.trim() || !!recordingPurchaseId()"
+                    (click)="reopenPurchase(selectedInvoice()!.invoice.id)">Taslağa döndür</button>
+            } @else {
+                <button type="button" class="btn btn-secondary" [disabled]="!!recordingPurchaseId()"
+                    (click)="showReopenPurchase.set(true)">Kesinleştirmeyi geri al</button>
+            }
+        }
         @if (selectedInvoice()!.invoice.invoiceCategory === invoiceCategories.Alis && selectedInvoice()!.invoice.status === invoiceStatuses.Draft) {
         <button class="btn btn-primary" [disabled]="!!recordingPurchaseId()" (click)="recordPurchase(selectedInvoice()!.invoice.id)">
             Alış faturasını kesinleştir
