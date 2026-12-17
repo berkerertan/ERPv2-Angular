@@ -66,6 +66,16 @@
     </div>
 
     <div class="toolbar">
+        @if (activeTab() === 'invoicing') {
+            <label>Depo
+                <select class="form-input" [ngModel]="invoiceQueueWarehouseId()" (ngModelChange)="selectInvoiceQueueWarehouse($event)">
+                    <option value="">Tüm depolar</option>
+                    @for (warehouse of warehouses(); track warehouse.id) {
+                        <option [value]="warehouse.id">{{ warehouse.name }}</option>
+                    }
+                </select>
+            </label>
+        }
         <div class="toolbar-search">
             <span class="material-icons-outlined search-icon">search</span>
             <input type="text" placeholder="Sipariş no veya tedarikçi ara..." [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
@@ -102,8 +112,9 @@
                     <td class="amount">₺{{ o.totalAmount.toLocaleString('tr-TR') }}</td>
                     <td>
                         <span class="badge" [ngClass]="getStatusBadge(o.status)">{{ getStatusLabel(o.status) }}</span>
-                        @if (activeTab() === 'invoicing') {
-                            <div class="text-muted">{{ uninvoicedReceiptCounts().get(o.id) }} teslimat fatura bekliyor</div>
+                        @if (activeTab() === 'invoicing' && uninvoicedReceipts().get(o.id); as pending) {
+                            <div class="text-muted">{{ pending.pendingReceiptCount }} teslimat fatura bekliyor</div>
+                            <div class="text-muted">En eski kabul {{ pending.oldestReceiptAtUtc | date:'mediumDate' }}</div>
                         }
                     </td>
                     <td class="text-muted">{{ o.createdAt }}</td>

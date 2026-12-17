@@ -15,7 +15,8 @@ import {
     PurchaseRecommendationHistoryListItem,
     PurchaseRecommendationItem,
     PurchaseRecommendationResponse,
-    PurchaseRecommendationSupplierGroup
+    PurchaseRecommendationSupplierGroup,
+    UninvoicedReceiptOrder
 } from '../../core/models/purchase-order.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
 import { CariAccount } from '../../core/models/cari-account.model';
@@ -23,7 +24,7 @@ import { ProductService } from '../../core/services/product.service';
 import { WarehouseService } from '../../core/services/warehouse.service';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 
 type OrderRow = {
     id: string;
@@ -66,7 +67,9 @@ export class PurchaseOrdersComponent implements OnInit {
     sortColumn = signal<keyof OrderRow | ''>('');
     sortDir = signal<'asc' | 'desc'>('asc');
     activeTab = signal<'all' | 'Draft' | 'Approved' | 'Cancelled' | 'receiving' | 'invoicing'>('all');
-    uninvoicedReceiptCounts = signal<ReadonlyMap<string, number>>(new Map());
+    uninvoicedReceipts = signal<ReadonlyMap<string, UninvoicedReceiptOrder>>(new Map());
+    invoiceQueueWarehouseId = signal('');
+    private invoiceQueueRequest?: Subscription;
     invoiceQueueLoading = signal(false);
     invoiceQueueError = signal(false);
     showCreateModal = signal(false);
@@ -158,7 +161,7 @@ export class PurchaseOrdersComponent implements OnInit {
         let items = this.orders();
         const tab = this.activeTab();
         if (tab === 'receiving') items = items.filter(o => o.hasPendingReceipt);
-        else if (tab === 'invoicing') items = items.filter(o => this.uninvoicedReceiptCounts().has(o.id));
+        else if (tab === 'invoicing') items = items.filter(o => this.uninvoicedReceipts().has(o.id));
         else if (tab !== 'all') items = items.filter(o => o.status === tab);
 
         const term = this.searchTerm().trim().toLocaleLowerCase('tr-TR');
@@ -177,6 +180,9 @@ export class PurchaseOrdersComponent implements OnInit {
                     ? dir * ((a[col] as number) - (b[col] as number))
                     : dir * String(a[col]).localeCompare(String(b[col]), 'tr')
             );
+        } else if (tab === 'invoicing') {
+            const queue = this.uninvoicedReceipts();
+            items.sort((a, b) => Date.parse(queue.get(a.id)!.oldestReceiptAtUtc) - Date.parse(queue.get(b.id)!.oldestReceiptAtUtc));
         }
 
         return items;
@@ -253,16 +259,22 @@ export class PurchaseOrdersComponent implements OnInit {
         this.loadUninvoicedReceipts();
     }
 
+    selectInvoiceQueueWarehouse(warehouseId: string): void {
+        this.invoiceQueueWarehouseId.set(warehouseId);
+        this.loadUninvoicedReceipts();
+    }
+
     private loadUninvoicedReceipts(): void {
+        this.invoiceQueueRequest?.unsubscribe();
         this.invoiceQueueLoading.set(true);
         this.invoiceQueueError.set(false);
-        this.purchaseOrderService.getUninvoicedReceipts().subscribe({
+        this.invoiceQueueRequest = this.purchaseOrderService.getUninvoicedReceipts(this.invoiceQueueWarehouseId() || undefined).subscribe({
             next: rows => {
-                this.uninvoicedReceiptCounts.set(new Map(rows.map(row => [row.orderId, row.pendingReceiptCount])));
+                this.uninvoicedReceipts.set(new Map(rows.map(row => [row.orderId, row])));
                 this.invoiceQueueLoading.set(false);
             },
             error: () => {
-                this.uninvoicedReceiptCounts.set(new Map());
+                this.uninvoicedReceipts.set(new Map());
                 this.invoiceQueueLoading.set(false);
                 this.invoiceQueueError.set(true);
             }

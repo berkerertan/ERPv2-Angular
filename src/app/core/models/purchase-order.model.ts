@@ -51,6 +51,12 @@ export interface PurchaseReceiptInvoice {
     invoiceType: InvoiceType;
 }
 
+export interface UninvoicedReceiptOrder {
+    orderId: string;
+    pendingReceiptCount: number;
+    oldestReceiptAtUtc: string;
+}
+
 export interface PurchaseReceiptRequest {
     requestId: string;
     lines: { orderLineId: string; quantity: number }[];

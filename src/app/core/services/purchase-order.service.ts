@@ -10,7 +10,8 @@ import {
     UpdatePurchaseOrderRequest,
     PurchaseRecommendationHistoryDetail,
     PurchaseRecommendationHistoryListItem,
-    PurchaseRecommendationResponse
+    PurchaseRecommendationResponse,
+    UninvoicedReceiptOrder
 } from '../models/purchase-order.model';
 
 @Injectable({ providedIn: 'root' })
@@ -23,8 +24,9 @@ export class PurchaseOrderService {
         return this.http.get<PurchaseOrder[]>(this.apiUrl);
     }
 
-    getUninvoicedReceipts(): Observable<{ orderId: string; pendingReceiptCount: number }[]> {
-        return this.http.get<{ orderId: string; pendingReceiptCount: number }[]>(`${this.apiUrl}/uninvoiced-receipts`);
+    getUninvoicedReceipts(warehouseId?: string): Observable<UninvoicedReceiptOrder[]> {
+        return this.http.get<UninvoicedReceiptOrder[]>(`${this.apiUrl}/uninvoiced-receipts`,
+            warehouseId ? { params: { warehouseId } } : {});
     }
 
     getById(id: string): Observable<PurchaseOrder> {

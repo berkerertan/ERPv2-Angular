@@ -40,6 +40,28 @@ it('Faturadan gelindiğinde kaynak siparişi ve ilgili teslimatı açar', () => 
 });
 
 describe('Satın alma önerisini taslağa aktarma', () => {
+    it('Fatura bekleyen siparişleri en eski teslimattan başlatır ve depo filtresini API’ye iletir', () => {
+        const getUninvoicedReceipts = vi.fn((warehouseId?: string) => of([
+            { orderId: 'recent', pendingReceiptCount: 1, oldestReceiptAtUtc: '2026-12-17T08:00:00Z' },
+            ...(!warehouseId ? [{ orderId: 'old', pendingReceiptCount: 1, oldestReceiptAtUtc: '2026-12-16T08:00:00Z' }] : [])
+        ]));
+        TestBed.configureTestingModule({
+            providers: [
+                ...[CariAccountService, ProductService, WarehouseService, ConfirmService, ToastService, InvoiceService]
+                    .map(service => ({ provide: service, useValue: {} })),
+                { provide: PurchaseOrderService, useValue: { getUninvoicedReceipts } }
+            ]
+        });
+        const component = TestBed.runInInjectionContext(() => new PurchaseOrdersComponent());
+        component.orders.set(['recent', 'old'].map(id => ({
+            id, orderNumber: id, cariAccountName: 'Tedarikçi', status: 'Approved', totalAmount: 100, createdAt: ''
+        })));
+        component.openInvoiceQueue();
+        expect(component.filteredOrders().map(order => order.id)).toEqual(['old', 'recent']);
+        component.selectInvoiceQueueWarehouse('warehouse-a');
+        expect(getUninvoicedReceipts).toHaveBeenLastCalledWith('warehouse-a');
+        expect(component.filteredOrders().map(order => order.id)).toEqual(['recent']);
+    });
     it('Mal kabulü bekleyen siparişleri arama ve sıralamayla birlikte filtreler', () => {
         TestBed.configureTestingModule({
             providers: [CariAccountService, ProductService, WarehouseService, ConfirmService, ToastService, PurchaseOrderService, InvoiceService]
