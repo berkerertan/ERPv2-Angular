@@ -1,75 +1,155 @@
-# Multifo — Çok Sektörlü Modüler KOBİ ERP Yol Haritası
+# Multifo — Çok Sektörlü Modüler KOBİ ERP Derin Geliştirme Listesi & Yol Haritası
 
-> **Vizyon:** *"Multifunctional" (Çok Fonksiyonlu)* — Bakkal ve marketten hırdavatçıya, oto tamir ve yedek parçadan hukuk bürosuna, kafeden üretim atölyesine kadar **her KOBİ işletme tipine tek tıkla uyarlanan modüler bulut ERP.**
+> **Vizyon:** *"Multifunctional" (Çok Fonksiyonlu)* — Bakkal ve marketten hırdavatçıya, oto tamir ve yedek parçadan hukuk bürosuna, kafeden üretim atölyesine kadar **12 farklı KOBİ işletme tipinin her birine özel derin operasyonlar, resmi çıktılar, KPI'lar ve ortak ERP çekirdeği sunan modüler bulut ERP.**
 
 Son güncelleme: 2026-12-17
 
 ---
 
-## 1. Temel Mimari İlkesi: Ortak Çekirdek + Sektöre Özel Dikeyler
+## 1. Mimari İlkeler
 
-Her işletme aynı ekranları kullanmaz; ancak tüm işletmelerin paylaştığı güçlü bir **Ortak Çekirdek (Core ERP)** vardır:
-
-### A. Ortak ERP Çekirdeği (Sektöre Göre Otomatik Aktif/Pasif)
-| Katman | Modüller | Kullanım Örneği |
-|---|---|---|
-| **Finans & e-Dönüşüm** | e-Fatura, e-Arşiv, e-SMM hazırlığı, Banka & Kasa, Finans/Tahsilat, Çek/Senet, Masraf & Giderler, Hesap Planı, P&L, Vergi/SGK Takvimi | Tüm 12 sektörde ortak çekirdek |
-| **Cari & İletişim** | Alıcılar (Müşteri/Müvekkil/Hasta), Tedarikçiler, Cari e-Mutabakat, Tahsilat Planları, Risk Skoru | Tüm 12 sektörde sektöre özel terminoloji ile |
-| **Satış & Kasa** | Dokunmatik POS (Kasa Modu), Teklifler, Satış Siparişleri, Fiyat Listeleri, Sadakat & Kupon | Perakende, Kafe, Hırdavat, Oto Parça, Tekstil |
-| **Stok, Depo & Tedarik** | Ürünler & Barkod, 3D Depo Maketi, Stok Hareketleri, Sayım, İrsaliye, Satın Alma, Lot/SKT, MRP | Fiziksel envanter tutan tüm işletmeler |
-| **Yönetim & AI** | Multifo AI Copilot (`Ctrl+I`), Raporlar, Personel/Vardiya/Bordro, Evrak Kasası, Otomasyon Kuralları | Ölçeklenen tüm KOBİ'ler |
-
-### B. 12 İşletme Tipi ve Sektöre Özel Dikey Fonksiyon Matrisi
-
-| # | İşletme Tipi | Aktif Ortak Modüller | Sektöre Özel Dikey Fonksiyonlar (Sektör Stüdyosu) |
-|---|---|---|---|
-| 1 | **Bakkal & Market** | POS (Kasa Modu), Ürünler, Stok, Sayım, Alıcı/Tedarikçi, Kasa, e-Arşiv | **Veresiye Defteri** (mahalle/müşteri açık hesap + tek tık tahsilat), **SKT Yaklaşan Raf Alarmı**, **Tartılı/Barkodlu Hızlı Ürün** |
-| 2 | **Hırdavat & Nalbur** | POS, Ürünler, 3D Depo, Satın Alma, İrsaliye, Cari, Çek/Senet, e-Fatura | **Çoklu Birim & Kesim Hesaplayıcı** (Metre/Kg/Kutu/Adet + fire), **Usta & Şantiye Emanet/Açık Hesap Takibi**, **Boya/Karışım Notu** |
-| 3 | **Oto Tamir & Yedek Parça** | POS, Ürünler, 3D Depo, Servis/Garanti, Cari, Satın Alma, Kasa, e-Fatura | **Plaka & Şasi Araç Kabul / İş Emri** (KM geçmişi, parça+işçilik akışı), **OEM / Muadil Parça Eşleştirme** |
-| 4 | **Boya & İnşaat Malzemeleri** | Ürünler, 3D Depo, Teklif, Satış/Satın Alma, İrsaliye, Proje Maliyeti, Çek/Senet, e-Fatura | **m² / Kat Boya Metraj & RAL/NCS Renk Reçetesi Hesaplayıcı**, **Şantiye Kısmi Sevkiyat & Hakediş Takibi** |
-| 5 | **Hukuk & Danışmanlık Bürosu** | Cari (Müvekkiller), Banka & Kasa, Finans/Tahsilat, Masraf, Sözleşme, Evrak Kasası, e-Fatura/SMM, Raporlar | **Dava & Müvekkil Dosya Takibi** (Esas No, Mahkeme, Duruşma/Kesin Süre geri sayımı), **Saatlik Vekalet & Masraf Avansı Hesabı** |
-| 6 | **Kafe & Restoran** | POS (Kasa Modu), Ürünler/Stok, Sayım, Masraf, Kasa, Vardiya/Puantaj, e-Arşiv | **İnteraktif Masa Planı & Hızlı Adisyon** (masa aç, ürün ekle, hesap kapat), **Mutfak Sipariş Akışı & Porsiyon Maliyeti** |
-| 7 | **Klinik, Kuaför & Randevu** | POS, Cari (Danışan/Hasta), Banka & Kasa, Masraf, Sadakat/Kupon, Personel/Prim, e-Arşiv | **Günlük Randevu Defteri** (saat, uzman, durum onayı), **Seans & Paket Kalan Hak Takibi** |
-| 8 | **Tekstil, Giyim & Mağaza** | POS, Ürünler, Stok, Sayım, Etiket Bas, E-Ticaret, Fiyat/Kampanya, Kasa, e-Arşiv | **Renk × Beden (`XS–XXL`) Stok Matrisi**, **Sezon/Koleksiyon İndirim & Etiket Yönetimi** |
-| 9 | **Teknik Servis & Elektronik** | Ürünler, Servis/Garanti, Satın Alma, Cari, POS, Kasa, e-Fatura | **IMEI / Seri No Arıza Kabul & Onarım Akışı** (`Kabul → Teşhis → Parça Bekliyor → Hazır → Teslim`), **Garanti & Yedek Parça Maliyeti** |
-| 10 | **Toptan Dağıtım & Plasiyer** | Ürünler, 3D Depo, Satış Siparişleri, İrsaliye, Alıcı/Tedarikçi, B2B Portal, Çek/Senet, Plasiyer Prim, e-Fatura | **Bölge & Rut Planı Yönetimi**, **Plasiyer Saha Siparişi & Minimum Sevk Kotası Takibi** |
-| 11 | **Üretim & Atölye** | Ürünler, 3D Depo, Lojistik & Üretim (BOM/Fason), Kalite Kontrol, Satın Alma, Proje Maliyeti, Makine Bakım, e-Fatura | **Üretim İş Emri Maliyet/Fire Simülatörü**, **Tezgâh & Fason İş Yükü Panosu** |
-| 12 | **E-Ticaret & Pazaryeri** | Ürünler, 3D Depo, Kargo & İade, Fiyat/Komisyon Simülatörü, Satış Siparişleri, Kasa, e-Arşiv | **Çok Kanallı Pazaryeri Sipariş Havuzu** (Trendyol, Hepsiburada, N11, Amazon), **Komisyon + Kargo Sonrası Net Kâr Takibi** |
+1. **Ortak ERP Çekirdeği + Sektöre Özel Dikeyler:** Fatura/e-Fatura/e-Arşiv, Cari, Banka & Kasa, Masraf, Çek/Senet, 3D Depo, Raporlar ve AI Copilot tüm sektörler arasında paylaşılır; işletme tipine göre yalnızca gerekli menüler ve dikey operasyonlar açılır.
+2. **Demo Hesabı = Tüm Fonksiyonlar Açık (`Tümü Açık / Full Demo`):** Demo hesabı hem **50+ ortak ERP ekranını** hem de **12 işletme tipinin tamamına ait derin dikey operasyonları** tek yerde açık sunar; üst menüdeki profil seçiciden tek tıkla herhangi bir işletme tipinin sadeleştirilmiş arayüzü canlı önizlenebilir.
+3. **Güvenli Çıktılar & Veri Hijyeni:** Tüm A4/termal yazdırma formları `escapeHtml()` ile XSS korumalı + `noopener,noreferrer` pencerede açılır; tüm CSV ihracı `buildSafeCsv()` ile Excel formül enjeksiyonuna karşı korumalıdır.
 
 ---
 
-## 2. Demo Hesabı İlkesi: "Tüm Fonksiyonlar Açık (Full Showcase)"
+## 2. 12 İşletme Tipi İçin Derin Operasyon & Geliştirme Listesi
 
-- **Varsayılan Demo Modu (`all`):** Demo hesabı (`Demo'yu Dene`) açıldığında **hem tüm ortak ERP modülleri (50+ ekran)** hem de **12 sektörün tamamına ait dikey fonksiyonlar** eksiksiz açık gelir.
-- **Canlı Sektör Önizleme Değiştiricisi:** Demo kullanıcısı üst çubuktan veya Sektör Stüdyosu içinden dilediği an:
-  - **"Tümü Açık (Full Demo)"** modunda Multifo'nun tüm yeteneklerini tek bakışta görebilir, veya
-  - Herhangi bir işletme tipini (örn. *Hırdavat & Nalbur* veya *Hukuk Bürosu*) seçerek o işletmenin gerçekte göreceği sadeleştirilmiş menü ve dikey çalışma alanını canlı deneyimleyebilir.
-- **Gerçek Müşteri Kaydı:** Ana sayfadan seçilen işletme tipi doğrudan `/auth/register?sector=<id>` akışına taşınır ve kullanıcının çalışma alanını seçtiği sektöre göre yapılandırır.
+### 1) Bakkal & Market (`bakkal-market`)
+- **Günlük Operasyonlar:**
+  - [x] **Mahalle Veresiye Defteri:** Müşteri bazlı kredi limiti kontrolü, hızlı borç yazma (+₺), kısmi/tam tahsilat, borç sıfırlama, WhatsApp/SMS bakiye hatırlatma metni kopyalama, A4/Fiş ekstre yazdırma ve CSV dışa aktarım.
+  - [x] **SKT Yaklaşan Raf Alarmı & Fire Tutanağı:** 1–7 gün içinde tarihi dolacak süt/şarküteri ürünleri, tek tıkla `%30` hızlı indirim ve bozulan ürünleri **SKT Fire Tutanağı** olarak kaydedip toplam zarar KPI takibi.
+  - [x] **EAN-13 Tartılı Barkod (28/29) Çözücü:** Manav/şarküteri terazisinden çıkan 13 haneli gramajlı barkodu anında ürün, kilogram ve tutar olarak çözüp kasa toplamına aktarma.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] POS ekranında tek tıkla "Veresiyeye Yaz" ile Cari & Veresiye çift yönlü senkronizasyonu.
+  - [ ] Toptancıya iade edilecek SKT'si geçmiş ürünlerin otomatik **İade İrsaliyesi** taslağı.
+  - [ ] Çoklu raf etiketi (eski fiyat / indirimli fiyat / kg birim fiyat zorunluluğu) toplu baskı.
+  - [ ] Gün sonu Z-Raporu + nakit/kart/yemek kartı (Multinet, Sodexo, Ticket) kasa mutabakatı.
+  - [ ] Hava durumu / hafta sonu bazlı ekmek-süt-su günlük sipariş önerisi.
+
+### 2) Hırdavat & Nalbur (`hirdavat-nalbur`)
+- **Günlük Operasyonlar:**
+  - [x] **Çoklu Birim & Kesim Hesaplayıcı + Şantiye Teklif Sepeti:** Rulo→Metre, Kutu→Adet, Çuval→Kg dönüşümü, kesim fire (%) hesabı, çok satırlı şantiye teklif sepetine ekleme ve KDV (%20) dahil **A4 Şantiye Teklif Formu** yazdırma.
+  - [x] **Usta & Şantiye Emanet + Makine Kira/Depozito Takibi:** Şantiyeye çıkan takım/malzeme, depozito (₺), günlük kira bedeli hesabı, tek tıkla iade/faturalama ve **Emanet Teslim Tutanağı** yazdırma.
+  - [x] **Hızlı Döviz / Zam Simülatörü:** USD/EUR kur değişimine göre hırdavat ürün grubunda anlık raf fiyat güncelleme önizlemesi.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Şantiye bazlı alt-cari hesap kırılımı (1 müteahhit altında 5 farklı şantiye bakiyesi).
+  - [ ] 3D Depo Maketi üzerinden civata/somun/vana küçük göz (bin) adresleme.
+  - [ ] Barkodsuz dökme ürünler (çivi, tel, kum) için kasa hızlı ağırlık tuşları.
+  - [ ] Tedarikçi Excel fiyat listesi yükleyerek toplu maliyet/satış fiyatı güncelleme.
+
+### 3) Oto Tamir & Yedek Parça (`oto-tamir-yedek`)
+- **Günlük Operasyonlar:**
+  - [x] **Plaka / Şasi Araç Kabul & 5 Aşamalı İş Emri:** Plaka, marka/model, giriş KM, atanan usta, işçilik primi (%), parça+işçilik toplamı, **6 Nokta Giriş Ekspertiz Checklist** (Fren, Lastik, Akü, Yağ, Klima, Aydınlatma).
+  - [x] **A4 Servis İş Emri / Müşteri Teslim Formu Yazdır & WhatsApp Mesajı:** Tek tıkla müşteriye araç hazır/tutar bilgilendirme metni kopyalama ve resmi servis formu yazdırma.
+  - [x] **OEM & Muadil Parça Eşleştirme → İş Emrine Tek Tıkla Ekle:** OEM koduyla orijinal/muadil parça bulma ve seçili araç iş emrinin parça maliyetine tek tıkla ekleme.
+  - [x] **Periyodik Bakım & Muayene Hatırlatma Radarı:** 10.000 km veya yıllık bakım zamanı yaklaşan plakaları listeleme ve hatırlatma metni kopyalama.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Araç bazlı tüm geçmiş onarımların zaman çizelgesi (Plaka Servis Karnesi).
+  - [ ] Kasko / Sigorta hasar dosyası (eksper onayı, rücu ve ikame araç takibi).
+  - [ ] İş emrindeki parçaları 3D Depo stoğundan otomatik düşüp tek tıkla e-Fatura kesme.
+  - [ ] Usta bazlı aylık işçilik verimlilik ve prim bordrosu aktarımı.
+
+### 4) Boya & İnşaat Malzemeleri (`boya-insaat`)
+- **Günlük Operasyonlar:**
+  - [x] **m² & Kat Boya Metraj + Astar/Macun Paket Keşif Motoru:** Duvar alanı, kat sayısı ve sarfiyat oranına göre boya + astar + macun ihtiyacını otomatik çıkarıp **A4 Şantiye Keşif Teklifi** yazdırma.
+  - [x] **RAL / NCS Özel Renk Reçete Arşivi:** Müşteri, proje, renk kodu, pigment/baz tipi kaydı ve tekrar üretim takibi.
+  - [x] **Palet & Tonaj Nakliye Planlayıcı:** Kova/çuval/palet toplam ağırlığını (ton) hesaplayıp uygun araç tipi (Doblo / Kamyonet / 10 Teker Kamyon / TIR) ve nakliye maliyeti önerme.
+  - [x] **Şantiye Kısmi Sevkiyat & Hakediş Takibi:** Toplam sipariş edilen vs. sevk edilen palet yüzdesi ve tek tıkla yeni kısmi sevk kaydı.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Renk karıştırma makinesi (tinting) pigment sarfiyat stok düşümü.
+  - [ ] Müteahhit çek/senet karşılığı vadeli sevkiyat limiti kontrolü.
+  - [ ] Şantiye teslim tutanağı üzerinde mobil imza ve fotoğraf eki.
+
+### 5) Hukuk & Danışmanlık Bürosu (`hukuk-danismanlik`)
+- **Günlük Operasyonlar:**
+  - [x] **Müvekkil & Dava Dosyaları + Kesin Süre Alarmı:** Esas No, mahkeme, duruşma/kesin süre geri sayımı (`≤ 5 gün` kritik alarm), saatlik vekalet eforu, masraf avansı harcama ve **Müvekkil Avans Mutabakat Özeti** kopyalama.
+  - [x] **e-Serbest Meslek Makbuzu (e-SMM) Hesaplayıcı & A4 Taslak Yazdır:** Brüt/Net tutardan **%20 Stopaj** ve **%20 KDV** (Kurumsal vs. Bireysel müvekkil ayrımıyla!) otomatik hesaplayıp e-SMM taslağı yazdırma.
+  - [x] **İcra & Yasal Faiz Hesaplayıcı:** Asıl alacak, gün sayısı ve yıllık faiz oranına göre işleyen faiz, avukatlık vekalet ücreti ve toplam icra tahsilat tutarı hesabı.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] UYAP duruşma ve kesin süre (istinaf/temyiz/cevap dilekçesi) takvim entegrasyonu ve e-posta/SMS uyarıları.
+  - [ ] İcra dosya takip modülü (haciz, maaş kesintisi, tahsilat paylaştırma).
+  - [ ] Çoklu avukat zaman çizelgesi (timesheet) onay akışı ve dönemlik müvekkil faturalandırma.
+  - [ ] Sözleşme ve vekaletname geçerlilik süresi (azil/bitiş) evrak kasası bağlantısı.
+
+### 6) Kafe & Restoran (`kafe-restoran`)
+- **Günlük Operasyonlar:**
+  - [x] **İnteraktif Masa Planı, Hızlı Adisyon & Alman Usulü Hesap Bölme:** Salon/Bahçe/Teras masaları, ürün ekleme/çıkarma, **kişi sayısına göre eşit bölme**, **başka masaya aktarma**, **Termal Adisyon Fişi Yazdır** ve hesap kapatma.
+  - [x] **Mutfak & Bar Sipariş Ekranı (KDS):** Adisyona eklenen her ürünün otomatik düştüğü canlı hazırlık kuyruğu (`Bekliyor → Hazırlanıyor → Servise Hazır`).
+  - [x] **Menü Porsiyon Maliyet & Kârlılık Analizi:** Menü kalemlerinin reçete maliyeti, satış fiyatı ve net gıda kâr marjı (%).
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Masa QR menü ve self-servis sipariş köprüsü.
+  - [ ] Yemeksepeti / GetirYemek / Trendyol Yemek paket servis ve kurye teslimat ekranı.
+  - [ ] Adisyon kapandığında gramaj reçetesine göre kahve çekirdeği/süt/et stoğundan otomatik düşüm.
+  - [ ] Garson bazlı bahşiş (tip) havuzu ve vardiya sonu kasa devir tutanağı.
+
+### 7) Klinik, Kuaför & Randevu (`klinik-guzellik`)
+- **Günlük Operasyonlar:**
+  - [x] **Günlük Randevu Defteri & Seans Paketi Takibi:** Durum akışı (`Bekliyor → Geldi → İşlemde → Tamamlandı`), tek tıkla **Seans Kullan (-1)**, **Paket Yenile (+6 Seans)** ve **WhatsApp Randevu Hatırlatma Mesajı** kopyalama.
+  - [x] **Uzman Hakediş & Prim Hesaplama Panosu:** Uzman bazlı günlük işlem adedi, ciro, prim oranı (%) ve net hakediş özeti.
+  - [x] **Danışan Anamnez / İşlem Geçmişi Not Defteri:** Alerji, cilt/diş notu ve önceki seans kayıtlarını danışan kartına ekleme.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Haftalık/günlük koltuk-oda-cihaz çakışma kontrollü görsel takvim.
+  - [ ] KVKK aydınlatma ve işlem onam formu dijital imza/yazdırma.
+  - [ ] Sarf malzeme (boya, serum, dolgu) otomatik seans başı stok düşümü.
+  - [ ] Randevuya gelmeyen (no-show) danışan kara liste / ön ödeme kapora takibi.
+
+### 8) Tekstil, Giyim & Mağaza (`tekstil-giyim`)
+- **Günlük Operasyonlar:**
+  - [x] **Renk × Beden (`XS–XXL`) Stok Matrisi & Sezon İndirimi:** Anlık beden artırma/azaltma, tükenen (`0`) ve kritik (`≤3`) beden uyarısı, canlı sezon indirimi önizlemesi.
+  - [x] **Otomatik İkmal Siparişi Özeti & Toplu Askı Etiketi Yazdır:** Tükenen/kritik bedenleri tek listede toplayıp tedarikçi siparişi veya **Askı/Barkod Etiket Sayfası** yazdırma.
+  - [x] **Hediye Çeki & Değişim Kartı Yönetimi:** Benzersiz çek kodu üretme, tutar tanımlama, müşteriye verme ve kullanıldı işaretleme.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Asorti / seri paket alımı (1 kolide 1S-2M-2L-1XL otomatik beden dağıtımı).
+  - [ ] Şubeler arası beden transfer önerisi (A mağazasında biten M bedeni B mağazasından çek).
+  - [ ] Tadilat / terzi fişi takibi (paça/daraltma teslim tarihi).
+  - [ ] Koleksiyon bazlı satış hızı (sell-through rate %) analizi.
+
+### 9) Teknik Servis & Elektronik (`teknik-servis`)
+- **Günlük Operasyonlar:**
+  - [x] **IMEI / Seri No Arıza Kabul & 5 Aşamalı Onarım Akışı:** Cihaz kabul, teknisyen atama, garanti durumu, parça maliyeti vs. müşteri teklifi (**Net Servis Kârı**), aşama ilerletme.
+  - [x] **A4 Servis Kabul & Teslim Tutanağı Yazdır + WhatsApp Onay Mesajı:** Tek tıkla müşteriye fiyat onay SMS/WhatsApp metni kopyalama ve imzalı kabul/teslim formu yazdırma.
+  - [x] **Hızlı IMEI / Seri No Garanti & Geçmiş Sorgulama:** Seri no girerek cihazın servis geçmişini ve garanti durumunu anında bulma.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Cihaz kabul anında çizik/hasar fotoğrafı yükleme ve müşteri QR takip ekranı.
+  - [ ] Yedek parça siparişi geldiğinde teknisyene otomatik bildirim.
+  - [ ] Teknisyen bazlı ortalama onarım süresi (MTTR) ve tekrar arıza oranı KPI'ı.
+
+### 10) Toptan Dağıtım & Plasiyer (`toptan-dagitim`)
+- **Günlük Operasyonlar:**
+  - [x] **Bölge & Plasiyer Rut Planı + Saha Tahsilat Kaydı:** Plasiyer bazlı ziyaret oranı, hedef/gerçekleşen ciro, saha siparişi ve **Nakit / Çek / Havale Tahsilat** işleme.
+  - [x] **Palet & Koli Depozito Takibi:** Bayilerde bekleyen emanet euro palet / plastik kasa adedi, depozito değeri ve tek tıkla boş kasa iade alma.
+  - [x] **Araç Yükleme Manifestosu Yazdır & Rut CSV İhracı:** Plasiyer aracının günlük sevkiyat/tahsilat özetini yazdırma ve Excel'e aktarma.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Çevrimdışı (offline) saha tablet sipariş uygulaması ve GPS ziyaret doğrulama.
+  - [ ] Bayi bazlı kademeli ciro primi (yıl sonu iskonto/ciro primi faturası).
+  - [ ] Araç rota optimizasyonu ve soğuk zincir sıcaklık kayıt defteri.
+
+### 11) Üretim & Atölye (`uretim-atolye`)
+- **Günlük Operasyonlar:**
+  - [x] **İmalat Maliyet, Standart vs. Fiilî Fire Sapma Simülatörü:** Hammadde, işçilik, enerji, standart fire vs. gerçek fire farkını (₺) ve önerilen satış fiyatını canlı hesaplama.
+  - [x] **Yeni İş Emri Açma, Tezgâh/Fason İş Yükü & Kalite Kontrol Onayı:** CNC/Kaynak/Fason istasyonlarına yeni iş emri açma, ilerleme artırma, kalite onayı (`Bekliyor → Geçti → Revizyon`) ve **A4 İş Emri Kartı Yazdır**.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Çok seviyeli ürün ağacı (Alt montaj / yarı mamul BOM) ve parti izlenebilirliği.
+  - [ ] Tezgâh/makine duruş nedenleri ve OEE (Genel Ekipman Etkinliği) göstergesi.
+  - [ ] Fason atölyeye gönderilen hammadde vs. gelen mamul otomatik fire mutabakatı.
+
+### 12) E-Ticaret & Pazaryeri (`eticaret-pazaryeri`)
+- **Günlük Operasyonlar:**
+  - [x] **Çok Kanallı Sipariş Havuzu & Net Kâr Analizi:** Trendyol, Hepsiburada, N11, Amazon siparişlerinde komisyon + kargo sonrası net kâr (₺ ve %), tek tıkla kargo aşamasına geçirme ve CSV ihracı.
+  - [x] **Desi & Kargo Barem Karşılaştırıcı:** En × Boy × Yükseklik (cm) değerinden desi hesabı yapıp Yurtiçi / Aras / MNG / HepsiJet arasında **en ekonomik kargo firmasını** anında önerme.
+  - [x] **Toplu Depo Toplama Listesi (Picklist) Yazdır & İade Zarar Radarı:** Yeni siparişler için tek tıkla depo toplama listesi yazdırma ve iade edilen siparişlerin gidiş+dönüş kargo zararını takip etme.
+- **Sıradaki Derin Geliştirmeler (Faz 3+):**
+  - [ ] Pazaryeri API gerçek zamanlı stok/fiyat çift yönlü senkronizasyonu.
+  - [ ] Pazaryeri hak ediş (payout) ekstresi ile kesilen komisyon/ceza kalemlerinin otomatik mutabakatı.
+  - [ ] Kargo barkodu (ZPL/PDF) tek tıkla toplu etiket basımı.
 
 ---
 
-## 3. Uygulama Fazları
+## 3. Uygulama Fazları Özeti
 
-### Faz 1 — Çok Sektörlü Çekirdek, Karşılama Seçicisi & 12 Dikey Stüdyo *(Aktif — Uygulandı)*
-- [x] `SectorProfileService`: 12 işletme tipi + `all` (Full Demo) profil kataloğu, modül görünürlük kuralları, sektöre özel KPI/terminoloji ve `localStorage` kalıcılığı (`multifo_sector_profile`).
-- [x] **Ana Sayfa (`/`) Sektör Seçici:** 12 işletme tipini tanıtan, tıklandığında ortak + sektöre özel modülleri anında gösteren, "Bu Sektörle Başla" ve "Tüm Fonksiyonları Demo'da Gör" aksiyonlu karşılama bölümü.
-- [x] **Kayıt Akışı (`/auth/register`):** Seçilen işletme tipinin formda otomatik gelmesi ve adım 2'de değiştirilebilmesi.
-- [x] **Sektör Stüdyosu (`/sector-studio`):** 12 işletme tipinin tamamı için gerçek, etkileşimli dikey araçlar (Veresiye Defteri, Çoklu Birim/Emanet, Araç İş Emri, Boya Metraj/RAL, Dava/Duruşma & Avans, Masa/Adisyon, Randevu/Seans, Renk-Beden Matrisi, IMEI Servis Takibi, Plasiyer Rut, Atölye İş Yükü, Pazaryeri Net Kâr Havuzu).
-- [x] **Dinamik Navigasyon & Full-Demo Switcher:** Üst menüde aktif sektör göstergesi ve tek tıkla sektör/Full-Demo geçişi; sol menü ve üst menüde sektöre göre akıllı filtreleme.
-- [x] **Birim Testler & Canlı Doğrulama:** `SectorProfileService` + `SectorStudioComponent` için kapsamlı Vitest testleri.
-
-### Faz 2 — Sektör Stüdyosu ↔ Çekirdek ERP Derin Entegrasyonu *(Sıradaki)*
-- [ ] **Bakkal/Market Veresiye → POS & Cari:** POS ekranında tek tıkla "Veresiyeye Yaz" ve cari ekstreye otomatik işleme.
-- [ ] **Kafe/Restoran Adisyon → POS Fişi:** Masa hesabını kapatınca doğrudan POS satışı, stok düşümü ve fiş çıktısı oluşturma.
-- [ ] **Oto Tamir İş Emri → Fatura & Stok:** İş emrinde kullanılan yedek parçaları 3D Depo/Ürün stoğundan düşüp tek tıkla e-Fatura/e-Arşiv kesme.
-- [ ] **Hukuk Bürosu → e-Serbest Meslek Makbuzu (e-SMM):** Stopaj (%20) + KDV (%20) otomatik hesaplı e-SMM taslağı oluşturma.
-- [ ] **Hırdavat/Boya → Teklif & Satış Sepeti:** Metraj/kesim hesabını tek tıkla müşteri teklifine veya POS sepetine aktarma.
-
-### Faz 3 — Backend Multi-Tenant Modül Yetkilendirme & Hazır Şablonlar
-- [ ] Backend `Tenant.SectorKey` ve `EnabledModules[]` API sözleşmesi.
-- [ ] Yeni kayıt sırasında seçilen sektöre göre varsayılan birim seti, KDV oranları, örnek hesap planı ve dashboard kart düzeninin otomatik yüklenmesi.
-- [ ] Sektöre özel rol presetleri (örn. Kasiyer, Usta/Teknisyen, Avukat/Katip, Garson, Plasiyer).
-
-### Faz 4 — Donanım Köprüleri, Saha PWA & Sektörel AI Copilot
-- [ ] **Multifo AI Copilot (`Ctrl+I`):** Aktif sektöre duyarlı analizler (örn. markette SKT/veresiye riski, hukukta yaklaşan duruşmalar, oto serviste bekleyen iş emirleri).
-- [ ] Barkodlu terazi (EAN-13 ağırlık kodu), termal fiş/mutfak yazıcısı ve çevrimdışı saha PWA desteği.
+- **Faz 1 (Tamamlandı):** `SectorProfileService`, 12 sektörlü Ana Sayfa seçicisi, Kayıt entegrasyonu, Full-Demo Switcher, Dinamik Navigasyon ve temel `/sector-studio`.
+- **Faz 2 (Aktif — Şimdi Uygulanıyor):** 12 işletme tipinin tamamında derin operasyonlar (Veresiye limiti + EAN-13 terazi + SKT fire; Kesim sepeti + Emanet kira + Döviz sim; Oto ekspertiz + OEM→İş Emri + Bakım radarı; Boya keşif + Tonaj nakliye + Hakediş; Hukuk e-SMM stopaj/KDV + İcra faizi + Kesin süre; Kafe hesap bölme + Masa aktar + Mutfak KDS; Klinik uzman primi + Anamnez + Paket yenileme; Tekstil ikmal + Askı etiketi + Hediye çeki; Teknik servis tutanak + IMEI garanti sorgu + Net kâr; Toptan tahsilat + Palet depozito + Manifesto; Üretim yeni iş emri + Kalite onayı + Fire sapması; E-Ticaret desi barem karşılaştırıcı + Picklist + İade zararı), güvenli A4/termal çıktılar ve CSV ihracı.
+- **Faz 3 (Sıradaki):** Sektör Stüdyosu ↔ Çekirdek ERP canlı kayıt köprüleri (Veresiye→POS, Adisyon→Fiş/Stok, İş Emri→e-Fatura, e-SMM→Resmi Fatura) ve Backend `Tenant.SectorKey` yetkilendirme API'si.
+- **Faz 4:** Sektöre duyarlı **Multifo AI Copilot (`Ctrl+I`)** analizleri, mobil saha PWA ve terazi/termal yazıcı donanım köprüleri.

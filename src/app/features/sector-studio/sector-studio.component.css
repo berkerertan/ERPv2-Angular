@@ -643,3 +643,126 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Deep operations helper styles */
+.studio-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kpi-chip--danger {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+.card-alert {
+  border-color: rgba(239, 68, 68, 0.55) !important;
+  background: rgba(239, 68, 68, 0.06) !important;
+}
+
+.card-selected {
+  box-shadow: 0 0 0 2px #b9ff66;
+}
+
+.status-tag.danger {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.mini-btn--danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.dual-input {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sub-head {
+  font-size: 0.84rem;
+  color: var(--text-primary);
+}
+
+.checklist-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.check-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check-pill.ok {
+  border-color: rgba(78, 149, 106, 0.5);
+  background: rgba(78, 149, 106, 0.18);
+  color: #86efac;
+}
+
+.split-transfer-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+}
+
+.st-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.st-box input,
+.st-box select {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+.st-box input {
+  width: 64px;
+}
+
+.anamnesis-strip {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(188, 95, 207, 0.08);
+  border-left: 3px solid #bc5fcf;
+}

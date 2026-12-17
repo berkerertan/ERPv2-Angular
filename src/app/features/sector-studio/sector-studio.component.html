@@ -34,7 +34,7 @@
     </div>
   </section>
 
-  <!-- 12 Sector Tabs (Always reachable in Full Demo & for previewing verticals) -->
+  <!-- 12 Sector Tabs -->
   <nav class="sector-tab-strip" aria-label="12 İşletme Tipi Stüdyosu">
     @for (sec of sectorService.sectors; track sec.id) {
       <button
@@ -49,7 +49,7 @@
     }
   </nav>
 
-  <!-- Common + Specific Capabilities Overview -->
+  <!-- Common Core Strip -->
   <section class="studio-overview-strip">
     <div class="ov-block">
       <span class="ov-label">Ortak Çekirdek Modüller</span>
@@ -70,65 +70,105 @@
         <div class="card-head">
           <div>
             <h2><span class="material-icons-outlined">menu_book</span> Mahalle Veresiye Defteri</h2>
-            <p>Açık hesap müşterileri, hızlı borç yazma ve tek tıkla kısmi/tam tahsilat.</p>
+            <p>Kredi limiti kontrolü, hızlı borç/tahsilat, WhatsApp hatırlatma ve ekstre yazdırma.</p>
           </div>
-          <div class="kpi-chip kpi-chip--warn">Toplam Alacak: ₺{{ totalVeresiye().toLocaleString('tr-TR') }}</div>
+          <div class="head-actions">
+            <span class="kpi-chip kpi-chip--warn">Açık: ₺{{ totalVeresiye().toLocaleString('tr-TR') }}</span>
+            @if (overLimitVeresiyeCount() > 0) {
+              <span class="kpi-chip kpi-chip--danger">{{ overLimitVeresiyeCount() }} Limit Aşımı</span>
+            }
+            <button type="button" class="mini-btn" (click)="printVeresiyeStatement()">Ekstre Yazdır</button>
+            <button type="button" class="mini-btn" (click)="exportVeresiyeCsv()">CSV</button>
+          </div>
         </div>
 
         <div class="inline-form">
-          <input type="text" [(ngModel)]="newVeresiyeName" placeholder="Müşteri adı (örn. Ali Kaya)" />
+          <input type="text" [(ngModel)]="newVeresiyeName" placeholder="Müşteri adı" />
           <input type="text" [(ngModel)]="newVeresiyePhone" placeholder="Telefon" />
           <input type="text" [(ngModel)]="newVeresiyeNote" placeholder="Ürün notu" />
           <input type="number" [(ngModel)]="newVeresiyeAmount" placeholder="Tutar (₺)" />
+          <input type="number" [(ngModel)]="newVeresiyeLimit" placeholder="Limit (₺)" />
           <button type="button" class="btn-lime btn-sm" (click)="submitVeresiye()">+ Deftere Ekle</button>
         </div>
 
         <div class="studio-list">
           @for (v of studio.state().veresiye; track v.id) {
-            <div class="list-card">
+            <div class="list-card" [class.card-alert]="v.balance > v.creditLimit">
               <div class="list-main">
-                <strong>{{ v.customer }}</strong>
-                <span class="muted">{{ v.phone }} · {{ v.lastNote }} · {{ v.updatedAt }}</span>
+                <strong>
+                  {{ v.customer }}
+                  @if (v.balance > v.creditLimit) { <span class="status-tag danger">Limit Aştı</span> }
+                </strong>
+                <span class="muted">{{ v.phone }} · {{ v.lastNote }} · Limit: ₺{{ v.creditLimit.toLocaleString('tr-TR') }} · {{ v.updatedAt }}</span>
               </div>
               <div class="list-right">
                 <span class="money-val">₺{{ v.balance.toLocaleString('tr-TR') }}</span>
                 <button type="button" class="mini-btn mini-btn--add" (click)="studio.adjustVeresiye(v.id, 100, 'Ek alışveriş')">+₺100</button>
-                <button type="button" class="mini-btn mini-btn--ok" (click)="studio.adjustVeresiye(v.id, -250, 'Kısmi tahsilat')">-₺250 Tahsil</button>
+                <button type="button" class="mini-btn mini-btn--ok" (click)="studio.adjustVeresiye(v.id, -250, 'Kısmi tahsilat')">-₺250</button>
+                <button type="button" class="mini-btn" (click)="studio.clearVeresiye(v.id)">Sıfırla</button>
+                <button type="button" class="mini-btn" (click)="copyVeresiyeReminder(v)">WA Mesaj</button>
               </div>
             </div>
           }
         </div>
       </section>
 
-      <section class="studio-card">
-        <div class="card-head">
-          <div>
-            <h2><span class="material-icons-outlined">schedule</span> SKT Yaklaşan Raf Alarmı</h2>
-            <p>Son kullanma tarihi yaklaşan ürünleri fire vermeden indirimli satışa alın.</p>
+      <div class="studio-stack">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">qr_code_scanner</span> EAN-13 Tartılı Barkod (Terazi) Çözücü</h2>
+              <p>Manav &amp; şarküteri terazisinden çıkan 28/29 ön ekli gramaj barkodlarını anında çözün.</p>
+            </div>
+            <a routerLink="/pos" class="btn-outline-studio btn-sm">Kasa Moduna Git</a>
           </div>
-          <a routerLink="/pos" class="btn-outline-studio btn-sm">Kasa Moduna Git</a>
-        </div>
 
-        <div class="studio-list">
-          @for (item of studio.state().sktAlerts; track item.id) {
-            <div class="list-card">
-              <div class="list-main">
-                <strong>{{ item.product }}</strong>
-                <span class="muted">{{ item.shelf }} · {{ item.qty }} adet · <b class="txt-danger">{{ item.daysLeft }} gün kaldı</b></span>
-              </div>
-              <div class="list-right">
-                <button
-                  type="button"
-                  class="mini-btn"
-                  [class.mini-btn--ok]="item.discounted"
-                  (click)="studio.toggleSktDiscount(item.id)">
-                  {{ item.discounted ? '%30 İndirim Aktif ✓' : '%30 İndirime Al' }}
-                </button>
-              </div>
+          <div class="inline-form">
+            <input type="text" [ngModel]="scaleBarcodeInput()" (ngModelChange)="scaleBarcodeInput.set($event)" placeholder="13 haneli terazi barkodu (2800102006504)" />
+            <button type="button" class="mini-btn" (click)="scaleBarcodeInput.set('2800101012508')">Domates 1.25kg</button>
+            <button type="button" class="mini-btn" (click)="scaleBarcodeInput.set('2800103008502')">Kıyma 0.85kg</button>
+          </div>
+
+          @let sc = scaleDecoded();
+          <div class="calc-summary">
+            <div><span>Ürün (PLU {{ sc.pluCode || '—' }})</span><strong>{{ sc.productName }}</strong></div>
+            <div><span>Gramaj</span><strong>{{ sc.weightKg }} kg</strong></div>
+            <div><span>Kg Fiyatı</span><strong>₺{{ sc.unitPrice }}</strong></div>
+            <div class="calc-highlight"><span>Barkod Tutarı</span><strong>₺{{ sc.totalPrice.toLocaleString('tr-TR') }}</strong></div>
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">schedule</span> SKT Yaklaşan Raf Alarmı &amp; Fire Tutanağı</h2>
+              <p>Son kullanma tarihi yaklaşan ürünleri indirimli satın veya fire tutanağına işleyin.</p>
             </div>
-          }
-        </div>
-      </section>
+            <span class="kpi-chip kpi-chip--danger">SKT Fire Zararı: ₺{{ totalSktWasteLoss().toLocaleString('tr-TR') }}</span>
+          </div>
+
+          <div class="studio-list">
+            @for (item of studio.state().sktAlerts; track item.id) {
+              <div class="list-card">
+                <div class="list-main">
+                  <strong>{{ item.product }}</strong>
+                  <span class="muted">{{ item.shelf }} · {{ item.qty }} ad. (₺{{ item.unitCost }}/ad.) · <b class="txt-danger">{{ item.daysLeft }} gün kaldı</b></span>
+                </div>
+                <div class="list-right">
+                  @if (item.writtenOff) {
+                    <span class="status-tag danger">Fire İşlendi (-₺{{ (item.qty * item.unitCost).toLocaleString('tr-TR') }})</span>
+                  } @else {
+                    <button type="button" class="mini-btn" [class.mini-btn--ok]="item.discounted" (click)="studio.toggleSktDiscount(item.id)">
+                      {{ item.discounted ? '%30 İndirimde ✓' : '%30 İndirim' }}
+                    </button>
+                    <button type="button" class="mini-btn mini-btn--danger" (click)="studio.writeOffSktWaste(item.id)">Fire Yaz</button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
     </div>
   }
 
@@ -140,12 +180,14 @@
       <section class="studio-card">
         <div class="card-head">
           <div>
-            <h2><span class="material-icons-outlined">straighten</span> Çoklu Birim &amp; Kesim Hesaplayıcı</h2>
-            <p>Rulo → Metre, Kutu → Adet veya Çuval → Kg satışlarında fire dahil anında fiyat çıkar.</p>
+            <h2><span class="material-icons-outlined">straighten</span> Çoklu Birim, Kesim &amp; Şantiye Teklif Sepeti</h2>
+            <p>Rulo/Kutu/Çuval dönüşümü, fire ve kur zammı simülasyonuyla şantiye teklifi çıkarın.</p>
           </div>
+          <button type="button" class="mini-btn mini-btn--add" (click)="printHardwareQuote()">A4 Teklif Yazdır</button>
         </div>
 
         <div class="calc-grid">
+          <label><span>Malzeme Adı</span><input type="text" [ngModel]="convItemLabel()" (ngModelChange)="convItemLabel.set($event)" /></label>
           <label>
             <span>Ambalaj Tipi</span>
             <select [ngModel]="convUnitType()" (ngModelChange)="convUnitType.set($event)">
@@ -154,37 +196,43 @@
               <option value="cuval">Harç / Boya Çuvalı (Kg)</option>
             </select>
           </label>
-          <label>
-            <span>1 Ambalaj İçeriği</span>
-            <input type="number" [ngModel]="convPackSize()" (ngModelChange)="convPackSize.set(+$event)" />
-          </label>
-          <label>
-            <span>Ambalaj Fiyatı (₺)</span>
-            <input type="number" [ngModel]="convPackPrice()" (ngModelChange)="convPackPrice.set(+$event)" />
-          </label>
-          <label>
-            <span>Satılan / Kesilen Miktar</span>
-            <input type="number" [ngModel]="convQtySold()" (ngModelChange)="convQtySold.set(+$event)" />
-          </label>
-          <label>
-            <span>Kesim Fire Payı (%)</span>
-            <input type="number" [ngModel]="convWastePct()" (ngModelChange)="convWastePct.set(+$event)" />
+          <label><span>1 Ambalaj İçeriği</span><input type="number" [ngModel]="convPackSize()" (ngModelChange)="convPackSize.set(+$event)" /></label>
+          <label><span>Ambalaj Fiyatı (₺)</span><input type="number" [ngModel]="convPackPrice()" (ngModelChange)="convPackPrice.set(+$event)" /></label>
+          <label><span>Satılan / Kesilen</span><input type="number" [ngModel]="convQtySold()" (ngModelChange)="convQtySold.set(+$event)" /></label>
+          <label><span>Fire (%) / Kur Artış (%)</span>
+            <div class="dual-input">
+              <input type="number" [ngModel]="convWastePct()" (ngModelChange)="convWastePct.set(+$event)" title="Kesim Fire %" />
+              <input type="number" [ngModel]="fxRateBoostPct()" (ngModelChange)="fxRateBoostPct.set(+$event)" title="Kur/Zam Simülasyonu %" />
+            </div>
           </label>
         </div>
 
         <div class="calc-summary">
           <div><span>Birim Fiyat</span><strong>₺{{ convResult().unitPrice }}</strong></div>
-          <div><span>Fire Dahil Miktar</span><strong>{{ convResult().effectiveQty }}</strong></div>
-          <div><span>Stoktan Düşecek</span><strong>{{ convResult().packsUsed }} ambalaj</strong></div>
-          <div class="calc-highlight"><span>Müşteri Tutarı</span><strong>₺{{ convResult().totalPrice.toLocaleString('tr-TR') }}</strong></div>
+          <div><span>Fire Dahil</span><strong>{{ convResult().effectiveQty }} ({{ convResult().packsUsed }} amb.)</strong></div>
+          <div class="calc-highlight"><span>Güncel Tutar</span><strong>₺{{ convResult().totalPrice.toLocaleString('tr-TR') }}</strong></div>
+          <div><span>+%{{ fxRateBoostPct() }} Kur Sonrası</span><strong>₺{{ convResult().fxBoostedTotal.toLocaleString('tr-TR') }}</strong></div>
+        </div>
+
+        <div class="row-between">
+          <strong class="sub-head">Şantiye Teklif Sepeti (Ara Toplam: ₺{{ cutQuoteTotal().toLocaleString('tr-TR') }} + KDV)</strong>
+          <button type="button" class="btn-lime btn-sm" (click)="addCutToQuote()">+ Sepete Ekle</button>
+        </div>
+        <div class="studio-list">
+          @for (line of cutQuoteLines(); track $index) {
+            <div class="list-card">
+              <span>{{ line.label }} — {{ line.qty }} {{ line.unit }}</span>
+              <strong class="money-val">₺{{ line.total.toLocaleString('tr-TR') }}</strong>
+            </div>
+          }
         </div>
       </section>
 
       <section class="studio-card">
         <div class="card-head">
           <div>
-            <h2><span class="material-icons-outlined">construction</span> Usta &amp; Şantiye Emanet Takibi</h2>
-            <p>Şantiyeye çıkan makine ve açık hesap malzemeleri tek ekrandan takip edin.</p>
+            <h2><span class="material-icons-outlined">construction</span> Usta Emanet, Depozito &amp; Makine Kira Takibi</h2>
+            <p>Şantiyeye çıkan takım ve makinelerin depozito, günlük kira ve teslim tutanaklarını yönetin.</p>
           </div>
           <a routerLink="/warehouses" class="btn-outline-studio btn-sm">3D Raf Bulucu</a>
         </div>
@@ -193,7 +241,8 @@
           <input type="text" [(ngModel)]="newEmanetCraftsman" placeholder="Usta / Ekip" />
           <input type="text" [(ngModel)]="newEmanetSite" placeholder="Şantiye" />
           <input type="text" [(ngModel)]="newEmanetItem" placeholder="Malzeme / Makine" />
-          <input type="text" [(ngModel)]="newEmanetQty" placeholder="Miktar" />
+          <input type="number" [(ngModel)]="newEmanetDeposit" placeholder="Depozito (₺)" />
+          <input type="number" [(ngModel)]="newEmanetDailyRent" placeholder="Günlük Kira (₺)" />
           <button type="button" class="btn-lime btn-sm" (click)="submitEmanet()">+ Emanet Ver</button>
         </div>
 
@@ -202,11 +251,17 @@
             <div class="list-card">
               <div class="list-main">
                 <strong>{{ e.craftsman }} · {{ e.site }}</strong>
-                <span class="muted">{{ e.item }} ({{ e.qty }})</span>
+                <span class="muted">
+                  {{ e.item }} ({{ e.qty }}) · Depozito: ₺{{ e.deposit.toLocaleString('tr-TR') }} ·
+                  @if (e.dailyRent > 0) { Kira: {{ e.daysOut }} gün × ₺{{ e.dailyRent }} = <b>₺{{ (e.daysOut * e.dailyRent).toLocaleString('tr-TR') }}</b> }
+                  @else { Emanet Malzeme }
+                </span>
               </div>
               <div class="list-right">
                 <span class="status-tag" [class.done]="e.status !== 'Şantiyede'">{{ e.status }}</span>
+                <button type="button" class="mini-btn" (click)="printEmanetSlip(e)">Tutanak</button>
                 @if (e.status === 'Şantiyede') {
+                  @if (e.dailyRent > 0) { <button type="button" class="mini-btn" (click)="studio.incrementEmanetDay(e.id)">+1 Gün</button> }
                   <button type="button" class="mini-btn mini-btn--ok" (click)="studio.setEmanetStatus(e.id, 'İade Alındı')">İade Al</button>
                   <button type="button" class="mini-btn" (click)="studio.setEmanetStatus(e.id, 'Faturalandı')">Faturala</button>
                 }
@@ -226,8 +281,8 @@
       <section class="studio-card">
         <div class="card-head">
           <div>
-            <h2><span class="material-icons-outlined">car_repair</span> Plaka / Şasi Araç İş Emirleri</h2>
-            <p>Araç kabul, giriş KM, parça+işçilik toplamı ve servis aşama takibi.</p>
+            <h2><span class="material-icons-outlined">car_repair</span> Plaka / Şasi İş Emirleri &amp; 6 Nokta Ekspertiz</h2>
+            <p>Araç kabul, giriş ekspertiz kontrolü, usta işçilik primi ve A4 servis teslim formu.</p>
           </div>
         </div>
 
@@ -236,49 +291,85 @@
           <input type="text" [(ngModel)]="newVehicle" placeholder="Marka / Model" />
           <input type="number" [(ngModel)]="newKm" placeholder="KM" />
           <input type="text" [(ngModel)]="newOwner" placeholder="Araç Sahibi" />
+          <input type="text" [(ngModel)]="newAutoTech" placeholder="Usta" />
           <input type="text" [(ngModel)]="newAutoIssue" placeholder="Arıza / İşlem" />
           <button type="button" class="btn-lime btn-sm" (click)="submitAutoJob()">+ Araç Kabul</button>
         </div>
 
         <div class="studio-list">
           @for (job of studio.state().autoJobs; track job.id) {
-            <div class="list-card">
-              <div class="list-main">
-                <strong><span class="plate-badge">{{ job.plate }}</span> {{ job.vehicle }} ({{ job.km.toLocaleString('tr-TR') }} km)</strong>
-                <span class="muted">{{ job.owner }} · {{ job.issue }} · Parça ₺{{ job.partsCost.toLocaleString('tr-TR') }} + İşçilik ₺{{ job.laborCost.toLocaleString('tr-TR') }}</span>
+            <div class="list-card list-card--col" [class.card-selected]="selectedAutoJobId() === job.id" (click)="selectedAutoJobId.set(job.id)">
+              <div class="list-row-top">
+                <div class="list-main">
+                  <strong><span class="plate-badge">{{ job.plate }}</span> {{ job.vehicle }} ({{ job.km.toLocaleString('tr-TR') }} km)</strong>
+                  <span class="muted">
+                    {{ job.owner }} · Usta: <b>{{ job.technician }}</b> (Prim ₺{{ Math.round(job.laborCost * job.techCommissionPct / 100) }}) ·
+                    {{ job.issue }}
+                  </span>
+                </div>
+                <div class="list-right">
+                  <span class="money-val">₺{{ (job.partsCost + job.laborCost).toLocaleString('tr-TR') }}</span>
+                  <button type="button" class="mini-btn mini-btn--ok" (click)="$event.stopPropagation(); studio.advanceAutoJob(job.id)">{{ job.stage }} →</button>
+                  <button type="button" class="mini-btn" (click)="$event.stopPropagation(); copyAutoWhatsapp(job)">WA</button>
+                  <button type="button" class="mini-btn" (click)="$event.stopPropagation(); printAutoJobOrder(job)">A4 Form</button>
+                </div>
               </div>
-              <div class="list-right">
-                <span class="money-val">₺{{ (job.partsCost + job.laborCost).toLocaleString('tr-TR') }}</span>
-                <button type="button" class="mini-btn mini-btn--ok" (click)="studio.advanceAutoJob(job.id)">{{ job.stage }} →</button>
+              <div class="checklist-row" (click)="$event.stopPropagation()">
+                @for (ck of checklistKeys; track ck.key) {
+                  <button type="button" class="check-pill" [class.ok]="job.checklist[ck.key]" (click)="studio.toggleAutoChecklist(job.id, ck.key)">
+                    {{ job.checklist[ck.key] ? '✓' : '!' }} {{ ck.label }}
+                  </button>
+                }
               </div>
             </div>
           }
         </div>
       </section>
 
-      <section class="studio-card">
-        <div class="card-head">
-          <div>
-            <h2><span class="material-icons-outlined">settings</span> OEM &amp; Muadil Parça Eşleştirme</h2>
-            <p>OEM numarası veya araç adına göre orijinal/muadil fiyat ve raf yerini bul.</p>
-          </div>
-        </div>
-        <input class="full-search" type="text" [ngModel]="oemQuery()" (ngModelChange)="oemQuery.set($event)" placeholder="OEM kodu, parça veya marka ara (örn. 03L198119F, Bosch, TDI)..." />
-        <div class="studio-list">
-          @for (p of filteredOem(); track p.oem) {
-            <div class="list-card">
-              <div class="list-main">
-                <strong>{{ p.oem }} — {{ p.name }}</strong>
-                <span class="muted">Muadil: {{ p.alt }} · Raf: <b>{{ p.shelf }}</b> · Stok: {{ p.stock }}</span>
-              </div>
-              <div class="list-right">
-                <span class="muted">OEM ₺{{ p.origPrice.toLocaleString('tr-TR') }}</span>
-                <span class="money-val">Muadil ₺{{ p.altPrice.toLocaleString('tr-TR') }}</span>
-              </div>
+      <div class="studio-stack">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">settings</span> OEM &amp; Muadil Parça → İş Emrine Aktar</h2>
+              <p>Seçili plakanın iş emrine tek tıkla OEM veya muadil parça ekleyin.</p>
             </div>
-          }
-        </div>
-      </section>
+          </div>
+          <input class="full-search" type="text" [ngModel]="oemQuery()" (ngModelChange)="oemQuery.set($event)" placeholder="OEM kodu, parça veya marka ara..." />
+          <div class="studio-list">
+            @for (p of filteredOem(); track p.oem) {
+              <div class="list-card">
+                <div class="list-main">
+                  <strong>{{ p.oem }} — {{ p.name }}</strong>
+                  <span class="muted">Muadil: {{ p.alt }} · Raf: <b>{{ p.shelf }}</b> · Stok: {{ p.stock }}</span>
+                </div>
+                <div class="list-right">
+                  <button type="button" class="mini-btn mini-btn--add" (click)="addOemPartToSelectedJob(p.name + ' (Muadil)', p.altPrice)">+İş Emrine (₺{{ p.altPrice.toLocaleString('tr-TR') }})</button>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">notifications_active</span> Periyodik Bakım KM Radarı</h2>
+              <p>10.000 km bakımına yaklaşan müşterilere tek tıkla hatırlatma gönderin.</p>
+            </div>
+          </div>
+          <div class="studio-list">
+            @for (job of studio.state().autoJobs; track job.id) {
+              <div class="list-card">
+                <div class="list-main">
+                  <strong>{{ job.plate }} · {{ job.owner }}</strong>
+                  <span class="muted">Mevcut: {{ job.km.toLocaleString('tr-TR') }} km → Sonraki Bakım: <b>{{ job.nextServiceKm.toLocaleString('tr-TR') }} km</b> ({{ Math.max(0, job.nextServiceKm - job.km).toLocaleString('tr-TR') }} km kaldı)</span>
+                </div>
+                <button type="button" class="mini-btn" (click)="copyText('Sayın ' + job.owner + ', ' + job.plate + ' aracınızın ' + job.nextServiceKm.toLocaleString('tr-TR') + ' km periyodik bakım zamanı yaklaşıyor. Randevu için dönüş yapabilirsiniz.', job.plate + ' bakım hatırlatması')">Hatırlat</button>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
     </div>
   }
 
@@ -287,62 +378,109 @@
        ========================================================= -->
   @if (viewingSectorId() === 'boya-insaat') {
     <div class="studio-grid-2">
-      <section class="studio-card">
-        <div class="card-head">
-          <div>
-            <h2><span class="material-icons-outlined">calculate</span> m² &amp; Kat Boya Metraj Hesaplayıcı</h2>
-            <p>Duvar yüzeyi ve kat sayısına göre gereken litre, kova adedi ve maliyeti çıkarın.</p>
+      <div class="studio-stack">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">calculate</span> Boya + Astar + Macun Paket Keşif Motoru</h2>
+              <p>Duvar alanına göre boya, astar ve saten macun ihtiyacını birlikte çıkarın.</p>
+            </div>
+            <button type="button" class="mini-btn mini-btn--add" (click)="printPaintDiscovery()">Keşif Formu Yazdır</button>
           </div>
-        </div>
 
-        <div class="calc-grid">
-          <label><span>Toplam Yüzey (m²)</span><input type="number" [ngModel]="paintAreaM2()" (ngModelChange)="paintAreaM2.set(+$event)" /></label>
-          <label><span>Kat Sayısı</span><input type="number" [ngModel]="paintCoats()" (ngModelChange)="paintCoats.set(+$event)" /></label>
-          <label><span>Sarfiyat (m² / Litre)</span><input type="number" [ngModel]="paintCoverage()" (ngModelChange)="paintCoverage.set(+$event)" /></label>
-          <label><span>Kova Hacmi (L)</span><input type="number" [ngModel]="paintBucketLiters()" (ngModelChange)="paintBucketLiters.set(+$event)" /></label>
-          <label><span>Kova Fiyatı (₺)</span><input type="number" [ngModel]="paintBucketPrice()" (ngModelChange)="paintBucketPrice.set(+$event)" /></label>
-        </div>
-
-        <div class="calc-summary">
-          <div><span>Gereken Boya</span><strong>{{ paintCalc().litersNeeded }} Litre</strong></div>
-          <div><span>Kova Adedi</span><strong>{{ paintCalc().buckets }} Kova</strong></div>
-          <div class="calc-highlight"><span>Tahmini Tutar</span><strong>₺{{ paintCalc().totalCost.toLocaleString('tr-TR') }}</strong></div>
-        </div>
-      </section>
-
-      <section class="studio-card">
-        <div class="card-head">
-          <div>
-            <h2><span class="material-icons-outlined">palette</span> RAL / NCS Özel Renk Reçete Arşivi</h2>
-            <p>Şantiye ve müşteri bazlı renk kodlarını kaydedin, aynı tonu hatasız tekrar üretin.</p>
-          </div>
-        </div>
-
-        <div class="inline-form">
-          <input type="text" [(ngModel)]="newPaintCustomer" placeholder="Müşteri / Müteahhit" />
-          <input type="text" [(ngModel)]="newPaintProject" placeholder="Proje / Şantiye" />
-          <input type="text" [(ngModel)]="newPaintRal" placeholder="RAL / NCS Kodu" />
-          <input type="color" [(ngModel)]="newPaintHex" title="Renk tonu" class="color-pick" />
-          <button type="button" class="btn-lime btn-sm" (click)="submitPaintFormula()">+ Reçete Kaydet</button>
-        </div>
-
-        <div class="studio-list">
-          @for (f of studio.state().paintFormulas; track f.id) {
-            <div class="list-card">
-              <div class="swatch-row">
-                <span class="color-swatch" [style.background]="f.colorHex"></span>
-                <div class="list-main">
-                  <strong>{{ f.ralCode }} — {{ f.customer }}</strong>
-                  <span class="muted">{{ f.project }} · {{ f.baseType }}</span>
-                </div>
+          <div class="calc-grid">
+            <label><span>Toplam Yüzey (m²)</span><input type="number" [ngModel]="paintAreaM2()" (ngModelChange)="paintAreaM2.set(+$event)" /></label>
+            <label><span>Kat Sayısı</span><input type="number" [ngModel]="paintCoats()" (ngModelChange)="paintCoats.set(+$event)" /></label>
+            <label><span>Sarfiyat (m² / L)</span><input type="number" [ngModel]="paintCoverage()" (ngModelChange)="paintCoverage.set(+$event)" /></label>
+            <label><span>Kova Hacmi (L) / Fiyatı (₺)</span>
+              <div class="dual-input">
+                <input type="number" [ngModel]="paintBucketLiters()" (ngModelChange)="paintBucketLiters.set(+$event)" />
+                <input type="number" [ngModel]="paintBucketPrice()" (ngModelChange)="paintBucketPrice.set(+$event)" />
               </div>
-              <div class="list-right">
+            </label>
+          </div>
+
+          <div class="calc-summary">
+            <div><span>Boya</span><strong>{{ paintCalc().litersNeeded }} L ({{ paintCalc().buckets }} Kova)</strong></div>
+            <div><span>Astar + Macun</span><strong>{{ paintCalc().primerLiters }} L + {{ paintCalc().puttyKg }} kg</strong></div>
+            <div class="calc-highlight"><span>Paket Toplam</span><strong>₺{{ paintCalc().totalCost.toLocaleString('tr-TR') }}</strong></div>
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">local_shipping</span> Palet &amp; Tonaj Nakliye Planlayıcı</h2>
+              <p>Toplam palet ağırlığına göre uygun nakliye aracını ve sefer maliyetini hesaplayın.</p>
+            </div>
+          </div>
+          <div class="calc-grid">
+            <label><span>Palet Adedi</span><input type="number" [ngModel]="logisticsPallets()" (ngModelChange)="logisticsPallets.set(+$event)" /></label>
+            <label><span>Palet Başı Ağırlık (kg)</span><input type="number" [ngModel]="logisticsKgPerPallet()" (ngModelChange)="logisticsKgPerPallet.set(+$event)" /></label>
+          </div>
+          <div class="calc-summary">
+            <div><span>Toplam Ağırlık</span><strong>{{ tonnagePlan().tons }} Ton</strong></div>
+            <div><span>Önerilen Araç</span><strong>{{ tonnagePlan().vehicle }}</strong></div>
+            <div class="calc-highlight"><span>Tahmini Nakliye</span><strong>₺{{ tonnagePlan().freightCost.toLocaleString('tr-TR') }}</strong></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="studio-stack">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">palette</span> RAL / NCS Özel Renk Reçete Arşivi</h2>
+              <p>Müşteri bazlı özel karışım renklerini kaydedip tekrar hatasız üretin.</p>
+            </div>
+          </div>
+          <div class="inline-form">
+            <input type="text" [(ngModel)]="newPaintCustomer" placeholder="Müşteri / Müteahhit" />
+            <input type="text" [(ngModel)]="newPaintProject" placeholder="Proje" />
+            <input type="text" [(ngModel)]="newPaintRal" placeholder="RAL / NCS Kodu" />
+            <input type="color" [(ngModel)]="newPaintHex" class="color-pick" />
+            <button type="button" class="btn-lime btn-sm" (click)="submitPaintFormula()">+ Kaydet</button>
+          </div>
+          <div class="studio-list">
+            @for (f of studio.state().paintFormulas; track f.id) {
+              <div class="list-card">
+                <div class="swatch-row">
+                  <span class="color-swatch" [style.background]="f.colorHex"></span>
+                  <div class="list-main">
+                    <strong>{{ f.ralCode }} — {{ f.customer }}</strong>
+                    <span class="muted">{{ f.project }} · {{ f.baseType }}</span>
+                  </div>
+                </div>
                 <span class="money-val">{{ f.liters }} L</span>
               </div>
+            }
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">apartment</span> Şantiye Kısmi Sevkiyat &amp; Hakediş Takibi</h2>
+              <p>Toplam sözleşmeden sevk edilen paletleri ve oluşan hakediş oranını izleyin.</p>
             </div>
-          }
-        </div>
-      </section>
+          </div>
+          <div class="studio-list">
+            @for (d of studio.state().siteDeliveries; track d.id) {
+              @let dpct = Math.round((d.deliveredPallets / d.totalPallets) * 100);
+              <div class="list-card list-card--col">
+                <div class="list-row-top">
+                  <div class="list-main">
+                    <strong>{{ d.siteName }} · {{ d.contractor }}</strong>
+                    <span class="muted">Sevk: {{ d.deliveredPallets }}/{{ d.totalPallets }} palet (%{{ dpct }}) · Hakediş: ₺{{ Math.round(d.contractAmount * dpct / 100).toLocaleString('tr-TR') }}</span>
+                  </div>
+                  <button type="button" class="mini-btn mini-btn--ok" [disabled]="d.deliveredPallets >= d.totalPallets" (click)="studio.deliverSitePallet(d.id, 2)">+2 Palet Sevk</button>
+                </div>
+                <div class="progress-bar"><span [style.width.%]="dpct"></span></div>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
     </div>
   }
 
@@ -350,45 +488,94 @@
        5. HUKUK & DANIŞMANLIK BÜROSU
        ========================================================= -->
   @if (viewingSectorId() === 'hukuk-danismanlik') {
-    <section class="studio-card">
-      <div class="card-head">
-        <div>
-          <h2><span class="material-icons-outlined">balance</span> Müvekkil Dava Dosyaları, Duruşma &amp; Masraf Avansı</h2>
-          <p>Esas no, duruşma geri sayımı, saatlik vekalet eforu ve avans bakiyesini tek panelde yönetin.</p>
+    <div class="studio-stack">
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">balance</span> Müvekkil Dava Dosyaları, Kesin Süre Alarmı &amp; Masraf Avansı</h2>
+            <p>Duruşma geri sayımı, saatlik vekalet eforu, avans ekstresi ve tek tıkla e-SMM aktarımı.</p>
+          </div>
         </div>
-      </div>
 
-      <div class="inline-form">
-        <input type="text" [(ngModel)]="newCaseNo" placeholder="Esas No (2026/... E.)" />
-        <input type="text" [(ngModel)]="newCaseClient" placeholder="Müvekkil Adı" />
-        <input type="text" [(ngModel)]="newCaseCourt" placeholder="Mahkeme" />
-        <input type="text" [(ngModel)]="newCaseSubject" placeholder="Dava Konusu" />
-        <input type="number" [(ngModel)]="newCaseAdvance" placeholder="Avans (₺)" />
-        <button type="button" class="btn-lime btn-sm" (click)="submitLegalCase()">+ Dosya Aç</button>
-      </div>
+        <div class="inline-form">
+          <input type="text" [(ngModel)]="newCaseNo" placeholder="Esas No (2026/... E.)" />
+          <input type="text" [(ngModel)]="newCaseClient" placeholder="Müvekkil Adı" />
+          <input type="text" [(ngModel)]="newCaseCourt" placeholder="Mahkeme" />
+          <input type="text" [(ngModel)]="newCaseSubject" placeholder="Dava Konusu" />
+          <input type="number" [(ngModel)]="newCaseAdvance" placeholder="Avans (₺)" />
+          <button type="button" class="btn-lime btn-sm" (click)="submitLegalCase()">+ Dosya Aç</button>
+        </div>
 
-      <div class="studio-list">
-        @for (c of studio.state().legalCases; track c.id) {
-          <div class="list-card">
-            <div class="list-main">
-              <strong>{{ c.caseNo }} · {{ c.client }} <span class="status-tag">{{ c.court }}</span></strong>
-              <span class="muted">
-                {{ c.subject }} · Duruşma: <b>{{ c.hearingDate }}</b> ({{ c.daysLeft }} gün) ·
-                Avans Kalan: <b>₺{{ (c.advanceAmount - c.spentExpense).toLocaleString('tr-TR') }}</b>
-              </span>
-            </div>
-            <div class="list-right">
-              <div class="legal-fee">
-                <span>{{ c.hoursLogged }} saat × ₺{{ c.hourlyRate.toLocaleString('tr-TR') }}</span>
-                <strong class="money-val">₺{{ (c.hoursLogged * c.hourlyRate).toLocaleString('tr-TR') }}</strong>
+        <div class="studio-list">
+          @for (c of studio.state().legalCases; track c.id) {
+            <div class="list-card" [class.card-alert]="c.daysLeft <= 5">
+              <div class="list-main">
+                <strong>
+                  {{ c.caseNo }} · {{ c.client }} <span class="status-tag">{{ c.court }}</span>
+                  @if (c.daysLeft <= 5) { <span class="status-tag danger">KRİTİK: {{ c.daysLeft }} GÜN</span> }
+                </strong>
+                <span class="muted">
+                  {{ c.subject }} · <b>{{ c.deadlineNote }}</b> · Duruşma: {{ c.hearingDate }} ·
+                  Avans Kalan: <b>₺{{ (c.advanceAmount - c.spentExpense).toLocaleString('tr-TR') }}</b>
+                </span>
               </div>
-              <button type="button" class="mini-btn mini-btn--add" (click)="studio.logLegalHour(c.id, 1)">+1 Saat Efor</button>
-              <button type="button" class="mini-btn" (click)="studio.addLegalExpense(c.id, 750)">-₺750 Harç/Masraf</button>
+              <div class="list-right">
+                <div class="legal-fee">
+                  <span>{{ c.hoursLogged }} saat × ₺{{ c.hourlyRate.toLocaleString('tr-TR') }}</span>
+                  <strong class="money-val">₺{{ (c.hoursLogged * c.hourlyRate).toLocaleString('tr-TR') }}</strong>
+                </div>
+                <button type="button" class="mini-btn mini-btn--add" (click)="studio.logLegalHour(c.id, 1)">+1 Saat</button>
+                <button type="button" class="mini-btn" (click)="studio.addLegalExpense(c.id, 750)">-₺750 Harç</button>
+                <button type="button" class="mini-btn mini-btn--ok" (click)="loadCaseIntoEsmm(c)">e-SMM'ye Aktar</button>
+                <button type="button" class="mini-btn" (click)="copyLegalAdvanceSummary(c)">Avans Özeti</button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="studio-grid-2">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">receipt_long</span> e-Serbest Meslek Makbuzu (e-SMM) Hesaplayıcı</h2>
+              <p>Kurumsal (%20 Stopaj + %20 KDV) veya Bireysel (%0 Stopaj + %20 KDV) otomatik hesap.</p>
+            </div>
+            <button type="button" class="mini-btn mini-btn--add" (click)="printEsmmDraft()">A4 e-SMM Yazdır</button>
+          </div>
+          <div class="calc-grid">
+            <label><span>Müvekkil Unvanı</span><input type="text" [ngModel]="esmmClientName()" (ngModelChange)="esmmClientName.set($event)" /></label>
+            <label><span>Brüt Vekalet Ücreti (₺)</span><input type="number" [ngModel]="esmmGrossFee()" (ngModelChange)="esmmGrossFee.set(+$event)" /></label>
+            <label class="inline-check"><input type="checkbox" [ngModel]="esmmCorporate()" (ngModelChange)="esmmCorporate.set($event)" /> Kurumsal Müvekkil (%20 Stopaj Kesintili)</label>
+          </div>
+          <div class="calc-summary">
+            <div><span>Stopaj ({{ esmmCorporate() ? '%20' : '%0' }})</span><strong>-₺{{ esmmCalc().withholdingTax.toLocaleString('tr-TR') }}</strong></div>
+            <div><span>Net Ücret</span><strong>₺{{ esmmCalc().netBeforeVat.toLocaleString('tr-TR') }}</strong></div>
+            <div><span>KDV (%20)</span><strong>+₺{{ esmmCalc().vatAmount.toLocaleString('tr-TR') }}</strong></div>
+            <div class="calc-highlight"><span>Tahsil Edilecek</span><strong>₺{{ esmmCalc().totalCollectible.toLocaleString('tr-TR') }}</strong></div>
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">gavel</span> İcra &amp; Yasal Faiz Hesaplayıcı</h2>
+              <p>Asıl alacak, gecikme günü ve yıllık faiz oranına göre toplam icra tahsilatını hesaplayın.</p>
             </div>
           </div>
-        }
+          <div class="calc-grid">
+            <label><span>Asıl Alacak (₺)</span><input type="number" [ngModel]="execPrincipal()" (ngModelChange)="execPrincipal.set(+$event)" /></label>
+            <label><span>Gecikme Süresi (Gün)</span><input type="number" [ngModel]="execDays()" (ngModelChange)="execDays.set(+$event)" /></label>
+            <label><span>Yıllık Faiz Oranı (%)</span><input type="number" [ngModel]="execAnnualRate()" (ngModelChange)="execAnnualRate.set(+$event)" /></label>
+          </div>
+          <div class="calc-summary">
+            <div><span>İşleyen Faiz</span><strong>₺{{ execCalc().interest.toLocaleString('tr-TR') }}</strong></div>
+            <div><span>İcra Vekalet Ücreti</span><strong>₺{{ execCalc().attorneyFee.toLocaleString('tr-TR') }}</strong></div>
+            <div class="calc-highlight"><span>Toplam Tahsilat</span><strong>₺{{ execCalc().total.toLocaleString('tr-TR') }}</strong></div>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   }
 
   <!-- =========================================================
@@ -396,53 +583,85 @@
        ========================================================= -->
   @if (viewingSectorId() === 'kafe-restoran') {
     <div class="studio-grid-2">
-      <section class="studio-card">
-        <div class="card-head">
-          <div>
-            <h2><span class="material-icons-outlined">table_restaurant</span> Canlı Masa Planı</h2>
-            <p>Adisyon açmak veya hesap kapatmak için bir masaya dokunun.</p>
+      <div class="studio-stack">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">table_restaurant</span> Canlı Masa Planı</h2>
+              <p>Adisyon açmak, masa aktarmak veya hesap bölmek için bir masaya dokunun.</p>
+            </div>
           </div>
-        </div>
-        <div class="cafe-table-grid">
-          @for (t of studio.state().cafeTables; track t.id) {
-            <button
-              type="button"
-              class="cafe-table"
-              [class.selected]="selectedTableId() === t.id"
-              [class.occupied]="t.status === 'Dolu'"
-              [class.bill]="t.status === 'Hesap İstedi'"
-              (click)="selectedTableId.set(t.id)">
-              <span class="ct-zone">{{ t.zone }}</span>
-              <strong>{{ t.name }}</strong>
-              <span class="ct-status">{{ t.status }}</span>
-              <span class="ct-total">₺{{ tableTotal(t).toLocaleString('tr-TR') }}</span>
-            </button>
-          }
-        </div>
-      </section>
+          <div class="cafe-table-grid">
+            @for (t of studio.state().cafeTables; track t.id) {
+              <button
+                type="button"
+                class="cafe-table"
+                [class.selected]="selectedTableId() === t.id"
+                [class.occupied]="t.status === 'Dolu'"
+                [class.bill]="t.status === 'Hesap İstedi'"
+                (click)="selectedTableId.set(t.id)">
+                <span class="ct-zone">{{ t.zone }}</span>
+                <strong>{{ t.name }}</strong>
+                <span class="ct-status">{{ t.status }}</span>
+                <span class="ct-total">₺{{ tableTotal(t).toLocaleString('tr-TR') }}</span>
+              </button>
+            }
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">soup_kitchen</span> Mutfak &amp; Bar Sipariş Ekranı (KDS)</h2>
+              <p>Adisyona eklenen tüm kalemler canlı mutfak kuyruğuna düşer.</p>
+            </div>
+          </div>
+          <div class="studio-list">
+            @for (ko of studio.state().kitchenOrders; track ko.id) {
+              <div class="list-card">
+                <div class="list-main">
+                  <strong>{{ ko.tableName }} · {{ ko.item }} × {{ ko.qty }}</strong>
+                  <span class="muted">Sipariş Saati: {{ ko.createdAt }}</span>
+                </div>
+                <button type="button" class="mini-btn" [class.mini-btn--ok]="ko.status === 'Servise Hazır'" (click)="studio.advanceKitchenOrder(ko.id)">
+                  {{ ko.status }} →
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
 
       <section class="studio-card">
         @if (selectedTable(); as tbl) {
           <div class="card-head">
             <div>
               <h2><span class="material-icons-outlined">receipt_long</span> {{ tbl.name }} Adisyonu ({{ tbl.zone }})</h2>
-              <p>Hızlı menüden ürün ekleyin veya hesabı tek tıkla kapatın.</p>
+              <p>Ürün ekleyin, Alman usulü bölün, başka masaya aktarın veya termal fiş yazdırın.</p>
             </div>
-            <div class="kpi-chip">₺{{ tableTotal(tbl).toLocaleString('tr-TR') }}</div>
+            <div class="head-actions">
+              <span class="kpi-chip">₺{{ tableTotal(tbl).toLocaleString('tr-TR') }}</span>
+              @if (tbl.items.length > 0) {
+                <button type="button" class="mini-btn" (click)="printCafeBill(tbl)">Fiş Yazdır</button>
+              }
+            </div>
           </div>
 
           <div class="quick-menu-grid">
             @for (m of quickCafeMenu; track m.name) {
               <button type="button" class="quick-menu-btn" (click)="studio.addItemToTable(tbl.id, m.name, m.price)">
                 <span>{{ m.name }}</span>
-                <strong>₺{{ m.price }}</strong>
+                <div class="row-between" style="width:100%">
+                  <strong>₺{{ m.price }}</strong>
+                  <small class="muted">Marj %{{ Math.round(((m.price - m.cost) / m.price) * 100) }}</small>
+                </div>
               </button>
             }
           </div>
 
-          <div class="studio-list" style="margin-top: 14px;">
+          <div class="studio-list" style="margin-top: 10px;">
             @if (tbl.items.length === 0) {
-              <p class="muted">Bu masa şu an boş. Üstteki menüden ürün ekleyerek adisyon başlatın.</p>
+              <p class="muted">Bu masa şu an boş. Üstteki menüden ürün ekleyerek adisyon ve mutfak fişi başlatın.</p>
             } @else {
               @for (it of tbl.items; track it.name) {
                 <div class="list-card">
@@ -450,7 +669,24 @@
                   <strong>₺{{ (it.qty * it.price).toLocaleString('tr-TR') }}</strong>
                 </div>
               }
-              <button type="button" class="btn-lime" style="width: 100%; justify-content: center; margin-top: 8px;" (click)="closeSelectedTable()">
+
+              <div class="split-transfer-bar">
+                <div class="st-box">
+                  <span class="muted">Alman Usulü Böl (Kişi):</span>
+                  <input type="number" min="1" max="12" [ngModel]="splitGuests()" (ngModelChange)="splitGuests.set(+$event)" />
+                  <strong class="money-val">Kişi Başı: ₺{{ splitPerGuest(tbl).toLocaleString('tr-TR') }}</strong>
+                </div>
+                <div class="st-box">
+                  <select [ngModel]="transferTargetId()" (ngModelChange)="transferTargetId.set($event)">
+                    @for (t of studio.state().cafeTables; track t.id) {
+                      @if (t.id !== tbl.id) { <option [value]="t.id">{{ t.name }} ({{ t.status }})</option> }
+                    }
+                  </select>
+                  <button type="button" class="mini-btn" (click)="transferSelectedTable()">Masaya Aktar</button>
+                </div>
+              </div>
+
+              <button type="button" class="btn-lime" style="width: 100%; justify-content: center; margin-top: 4px;" (click)="closeSelectedTable()">
                 <span class="material-icons-outlined">payments</span>
                 Hesabı Kapat (₺{{ tableTotal(tbl).toLocaleString('tr-TR') }})
               </button>
@@ -465,100 +701,184 @@
        7. KLİNİK, KUAFÖR & RANDEVU
        ========================================================= -->
   @if (viewingSectorId() === 'klinik-guzellik') {
-    <section class="studio-card">
-      <div class="card-head">
-        <div>
-          <h2><span class="material-icons-outlined">calendar_month</span> Günlük Randevu Defteri &amp; Seans Paketi Takibi</h2>
-          <p>Uzman randevularını planlayın, danışan paketlerinden kalan seansı tek tıkla düşün.</p>
-        </div>
-      </div>
-
-      <div class="inline-form">
-        <input type="time" [(ngModel)]="newApptTime" />
-        <input type="text" [(ngModel)]="newApptClient" placeholder="Danışan / Hasta Adı" />
-        <input type="text" [(ngModel)]="newApptSpecialist" placeholder="Uzman / Doktor" />
-        <input type="text" [(ngModel)]="newApptService" placeholder="İşlem / Paket" />
-        <input type="number" [(ngModel)]="newApptSessions" placeholder="Toplam Seans" />
-        <button type="button" class="btn-lime btn-sm" (click)="submitAppointment()">+ Randevu Ekle</button>
-      </div>
-
-      <div class="studio-list">
-        @for (ap of studio.state().appointments; track ap.id) {
-          <div class="list-card">
-            <div class="list-main">
-              <strong>{{ ap.time }} · {{ ap.client }} — {{ ap.service }}</strong>
-              <span class="muted">{{ ap.specialist }} · Kalan Hak: <b>{{ ap.remainingSessions }} / {{ ap.totalSessions }} Seans</b></span>
-            </div>
-            <div class="list-right">
-              <span class="status-tag" [class.done]="ap.status === 'Tamamlandı'">{{ ap.status }}</span>
-              <button type="button" class="mini-btn mini-btn--ok" [disabled]="ap.remainingSessions === 0" (click)="studio.consumeSession(ap.id)">
-                Seans Kullan (-1)
-              </button>
-            </div>
+    <div class="studio-grid-2">
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">calendar_month</span> Randevu Defteri, Seans Paketi &amp; Anamnez</h2>
+            <p>Durum akışı, kalan seans takibi, +6 seans yenileme ve WhatsApp hatırlatma.</p>
           </div>
-        }
-      </div>
-    </section>
+        </div>
+
+        <div class="inline-form">
+          <input type="time" [(ngModel)]="newApptTime" />
+          <input type="text" [(ngModel)]="newApptClient" placeholder="Danışan / Hasta" />
+          <input type="text" [(ngModel)]="newApptSpecialist" placeholder="Uzman" />
+          <input type="text" [(ngModel)]="newApptService" placeholder="İşlem / Paket" />
+          <input type="number" [(ngModel)]="newApptFee" placeholder="Ücret (₺)" />
+          <input type="text" [(ngModel)]="newApptNote" placeholder="Anamnez / Alerji notu" />
+          <button type="button" class="btn-lime btn-sm" (click)="submitAppointment()">+ Randevu</button>
+        </div>
+
+        <div class="studio-list">
+          @for (ap of studio.state().appointments; track ap.id) {
+            <div class="list-card list-card--col">
+              <div class="list-row-top">
+                <div class="list-main">
+                  <strong>{{ ap.time }} · {{ ap.client }} — {{ ap.service }} (₺{{ ap.fee.toLocaleString('tr-TR') }})</strong>
+                  <span class="muted">{{ ap.specialist }} · Kalan Hak: <b>{{ ap.remainingSessions }} / {{ ap.totalSessions }} Seans</b></span>
+                </div>
+                <div class="list-right">
+                  <button type="button" class="mini-btn" (click)="studio.advanceAppointmentStatus(ap.id)">{{ ap.status }} →</button>
+                  <button type="button" class="mini-btn mini-btn--ok" [disabled]="ap.remainingSessions === 0" (click)="studio.consumeSession(ap.id)">-1 Seans</button>
+                  <button type="button" class="mini-btn mini-btn--add" (click)="studio.renewPackageSessions(ap.id, 6)">+6 Yenile</button>
+                  <button type="button" class="mini-btn" (click)="copyClinicReminder(ap)">WA</button>
+                </div>
+              </div>
+              <div class="anamnesis-strip"><b>Anamnez / Not:</b> {{ ap.anamnesisNote }}</div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">spa</span> Uzman Günlük Ciro &amp; Prim Hakediş Panosu</h2>
+            <p>Her uzmanın randevu adedi, ürettiği ciro ve komisyon hakedişi canlı hesaplanır.</p>
+          </div>
+        </div>
+        <div class="studio-list">
+          @for (sp of specialistPayouts(); track sp.specialist) {
+            <div class="list-card">
+              <div class="list-main">
+                <strong>{{ sp.specialist }}</strong>
+                <span class="muted">{{ sp.count }} işlem · Toplam Ciro: ₺{{ sp.revenue.toLocaleString('tr-TR') }}</span>
+              </div>
+              <div class="legal-fee">
+                <span>Prim Hakedişi</span>
+                <strong class="money-val">₺{{ sp.payout.toLocaleString('tr-TR') }}</strong>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
   }
 
   <!-- =========================================================
        8. TEKSTİL, GİYİM & MAĞAZA
        ========================================================= -->
   @if (viewingSectorId() === 'tekstil-giyim') {
-    <section class="studio-card">
-      <div class="card-head">
-        <div>
-          <h2><span class="material-icons-outlined">grid_on</span> Renk × Beden Stok Matrisi &amp; Sezon İndirimi</h2>
-          <p>Hücrelere tıklayarak beden stoğunu artırın (+1), tükenen bedenleri anında görün.</p>
+    <div class="studio-stack">
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">grid_on</span> Renk × Beden Stok Matrisi &amp; Sezon Etiketleri</h2>
+            <p>Beden stoklarını hücreden güncelleyin, sezon indirimi uygulayıp toplu askı etiketi basın.</p>
+          </div>
+          <div class="head-actions">
+            <div class="discount-control">
+              <span>İndirim: <b>%{{ seasonDiscountPct() }}</b></span>
+              <input type="range" min="0" max="60" step="5" [ngModel]="seasonDiscountPct()" (ngModelChange)="seasonDiscountPct.set(+$event)" />
+            </div>
+            <button type="button" class="mini-btn mini-btn--add" (click)="printTextileTags()">Askı Etiketleri Yazdır</button>
+          </div>
         </div>
-        <div class="discount-control">
-          <span>Sezon İndirimi: <b>%{{ seasonDiscountPct() }}</b></span>
-          <input type="range" min="0" max="60" step="5" [ngModel]="seasonDiscountPct()" (ngModelChange)="seasonDiscountPct.set(+$event)" />
-        </div>
-      </div>
 
-      <div class="matrix-wrap">
-        <table class="matrix-table">
-          <thead>
-            <tr>
-              <th>Model &amp; Renk</th>
-              <th>Etiket / İndirimli</th>
-              @for (sz of sizeKeys; track sz) { <th>{{ sz }}</th> }
-              <th>Toplam</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of studio.state().textileMatrix; track row.id) {
+        <div class="matrix-wrap">
+          <table class="matrix-table">
+            <thead>
               <tr>
-                <td>
-                  <div class="swatch-row">
-                    <span class="color-swatch" [style.background]="row.colorHex"></span>
-                    <div>
-                      <strong>{{ row.model }}</strong>
-                      <div class="muted">{{ row.sku }} · {{ row.color }}</div>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <span class="muted" style="text-decoration: line-through;">₺{{ row.price }}</span>
-                  <strong class="money-val" style="margin-left: 6px;">₺{{ discountedPrice(row.price) }}</strong>
-                </td>
-                @for (sz of sizeKeys; track sz) {
+                <th>Model &amp; Renk</th>
+                <th>Etiket / İndirimli</th>
+                @for (sz of sizeKeys; track sz) { <th>{{ sz }}</th> }
+                <th>Toplam</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of studio.state().textileMatrix; track row.id) {
+                <tr>
                   <td>
-                    <div class="size-cell" [class.zero]="row.sizes[sz] === 0">
-                      <button type="button" (click)="studio.adjustTextileSize(row.id, sz, -1)">-</button>
-                      <span>{{ row.sizes[sz] }}</span>
-                      <button type="button" (click)="studio.adjustTextileSize(row.id, sz, 1)">+</button>
+                    <div class="swatch-row">
+                      <span class="color-swatch" [style.background]="row.colorHex"></span>
+                      <div>
+                        <strong>{{ row.model }}</strong>
+                        <div class="muted">{{ row.sku }} · {{ row.color }}</div>
+                      </div>
                     </div>
                   </td>
-                }
-                <td><strong>{{ rowTotalStock(row) }}</strong></td>
-              </tr>
+                  <td>
+                    <span class="muted" style="text-decoration: line-through;">₺{{ row.price }}</span>
+                    <strong class="money-val" style="margin-left: 6px;">₺{{ discountedPrice(row.price) }}</strong>
+                  </td>
+                  @for (sz of sizeKeys; track sz) {
+                    <td>
+                      <div class="size-cell" [class.zero]="row.sizes[sz] === 0">
+                        <button type="button" (click)="studio.adjustTextileSize(row.id, sz, -1)">-</button>
+                        <span>{{ row.sizes[sz] }}</span>
+                        <button type="button" (click)="studio.adjustTextileSize(row.id, sz, 1)">+</button>
+                      </div>
+                    </td>
+                  }
+                  <td><strong>{{ rowTotalStock(row) }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="studio-grid-2">
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">warning_amber</span> Tükenen / Kritik Beden İkmal Listesi</h2>
+              <p>Stoku 2 adet ve altına düşen bedenler otomatik tedarik listesine düşer.</p>
+            </div>
+            <span class="kpi-chip kpi-chip--warn">{{ criticalTextileSizes().length }} Kritik Beden</span>
+          </div>
+          <div class="studio-list">
+            @for (al of criticalTextileSizes(); track al.sku + al.size) {
+              <div class="list-card">
+                <span><b>{{ al.sku }}</b> · {{ al.model }} ({{ al.color }}) — Beden: <b>{{ al.size }}</b></span>
+                <span class="status-tag danger">{{ al.qty === 0 ? 'TÜKENDİ' : al.qty + ' Adet Kaldı' }}</span>
+              </div>
             }
-          </tbody>
-        </table>
+          </div>
+        </section>
+
+        <section class="studio-card">
+          <div class="card-head">
+            <div>
+              <h2><span class="material-icons-outlined">card_giftcard</span> Hediye Çeki &amp; Değişim Kartı</h2>
+              <p>Beden değişimi veya hediye için anında benzersiz çek kodu oluşturun.</p>
+            </div>
+          </div>
+          <div class="inline-form">
+            <input type="text" [(ngModel)]="newVoucherCustomer" placeholder="Müşteri adı" />
+            <input type="number" [(ngModel)]="newVoucherAmount" placeholder="Tutar (₺)" />
+            <button type="button" class="btn-lime btn-sm" (click)="submitGiftVoucher()">+ Kod Üret</button>
+          </div>
+          <div class="studio-list">
+            @for (gv of studio.state().giftVouchers; track gv.id) {
+              <div class="list-card">
+                <div class="list-main">
+                  <strong><span class="plate-badge">{{ gv.code }}</span> {{ gv.customer }}</strong>
+                  <span class="muted">{{ gv.createdAt }}</span>
+                </div>
+                <div class="list-right">
+                  <span class="money-val">₺{{ gv.amount.toLocaleString('tr-TR') }}</span>
+                  <button type="button" class="mini-btn" [class.mini-btn--ok]="!gv.used" (click)="studio.toggleVoucherUsed(gv.id)">
+                    {{ gv.used ? 'Kullanıldı' : 'Aktif — Kullan' }}
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   }
 
   <!-- =========================================================
@@ -568,31 +888,43 @@
     <section class="studio-card">
       <div class="card-head">
         <div>
-          <h2><span class="material-icons-outlined">devices</span> IMEI / Seri No Arıza Kabul &amp; 5 Aşamalı Onarım Akışı</h2>
-          <p>Cihaz garantisini, arıza notunu ve onarım durumunu uçtan uca izleyin.</p>
+          <h2><span class="material-icons-outlined">devices</span> IMEI / Seri No Garanti Sorgu, Kabul &amp; 5 Aşamalı Onarım</h2>
+          <p>IMEI ile hızlı sorgulama, parça maliyeti sonrası net kâr, müşteri onay SMS'i ve A4 teslim tutanağı.</p>
         </div>
+        <span class="kpi-chip">Net Servis Kârı: ₺{{ totalTechNetProfit().toLocaleString('tr-TR') }}</span>
       </div>
+
+      <input class="full-search" type="text" [ngModel]="imeiLookupQuery()" (ngModelChange)="imeiLookupQuery.set($event)" placeholder="Hızlı IMEI / Seri No, Cihaz veya Müşteri Garanti Sorgula..." />
 
       <div class="inline-form">
         <input type="text" [(ngModel)]="newTechImei" placeholder="IMEI / Seri No" />
         <input type="text" [(ngModel)]="newTechDevice" placeholder="Cihaz Modeli" />
         <input type="text" [(ngModel)]="newTechCustomer" placeholder="Müşteri" />
-        <input type="text" [(ngModel)]="newTechIssue" placeholder="Arıza Açıklaması" />
-        <input type="number" [(ngModel)]="newTechEstimate" placeholder="Tahmini Tutar (₺)" />
+        <input type="text" [(ngModel)]="newTechTechnician" placeholder="Teknisyen" />
+        <input type="text" [(ngModel)]="newTechIssue" placeholder="Arıza" />
+        <input type="number" [(ngModel)]="newTechPartCost" placeholder="Parça Maliyet (₺)" />
+        <input type="number" [(ngModel)]="newTechEstimate" placeholder="Müşteri Fiyatı (₺)" />
         <label class="inline-check"><input type="checkbox" [(ngModel)]="newTechWarranty" /> Garantili</label>
         <button type="button" class="btn-lime btn-sm" (click)="submitTechTicket()">+ Cihaz Kabul</button>
       </div>
 
       <div class="studio-list">
-        @for (tk of studio.state().techTickets; track tk.id) {
+        @for (tk of filteredTechTickets(); track tk.id) {
           <div class="list-card">
             <div class="list-main">
               <strong>{{ tk.device }} <span class="plate-badge">{{ tk.imei }}</span></strong>
-              <span class="muted">{{ tk.customer }} · {{ tk.issue }} · {{ tk.warranty ? 'Garanti Kapsamında' : 'Ücretli Onarım' }}</span>
+              <span class="muted">
+                {{ tk.customer }} · Teknisyen: <b>{{ tk.technician }}</b> · {{ tk.issue }} ·
+                Parça Maliyeti: ₺{{ tk.partCost.toLocaleString('tr-TR') }} ·
+                @if (!tk.warranty) { Net Kâr: <b>₺{{ (tk.estimate - tk.partCost).toLocaleString('tr-TR') }}</b> }
+                @else { Garanti Kapsamında }
+              </span>
             </div>
             <div class="list-right">
               <span class="money-val">{{ tk.warranty ? 'Garantili' : '₺' + tk.estimate.toLocaleString('tr-TR') }}</span>
               <button type="button" class="mini-btn mini-btn--ok" (click)="studio.advanceTechTicket(tk.id)">{{ tk.stage }} →</button>
+              <button type="button" class="mini-btn" (click)="copyTechApprovalSms(tk)">Onay SMS</button>
+              <button type="button" class="mini-btn" (click)="printTechReceipt(tk)">A4 Tutanak</button>
             </div>
           </div>
         }
@@ -607,10 +939,13 @@
     <section class="studio-card">
       <div class="card-head">
         <div>
-          <h2><span class="material-icons-outlined">route</span> Bölge &amp; Plasiyer Rut Planı</h2>
-          <p>Saha ekiplerinin ziyaret oranını ve haftalık bayi sipariş hedeflerini canlı izleyin.</p>
+          <h2><span class="material-icons-outlined">route</span> Plasiyer Rut Planı, Saha Tahsilat &amp; Palet Depozito Takibi</h2>
+          <p>Sipariş hedefi, nakit/çek tahsilatları ve bayide bekleyen emanet euro paletleri tek ekranda izleyin.</p>
         </div>
-        <a routerLink="/hub/commerce" [queryParams]="{ tab: 'b2b' }" class="btn-outline-studio btn-sm">B2B Bayi Portalı</a>
+        <div class="head-actions">
+          <a routerLink="/hub/commerce" [queryParams]="{ tab: 'b2b' }" class="btn-outline-studio btn-sm">B2B Portalı</a>
+          <button type="button" class="mini-btn mini-btn--add" (click)="exportWholesaleCsv()">Rut CSV İndir</button>
+        </div>
       </div>
 
       <div class="studio-list">
@@ -620,11 +955,19 @@
             <div class="list-row-top">
               <div class="list-main">
                 <strong>{{ r.rep }} — {{ r.region }}</strong>
-                <span class="muted">{{ r.visitDay }} · Ziyaret: {{ r.stopsDone }}/{{ r.stopsPlanned }} nokta · Gerçekleşen: ₺{{ r.achievedAmount.toLocaleString('tr-TR') }} / ₺{{ r.targetAmount.toLocaleString('tr-TR') }}</span>
+                <span class="muted">
+                  {{ r.visitDay }} · Ziyaret: {{ r.stopsDone }}/{{ r.stopsPlanned }} ·
+                  Ciro: ₺{{ r.achievedAmount.toLocaleString('tr-TR') }} / ₺{{ r.targetAmount.toLocaleString('tr-TR') }} ·
+                  Nakit: ₺{{ r.collectedCash.toLocaleString('tr-TR') }} · Çek: ₺{{ r.collectedCheck.toLocaleString('tr-TR') }} ·
+                  Emanet Palet: <b>{{ r.palletDepositCount }} ad.</b>
+                </span>
               </div>
               <div class="list-right">
                 <span class="money-val">%{{ pct }}</span>
-                <button type="button" class="mini-btn mini-btn--add" (click)="recordQuickOrder(r.id, r.rep)">+₺18.500 Sipariş İşle</button>
+                <button type="button" class="mini-btn mini-btn--add" (click)="recordQuickOrder(r.id, r.rep)">+Sipariş</button>
+                <button type="button" class="mini-btn mini-btn--ok" (click)="recordQuickCollection(r.id, r.rep, 'cash')">+Nakit</button>
+                <button type="button" class="mini-btn" (click)="recordQuickCollection(r.id, r.rep, 'check')">+Çek</button>
+                <button type="button" class="mini-btn" [disabled]="r.palletDepositCount === 0" (click)="studio.returnWholesalePallets(r.id, 2)">-2 Palet İade</button>
               </div>
             </div>
             <div class="progress-bar"><span [style.width.%]="pct"></span></div>
@@ -642,32 +985,47 @@
       <section class="studio-card">
         <div class="card-head">
           <div>
-            <h2><span class="material-icons-outlined">factory</span> Hızlı İmalat Maliyet &amp; Fire Simülatörü</h2>
-            <p>Hammadde, fire, işçilik ve hedef marja göre birim satış fiyatını anında belirleyin.</p>
+            <h2><span class="material-icons-outlined">factory</span> İmalat Maliyet &amp; Standart/Fiilî Fire Sapması</h2>
+            <p>Planlanan fire ile gerçekleşen fire arasındaki birim maliyet sapmasını anında ölçün.</p>
           </div>
         </div>
         <div class="calc-grid">
           <label><span>Hammadde (₺)</span><input type="number" [ngModel]="mfgRawMaterial()" (ngModelChange)="mfgRawMaterial.set(+$event)" /></label>
-          <label><span>Fire Oranı (%)</span><input type="number" [ngModel]="mfgWastePct()" (ngModelChange)="mfgWastePct.set(+$event)" /></label>
+          <label><span>Standart / Fiilî Fire (%)</span>
+            <div class="dual-input">
+              <input type="number" [ngModel]="mfgWastePct()" (ngModelChange)="mfgWastePct.set(+$event)" title="Standart Fire %" />
+              <input type="number" [ngModel]="mfgActualWastePct()" (ngModelChange)="mfgActualWastePct.set(+$event)" title="Fiilî Fire %" />
+            </div>
+          </label>
           <label><span>İşçilik (₺)</span><input type="number" [ngModel]="mfgLabor()" (ngModelChange)="mfgLabor.set(+$event)" /></label>
           <label><span>Enerji / Genel Gider (₺)</span><input type="number" [ngModel]="mfgOverhead()" (ngModelChange)="mfgOverhead.set(+$event)" /></label>
           <label><span>Hedef Kâr Marjı (%)</span><input type="number" [ngModel]="mfgTargetMarginPct()" (ngModelChange)="mfgTargetMarginPct.set(+$event)" /></label>
         </div>
         <div class="calc-summary">
-          <div><span>Birim Maliyet</span><strong>₺{{ mfgUnitCalc().unitCost }}</strong></div>
-          <div><span>Birim Net Kâr</span><strong>₺{{ mfgUnitCalc().unitProfit }}</strong></div>
-          <div class="calc-highlight"><span>Önerilen Satış Fiyatı</span><strong>₺{{ mfgUnitCalc().targetPrice }}</strong></div>
+          <div><span>Standart Maliyet</span><strong>₺{{ mfgUnitCalc().stdCost }}</strong></div>
+          <div><span>Fiilî Maliyet</span><strong>₺{{ mfgUnitCalc().actualCost }}</strong></div>
+          <div><span>Fire Sapması</span><strong [class.txt-danger]="mfgUnitCalc().wasteVariance > 0">+₺{{ mfgUnitCalc().wasteVariance }}</strong></div>
+          <div class="calc-highlight"><span>Önerilen Satış</span><strong>₺{{ mfgUnitCalc().targetPrice }}</strong></div>
         </div>
       </section>
 
       <section class="studio-card">
         <div class="card-head">
           <div>
-            <h2><span class="material-icons-outlined">engineering</span> Tezgâh &amp; Fason İş Yükü Panosu</h2>
-            <p>Aktif atölye ve fason iş emirlerinin tamamlanma durumunu güncelleyin.</p>
+            <h2><span class="material-icons-outlined">engineering</span> Tezgâh / Fason İş Emirleri &amp; Kalite Onayı</h2>
+            <p>Yeni iş emri açın, ilerlemeyi güncelleyin, KK onayı verip A4 iş emri kartı basın.</p>
           </div>
-          <a routerLink="/hub/operations" [queryParams]="{ tab: 'production' }" class="btn-outline-studio btn-sm">BOM &amp; Reçeteler</a>
+          <a routerLink="/hub/operations" [queryParams]="{ tab: 'production' }" class="btn-outline-studio btn-sm">BOM &amp; Reçete</a>
         </div>
+
+        <div class="inline-form">
+          <input type="text" [(ngModel)]="newJobOrderNo" placeholder="İş Emri No" />
+          <input type="text" [(ngModel)]="newJobProduct" placeholder="Ürün / Parça Adı" />
+          <input type="text" [(ngModel)]="newJobStation" placeholder="İstasyon / Fason" />
+          <input type="number" [(ngModel)]="newJobQty" placeholder="Adet" />
+          <button type="button" class="btn-lime btn-sm" (click)="submitWorkshopJob()">+ İş Emri Aç</button>
+        </div>
+
         <div class="studio-list">
           @for (j of studio.state().workshopJobs; track j.id) {
             <div class="list-card list-card--col">
@@ -678,7 +1036,9 @@
                 </div>
                 <div class="list-right">
                   <span class="money-val">%{{ j.progress }}</span>
-                  <button type="button" class="mini-btn mini-btn--ok" [disabled]="j.progress >= 100" (click)="studio.advanceWorkshopJob(j.id)">+15% İlerlet</button>
+                  <button type="button" class="mini-btn" [class.mini-btn--ok]="j.qcStatus === 'Geçti'" (click)="studio.cycleWorkshopQc(j.id)">KK: {{ j.qcStatus }}</button>
+                  <button type="button" class="mini-btn mini-btn--add" [disabled]="j.progress >= 100" (click)="studio.advanceWorkshopJob(j.id)">+15%</button>
+                  <button type="button" class="mini-btn" (click)="printWorkshopCard(j)">A4 Kart</button>
                 </div>
               </div>
               <div class="progress-bar"><span [style.width.%]="j.progress"></span></div>
@@ -693,37 +1053,72 @@
        12. E-TİCARET & PAZARYERİ
        ========================================================= -->
   @if (viewingSectorId() === 'eticaret-pazaryeri') {
-    <section class="studio-card">
-      <div class="card-head">
-        <div>
-          <h2><span class="material-icons-outlined">shopping_bag</span> Çok Kanallı Pazaryeri Sipariş &amp; Net Kâr Havuzu</h2>
-          <p>Trendyol, Hepsiburada, N11 ve Amazon siparişlerinde komisyon + kargo sonrası gerçek net kârı anında görün.</p>
-        </div>
-        <a routerLink="/hub/commerce" [queryParams]="{ tab: 'margin-pricing' }" class="btn-outline-studio btn-sm">Komisyon Simülatörü</a>
-      </div>
-
-      <div class="studio-list">
-        @for (o of studio.state().marketplaceOrders; track o.id) {
-          @let net = studio.computeMarketplaceNet(o);
-          <div class="list-card">
-            <div class="list-main">
-              <strong><span class="plate-badge">{{ o.channel }}</span> {{ o.orderNo }} · {{ o.product }}</strong>
-              <span class="muted">
-                Satış ₺{{ o.salePrice }} · Alış ₺{{ o.costPrice }} · Komisyon (%{{ o.commissionPct }}) -₺{{ net.commissionAmount }} · Kargo -₺{{ o.shippingCost }}
-              </span>
-            </div>
-            <div class="list-right">
-              <div class="legal-fee">
-                <span>Net Kâr (%{{ net.marginPct }})</span>
-                <strong class="money-val">₺{{ net.netProfit.toLocaleString('tr-TR') }}</strong>
-              </div>
-              <button type="button" class="mini-btn mini-btn--ok" [disabled]="o.status === 'Kargoda'" (click)="studio.advanceMarketplaceOrder(o.id)">
-                {{ o.status === 'Kargoda' ? 'Kargoda ✓' : o.status + ' →' }}
-              </button>
-            </div>
+    <div class="studio-stack">
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">shopping_bag</span> Çok Kanallı Sipariş, Net Kâr &amp; İade Zarar Havuzu</h2>
+            <p>Komisyon + kargo sonrası gerçek net kârı görün, depo toplama listesi (Picklist) yazdırın.</p>
           </div>
-        }
-      </div>
-    </section>
+          <div class="head-actions">
+            <span class="kpi-chip">Net Kâr: ₺{{ marketplaceKpis().totalNet.toLocaleString('tr-TR') }}</span>
+            <span class="kpi-chip kpi-chip--danger">İade Kargo Zararı: -₺{{ marketplaceKpis().returnLoss.toLocaleString('tr-TR') }}</span>
+            <button type="button" class="mini-btn mini-btn--add" (click)="printPicklist()">Picklist Yazdır</button>
+            <button type="button" class="mini-btn" (click)="exportMarketplaceCsv()">CSV</button>
+          </div>
+        </div>
+
+        <div class="studio-list">
+          @for (o of studio.state().marketplaceOrders; track o.id) {
+            @let net = studio.computeMarketplaceNet(o);
+            <div class="list-card" [class.card-alert]="o.status === 'İade'">
+              <div class="list-main">
+                <strong><span class="plate-badge">{{ o.channel }}</span> {{ o.orderNo }} · {{ o.product }} <span class="muted">({{ o.sku }} · Raf {{ o.shelf }})</span></strong>
+                <span class="muted">
+                  Satış ₺{{ o.salePrice }} · Alış ₺{{ o.costPrice }} · Komisyon (%{{ o.commissionPct }}) -₺{{ net.commissionAmount }} · Kargo -₺{{ o.shippingCost }}
+                </span>
+              </div>
+              <div class="list-right">
+                <div class="legal-fee">
+                  <span>{{ o.status === 'İade' ? 'Çift Yön Kargo Zararı' : 'Net Kâr (%' + net.marginPct + ')' }}</span>
+                  <strong class="money-val" [class.txt-danger]="net.netProfit < 0">₺{{ net.netProfit.toLocaleString('tr-TR') }}</strong>
+                </div>
+                @if (o.status !== 'İade') {
+                  <button type="button" class="mini-btn mini-btn--ok" [disabled]="o.status === 'Kargoda'" (click)="studio.advanceMarketplaceOrder(o.id)">
+                    {{ o.status === 'Kargoda' ? 'Kargoda ✓' : o.status + ' →' }}
+                  </button>
+                  <button type="button" class="mini-btn mini-btn--danger" (click)="studio.markMarketplaceReturn(o.id)">İade</button>
+                } @else {
+                  <span class="status-tag danger">İade Edildi</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="studio-card">
+        <div class="card-head">
+          <div>
+            <h2><span class="material-icons-outlined">straighten</span> Kargo Desi &amp; En Ekonomik Barem Karşılaştırıcı</h2>
+            <p>Koli ölçülerini girin, HepsiJet / Aras / MNG / Yurtiçi arasında en ucuz kargoyu seçin.</p>
+          </div>
+          <span class="kpi-chip">{{ desiComparison().desi }} Desi</span>
+        </div>
+        <div class="calc-grid">
+          <label><span>En (cm)</span><input type="number" [ngModel]="boxW()" (ngModelChange)="boxW.set(+$event)" /></label>
+          <label><span>Boy (cm)</span><input type="number" [ngModel]="boxL()" (ngModelChange)="boxL.set(+$event)" /></label>
+          <label><span>Yükseklik (cm)</span><input type="number" [ngModel]="boxH()" (ngModelChange)="boxH.set(+$event)" /></label>
+        </div>
+        <div class="calc-summary">
+          @for (q of desiComparison().quotes; track q.carrier) {
+            <div [class.calc-highlight]="q.cheapest">
+              <span>{{ q.carrier }} {{ q.cheapest ? '★ En Ucuz' : '' }}</span>
+              <strong>₺{{ q.price }}</strong>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
   }
 </div>

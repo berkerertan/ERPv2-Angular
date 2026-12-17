@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { SectorProfileService } from './sector-profile.service';
 import { SectorStudioService } from './sector-studio.service';
 
-describe('Multifo 12-Sector Modular ERP', () => {
+describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({});
@@ -13,7 +13,6 @@ describe('Multifo 12-Sector Modular ERP', () => {
     expect(service.sectors.length).toBe(12);
     expect(service.activeSectorId()).toBe('all');
     expect(service.isFullDemo()).toBe(true);
-    // In Full Demo mode, every route is enabled
     expect(service.isRouteEnabled('/pos')).toBe(true);
     expect(service.isRouteEnabled('/warehouses')).toBe(true);
     expect(service.isRouteEnabled('/sector-studio')).toBe(true);
@@ -29,60 +28,112 @@ describe('Multifo 12-Sector Modular ERP', () => {
     expect(service.isRouteEnabled('/sector-studio')).toBe(true);
     expect(service.isRouteEnabled('/treasury')).toBe(true);
     expect(service.isRouteEnabled('/invoices/efatura')).toBe(true);
-    // Law office hides warehouse & POS clutter
     expect(service.isRouteEnabled('/warehouses')).toBe(false);
     expect(service.isRouteEnabled('/pos')).toBe(false);
 
-    // Hardware store enables 3D warehouse, POS, and invoices
     service.setSector('hirdavat-nalbur');
     expect(service.isRouteEnabled('/warehouses')).toBe(true);
     expect(service.isRouteEnabled('/pos')).toBe(true);
     expect(localStorage.getItem('multifo_sector_profile')).toBe('hirdavat-nalbur');
 
-    // Switching back to Full Demo unlocks everything again
     service.setSector('all');
     expect(service.isFullDemo()).toBe(true);
     expect(service.isRouteEnabled('/hub/operations')).toBe(true);
   });
 
-  it('SectorStudioService supports interactive vertical operations across sectors', () => {
+  it('supports Bakkal/Market EAN-13 scale barcode decoding, veresiye credit limit & SKT waste write-off', () => {
     const studio = TestBed.inject(SectorStudioService);
 
-    // Bakkal Veresiye
-    const initialCount = studio.state().veresiye.length;
-    studio.addVeresiyeCustomer('Test Müşteri', '0555 000 00 00', 'Un & Yağ', 500);
-    expect(studio.state().veresiye.length).toBe(initialCount + 1);
+    const decoded = studio.decodeEan13ScaleBarcode('2800102006504');
+    expect(decoded.valid).toBe(true);
+    expect(decoded.pluCode).toBe('00102');
+    expect(decoded.weightKg).toBe(0.65);
+    expect(decoded.totalPrice).toBeCloseTo(250.25, 2);
+
+    expect(studio.decodeEan13ScaleBarcode('12345').valid).toBe(false);
+
+    studio.addVeresiyeCustomer('Test Müşteri', '0555 000 00 00', 'Un & Yağ', 500, 1000);
     const createdId = studio.state().veresiye[0].id;
     studio.adjustVeresiye(createdId, -200);
     expect(studio.state().veresiye[0].balance).toBe(300);
+    studio.clearVeresiye(createdId);
+    expect(studio.state().veresiye[0].balance).toBe(0);
 
-    // Kafe Masa Adisyonu
+    studio.writeOffSktWaste('s1');
+    expect(studio.state().sktAlerts.find(a => a.id === 's1')?.writtenOff).toBe(true);
+  });
+
+  it('supports Hukuk e-SMM withholding/KDV calculation, Oto checklist & OEM part injection', () => {
+    const studio = TestBed.inject(SectorStudioService);
+
+    // Corporate client: 20% withholding + 20% VAT -> collectible == gross
+    const corp = studio.calculateEsmm(10000, true);
+    expect(corp.withholdingTax).toBe(2000);
+    expect(corp.netBeforeVat).toBe(8000);
+    expect(corp.vatAmount).toBe(2000);
+    expect(corp.totalCollectible).toBe(10000);
+
+    // Individual client: 0% withholding + 20% VAT -> collectible == 12000
+    const indiv = studio.calculateEsmm(10000, false);
+    expect(indiv.withholdingTax).toBe(0);
+    expect(indiv.totalCollectible).toBe(12000);
+
+    // Oto checklist toggle + OEM part cost addition
+    const jobBefore = studio.state().autoJobs[0];
+    const yagBefore = jobBefore.checklist.yag;
+    studio.toggleAutoChecklist(jobBefore.id, 'yag');
+    expect(studio.state().autoJobs[0].checklist.yag).toBe(!yagBefore);
+
+    const partsBefore = studio.state().autoJobs[0].partsCost;
+    studio.addPartToAutoJob(jobBefore.id, 'Bosch Balata', 1890);
+    expect(studio.state().autoJobs[0].partsCost).toBe(partsBefore + 1890);
+  });
+
+  it('supports Kafe KDS & table transfer, Klinik renewal, Tekstil voucher, Toptan pallets, Üretim QC & E-Ticaret desi/returns', () => {
+    const studio = TestBed.inject(SectorStudioService);
+
+    // Kafe KDS & transfer
     studio.addItemToTable('t2', 'Flat White', 135);
-    studio.addItemToTable('t2', 'Flat White', 135);
-    const closedTotal = studio.closeCafeTable('t2');
-    expect(closedTotal).toBe(270);
+    expect(studio.state().kitchenOrders[0].tableName).toBe('Masa 02');
+    expect(studio.transferCafeTable('t2', 't5')).toBe(true);
     expect(studio.state().cafeTables.find(t => t.id === 't2')?.status).toBe('Boş');
+    expect(studio.state().cafeTables.find(t => t.id === 't5')?.items.length).toBe(1);
+    expect(studio.closeCafeTable('t5')).toBe(135);
 
-    // Hukuk Bürosu Efor & Avans
-    const firstCase = studio.state().legalCases[0];
-    const beforeHours = firstCase.hoursLogged;
-    studio.logLegalHour(firstCase.id, 2);
-    expect(studio.state().legalCases[0].hoursLogged).toBe(beforeHours + 2);
+    // Klinik package renewal
+    const beforeSess = studio.state().appointments[0].remainingSessions;
+    studio.renewPackageSessions(studio.state().appointments[0].id, 6);
+    expect(studio.state().appointments[0].remainingSessions).toBe(beforeSess + 6);
 
-    // E-Ticaret Net Kâr Hesabı
-    const net = studio.computeMarketplaceNet({
-      id: 'mo-test',
-      orderNo: 'TY-1',
-      channel: 'Trendyol',
-      product: 'Barkod Okuyucu',
-      salePrice: 1000,
-      costPrice: 500,
-      commissionPct: 18,
-      shippingCost: 70,
-      status: 'Yeni'
+    // Tekstil gift voucher
+    const voucher = studio.createGiftVoucher('Deniz A.', 1250);
+    expect(voucher?.code.startsWith('MLF-')).toBe(true);
+    studio.toggleVoucherUsed(voucher!.id);
+    expect(studio.state().giftVouchers.find(v => v.id === voucher!.id)?.used).toBe(true);
+
+    // Toptan cash collection & pallet deposit return
+    const route = studio.state().wholesaleRoutes[0];
+    const cashBefore = route.collectedCash;
+    const palletsBefore = route.palletDepositCount;
+    studio.recordWholesaleCollection(route.id, 15000, 'cash');
+    studio.returnWholesalePallets(route.id, 4);
+    expect(studio.state().wholesaleRoutes[0].collectedCash).toBe(cashBefore + 15000);
+    expect(studio.state().wholesaleRoutes[0].palletDepositCount).toBe(palletsBefore - 4);
+
+    // Üretim QC status cycle
+    const job = studio.state().workshopJobs[0];
+    studio.cycleWorkshopQc(job.id);
+    expect(studio.state().workshopJobs[0].qcStatus).toBe('Geçti');
+
+    // E-Ticaret desi comparison & return shipping loss
+    const desi = studio.compareShippingDesi(30, 30, 30); // 27000 / 3000 = 9 desi
+    expect(desi.desi).toBe(9);
+    expect(desi.quotes.some(q => q.cheapest)).toBe(true);
+
+    const retLoss = studio.computeMarketplaceNet({
+      id: 'r1', orderNo: 'TY-R', channel: 'Trendyol', product: 'Test', sku: 'T1', shelf: 'A1',
+      salePrice: 500, costPrice: 250, commissionPct: 18, shippingCost: 80, status: 'İade'
     });
-    expect(net.commissionAmount).toBe(180);
-    expect(net.netProfit).toBe(250);
-    expect(net.marginPct).toBe(25);
+    expect(retLoss.netProfit).toBe(-160);
   });
 });
