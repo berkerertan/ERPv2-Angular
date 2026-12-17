@@ -186,6 +186,29 @@ export class AuthService {
         this.handleAuthResponse(response);
     }
 
+    /**
+     * Geliştirme / Demo önizleme ortamında 4 adımlı kurulum sihirbazından (/setup)
+     * müşterinin kendi şirket adı ve sektörüyle anında çalışan oturum başlatır.
+     * Üretim derlemesinde devre dışıdır.
+     */
+    startGuidedWorkspaceSession(fullName: string, companyName: string, plan: SubscriptionPlan = SubscriptionPlan.Pro): boolean {
+        if (environment.production) return false;
+        const response: AuthResponse = {
+            accessToken: 'demo-local-jwt-token',
+            refreshToken: 'demo-local-refresh-token',
+            accessTokenExpiresAtUtc: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+            userName: (fullName || 'İşletme Sahibi').trim(),
+            role: 'User',
+            tenantId: 'setup-tenant-' + Date.now(),
+            tenantName: (companyName || 'Multifo İşletmem').trim(),
+            subscriptionPlan: plan,
+            subscriptionStatus: SubscriptionStatus.Trial,
+            features: ['all']
+        };
+        this.handleAuthResponse(response);
+        return true;
+    }
+
     /** Abonelik planı seçenekleri */
     getSubscriptionPlans(): Observable<SubscriptionPlanOptionDto[]> {
         return this.http.get<SubscriptionPlanOptionDto[]>(`${this.apiUrl}/subscription-plans`);

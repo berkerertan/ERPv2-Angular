@@ -1,0 +1,371 @@
+<div class="setup-shell" [style.--sec-color]="selectedProfile().color">
+  <!-- Top Header -->
+  <header class="setup-topbar">
+    <a routerLink="/" class="setup-brand">
+      <div class="brand-sq-wrap">
+        <span class="brand-sq brand-sq--back"></span>
+        <span class="brand-sq brand-sq--front"></span>
+      </div>
+      <span class="brand-text">Multi<span class="brand-accent">fo</span></span>
+    </a>
+
+    <nav class="setup-steps" aria-label="Kurulum Adımları">
+      @for (item of [
+        { n: 1, label: 'İşletme Tipi' },
+        { n: 2, label: 'Modül Seçimi' },
+        { n: 3, label: 'Başlangıç Ayarları' },
+        { n: 4, label: 'Çalışma Alanını Başlat' }
+      ]; track item.n) {
+        <button
+          type="button"
+          class="step-chip"
+          [class.active]="step() === item.n"
+          [class.done]="step() > item.n"
+          (click)="goToStep($any(item.n))">
+          <span class="step-num">
+            @if (step() > item.n) { <span class="material-icons-outlined">check</span> }
+            @else { {{ item.n }} }
+          </span>
+          <span class="step-lbl">{{ item.label }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="setup-top-actions">
+      <a routerLink="/auth/login" [queryParams]="{ demo: 1, sector: 'all' }" class="btn-ghost-setup">
+        <span class="material-icons-outlined">apps</span>
+        Tam Demo (12 Sektör)
+      </a>
+    </div>
+  </header>
+
+  <main class="setup-body">
+    @if (errorMessage()) {
+      <div class="setup-alert">
+        <span class="material-icons-outlined">error_outline</span>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <!-- ===================================================
+         ADIM 1: İŞLETME TİPİ & PROFİL
+         =================================================== -->
+    @if (step() === 1) {
+      <section class="setup-card">
+        <div class="setup-card-head">
+          <div>
+            <span class="eyebrow">ADIM 1 / 4 · İŞLETME PROFİLİ</span>
+            <h1>Hangi sektörde hizmet veriyorsunuz?</h1>
+            <p>İşletme tipinizi seçin; Multifo ortak ERP modüllerini ve sektörünüze özel dikey araçları sizin için otomatik seçsin.</p>
+          </div>
+          <div class="selected-pill">
+            <span class="material-icons-outlined">{{ selectedProfile().icon }}</span>
+            <span>{{ selectedProfile().name }}</span>
+          </div>
+        </div>
+
+        <div class="sector-grid-12">
+          @for (sec of sectorService.sectors; track sec.id) {
+            <button
+              type="button"
+              class="sector-opt"
+              [class.active]="selectedSectorId() === sec.id"
+              [style.--item-color]="sec.color"
+              (click)="selectSector($any(sec.id))">
+              <span class="sector-opt-ico">
+                <span class="material-icons-outlined">{{ sec.icon }}</span>
+              </span>
+              <div class="sector-opt-copy">
+                <small>{{ sec.categoryGroup }}</small>
+                <strong>{{ sec.name }}</strong>
+              </div>
+            </button>
+          }
+        </div>
+
+        <div class="vertical-highlight">
+          <div class="vh-head">
+            <span class="material-icons-outlined">auto_awesome</span>
+            <strong>{{ selectedProfile().name }} için otomatik gelecek özel fonksiyonlar:</strong>
+          </div>
+          <div class="vh-grid">
+            @for (f of selectedProfile().specificFeatures; track f.title) {
+              <div class="vh-item">
+                <span class="material-icons-outlined">{{ f.icon }}</span>
+                <div>
+                  <strong>{{ f.title }}</strong>
+                  <p>{{ f.desc }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="identity-grid">
+          <label class="field">
+            <span>İşletme / Şirket Adınız</span>
+            <input type="text" [(ngModel)]="companyName" [placeholder]="selectedProfile().sampleCompany" />
+          </label>
+          <label class="field">
+            <span>Şehir</span>
+            <input type="text" [(ngModel)]="city" placeholder="İstanbul" />
+          </label>
+          <label class="field">
+            <span>Şube Sayısı</span>
+            <input type="number" min="1" max="100" [(ngModel)]="branchCount" />
+          </label>
+          <label class="field">
+            <span>Ekip Büyüklüğü</span>
+            <select [(ngModel)]="teamSize">
+              <option value="1-5">1 – 5 Kişi (Mikro KOBİ)</option>
+              <option value="6-20">6 – 20 Kişi (Büyüyen KOBİ)</option>
+              <option value="20+">20+ Kişi (Orta Ölçekli)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="setup-footer">
+          <a routerLink="/" class="btn-outline-setup">
+            <span class="material-icons-outlined">arrow_back</span>
+            Ana Sayfaya Dön
+          </a>
+          <button type="button" class="btn-lime-setup" (click)="nextStep()">
+            Modüllerimi Özelleştir
+            <span class="material-icons-outlined">arrow_forward</span>
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- ===================================================
+         ADIM 2: MODÜL & FONKSİYON ÖZELLEŞTİRME
+         =================================================== -->
+    @if (step() === 2) {
+      <section class="setup-card">
+        <div class="setup-card-head">
+          <div>
+            <span class="eyebrow">ADIM 2 / 4 · MULTIFUNCTIONAL MODÜL SEÇİMİ</span>
+            <h1>Yalnızca kullanacağınız modülleri açın</h1>
+            <p><strong>{{ selectedProfile().name }}</strong> için önerilen modülleri ön-seçtik. İstediğinizi kapatabilir veya yeni modül ekleyebilirsiniz — daha sonra da dilediğiniz an değiştirebilirsiniz.</p>
+          </div>
+          <div class="head-quick-btns">
+            <button type="button" class="btn-outline-setup btn-sm" (click)="resetToSectorRecommended()">Önerilenleri Seç</button>
+            <button type="button" class="btn-outline-setup btn-sm" (click)="selectAllModules()">Tümünü Aç (10/10)</button>
+          </div>
+        </div>
+
+        <div class="vertical-locked-banner">
+          <span class="material-icons-outlined">{{ selectedProfile().icon }}</span>
+          <div>
+            <strong>{{ selectedProfile().name }} Dikey Operasyon Stüdyosu — Otomatik Dahil ✓</strong>
+            <small>Sektörünüze özel tüm araçlar, resmi çıktılar ve anomali alarmları çalışma alanınızda hazır gelir.</small>
+          </div>
+          <span class="included-pill">{{ enabledModuleCount() }} / {{ sectorService.moduleCatalog.length }} Modül Seçili</span>
+        </div>
+
+        <div class="module-toggle-grid">
+          @for (mod of sectorService.moduleCatalog; track mod.key) {
+            @let active = isModuleSelected(mod.key);
+            @let rec = recommendedModules().has(mod.key);
+            <button
+              type="button"
+              class="module-card"
+              [class.active]="active"
+              [style.--mod-color]="mod.color"
+              (click)="toggleModuleSelection(mod.key)">
+              <div class="mc-top">
+                <span class="mc-ico"><span class="material-icons-outlined">{{ mod.icon }}</span></span>
+                <div class="mc-badges">
+                  @if (mod.core) { <span class="mc-tag mc-tag--core">Ortak Çekirdek</span> }
+                  @else if (rec) { <span class="mc-tag mc-tag--rec">Önerilen</span> }
+                </div>
+                <span class="mc-check">
+                  <span class="material-icons-outlined">{{ active ? 'check_box' : 'check_box_outline_blank' }}</span>
+                </span>
+              </div>
+              <strong>{{ mod.label }}</strong>
+              <p>{{ mod.desc }}</p>
+            </button>
+          }
+        </div>
+
+        <div class="setup-footer">
+          <button type="button" class="btn-outline-setup" (click)="prevStep()">
+            <span class="material-icons-outlined">arrow_back</span>
+            Geri
+          </button>
+          <button type="button" class="btn-lime-setup" (click)="nextStep()">
+            Başlangıç Ayarlarına Geç
+            <span class="material-icons-outlined">arrow_forward</span>
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- ===================================================
+         ADIM 3: BAŞLANGIÇ TERCİHLERİ & ŞABLON
+         =================================================== -->
+    @if (step() === 3) {
+      <section class="setup-card">
+        <div class="setup-card-head">
+          <div>
+            <span class="eyebrow">ADIM 3 / 4 · ÇALIŞMA ALANI HAZIRLIĞI</span>
+            <h1>İşletmenizin çalışma düzenini belirleyin</h1>
+            <p>Örnek verilerle hemen keşfetmeye başlayabilir veya temiz bir başlangıç yapabilirsiniz.</p>
+          </div>
+        </div>
+
+        <div class="choice-grid-2">
+          <button type="button" class="choice-card" [class.active]="seedSampleData" (click)="seedSampleData = true">
+            <span class="material-icons-outlined">auto_awesome</span>
+            <div>
+              <strong>Hazır Örnek Verilerle Başla (Önerilen)</strong>
+              <p>{{ selectedProfile().name }} için hazır örnek kayıtlar, raporlar ve 3D depo şablonlarıyla sistemi saniyeler içinde deneyimleyin.</p>
+            </div>
+          </button>
+          <button type="button" class="choice-card" [class.active]="!seedSampleData" (click)="seedSampleData = false">
+            <span class="material-icons-outlined">cleaning_services</span>
+            <div>
+              <strong>Temiz Başlangıç</strong>
+              <p>Sadece kendi ürünlerinizi, müşterilerinizi ve faturalarınızı girerek sıfırdan temiz kurulum yapın.</p>
+            </div>
+          </button>
+        </div>
+
+        <div class="identity-grid">
+          <label class="field">
+            <span>Varsayılan KDV Oranı</span>
+            <select [(ngModel)]="defaultVatRate">
+              <option [ngValue]="20">%20 (Standart Genel KDV)</option>
+              <option [ngValue]="10">%10 (İndirimli Gıda / Tekstil / Hizmet)</option>
+              <option [ngValue]="1">%1 (Temel Gıda)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Ana Para Birimi</span>
+            <select [(ngModel)]="currency">
+              <option value="TRY">TRY (₺ Türk Lirası)</option>
+              <option value="USD">USD ($ ABD Doları)</option>
+              <option value="EUR">EUR (€ Euro)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Paket Seçimi (14 Gün Ücretsiz)</span>
+            <select [(ngModel)]="selectedPlan">
+              <option value="starter">Başlangıç — ₺299/ay (1 şube · 3 kullanıcı)</option>
+              <option value="pro">Profesyonel — ₺699/ay (3 şube · 10 kullanıcı)</option>
+              <option value="enterprise">Kurumsal — ₺1.499/ay (Sınırsız şube &amp; kullanıcı)</option>
+            </select>
+          </label>
+          <div class="field">
+            <span>Arayüz Teması</span>
+            <button type="button" class="theme-switch-btn" (click)="themeService.toggle()">
+              <span class="material-icons-outlined">{{ themeService.isDark() ? 'dark_mode' : 'light_mode' }}</span>
+              <span>{{ themeService.isDark() ? 'Midnight Slate (Gece Modu)' : 'Aydınlık Mod (Gündüz)' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="summary-preview-box">
+          <div><span>İşletme</span><strong>{{ companyName || selectedProfile().sampleCompany }} ({{ city }})</strong></div>
+          <div><span>Sektör Profili</span><strong>{{ selectedProfile().name }}</strong></div>
+          <div><span>Aktif Modüller</span><strong>{{ enabledModuleCount() }} Ortak Modül + Dikey Stüdyo</strong></div>
+          <div><span>KDV / Para Birimi</span><strong>%{{ defaultVatRate }} · {{ currency }}</strong></div>
+        </div>
+
+        <div class="setup-footer">
+          <button type="button" class="btn-outline-setup" (click)="prevStep()">
+            <span class="material-icons-outlined">arrow_back</span>
+            Geri
+          </button>
+          <button type="button" class="btn-lime-setup" (click)="nextStep()">
+            Son Adıma Geç
+            <span class="material-icons-outlined">arrow_forward</span>
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- ===================================================
+         ADIM 4: HESAP & ÇALIŞMA ALANINI BAŞLAT
+         =================================================== -->
+    @if (step() === 4) {
+      <section class="setup-card">
+        <div class="setup-card-head">
+          <div>
+            <span class="eyebrow">ADIM 4 / 4 · HAZIRSINIZ!</span>
+            <h1>{{ companyName || selectedProfile().sampleCompany }} için Multifo hazır</h1>
+            <p>
+              @if (authService.isAuthenticated()) {
+                Ayarlarınızı mevcut çalışma alanınıza anında uygulayıp kişiselleştirilmiş panelinize geçebilirsiniz.
+              } @else {
+                Bilgilerinizi girerek hesabınızı oluşturun veya kredi kartı olmadan 14 günlük çalışma alanınızı tek tıkla hemen açın.
+              }
+            </p>
+          </div>
+        </div>
+
+        @if (authService.isAuthenticated()) {
+          <div class="instant-launch-box">
+            <span class="material-icons-outlined">rocket_launch</span>
+            <div>
+              <strong>Mevcut Oturuma Uygula</strong>
+              <p>Menü, Dashboard ve Sektör Stüdyosu seçtiğiniz <b>{{ selectedProfile().name }}</b> profili ve <b>{{ enabledModuleCount() }} modül</b> ile anında yeniden düzenlenir.</p>
+            </div>
+            <button type="button" class="btn-lime-setup" (click)="applyToCurrentSession()">
+              Ayarları Uygula &amp; Panelime Git
+              <span class="material-icons-outlined">arrow_forward</span>
+            </button>
+          </div>
+        } @else {
+          <div class="instant-launch-box">
+            <span class="material-icons-outlined">bolt</span>
+            <div>
+              <strong>Anında Keşfet — 14 Günlük Çalışma Alanını Hemen Başlat</strong>
+              <p>Form beklemeden <b>{{ companyName || selectedProfile().sampleCompany }}</b> adına seçtiğiniz <b>{{ enabledModuleCount() }} modül</b> ve <b>{{ selectedProfile().shortName }} Stüdyosu</b> ile içeri girin.</p>
+            </div>
+            <button type="button" class="btn-lime-setup" (click)="launchWorkspace(true)">
+              Hemen Panelimi Aç
+              <span class="material-icons-outlined">rocket_launch</span>
+            </button>
+          </div>
+
+          <div class="divider-or"><span>veya e-posta ile kalıcı hesap oluştur</span></div>
+
+          <div class="identity-grid">
+            <label class="field">
+              <span>Ad Soyad</span>
+              <input type="text" [(ngModel)]="fullName" placeholder="Ahmet Yılmaz" />
+            </label>
+            <label class="field">
+              <span>İş E-postası</span>
+              <input type="email" [(ngModel)]="email" placeholder="ahmet@isletmem.com.tr" />
+            </label>
+            <label class="field">
+              <span>Güçlü Şifre</span>
+              <input type="password" [(ngModel)]="password" placeholder="En az 8 karakter, büyük/küçük harf & rakam" />
+            </label>
+          </div>
+
+          <label class="terms-row">
+            <input type="checkbox" [(ngModel)]="agreeTerms" />
+            <span><a routerLink="/kullanim-kosullari" target="_blank">Kullanım Koşulları</a> ve <a routerLink="/gizlilik-politikasi" target="_blank">Gizlilik Politikası</a>'nı kabul ediyorum.</span>
+          </label>
+        }
+
+        <div class="setup-footer">
+          <button type="button" class="btn-outline-setup" (click)="prevStep()">
+            <span class="material-icons-outlined">arrow_back</span>
+            Geri
+          </button>
+          @if (!authService.isAuthenticated()) {
+            <button type="button" class="btn-lime-setup" [disabled]="isSubmitting()" (click)="launchWorkspace(false)">
+              <span class="material-icons-outlined">verified</span>
+              {{ isSubmitting() ? 'Kuruluyor...' : 'Hesabımı Oluştur & Başlat' }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+  </main>
+</div>

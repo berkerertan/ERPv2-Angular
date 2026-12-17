@@ -277,7 +277,11 @@ export class HeaderComponent {
     }
 
     selectSectorProfile(id: SectorId, openStudio = false): void {
-        this.sectorService.setSector(id);
+        if (id === 'all') {
+            this.sectorService.resetToFullDemo();
+        } else {
+            this.sectorService.setSector(id, true);
+        }
         this.closeMenus();
         if (openStudio || id !== 'all') {
             this.router.navigate(['/sector-studio'], id !== 'all' ? { queryParams: { sector: id } } : undefined);

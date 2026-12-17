@@ -88,6 +88,45 @@ export class DashboardComponent implements OnInit {
         this.aiPlanMode() === 'sector' ? this.sectorAnomalyCards() : this.aiActionCards()
     );
 
+    readonly visibleModuleCards = computed<ModuleCard[]>(() =>
+        this.moduleCards().filter(card => this.sectorProfile.isRouteEnabled(card.route))
+    );
+
+    readonly onboardingChecklist = computed(() => {
+        const profile = this.sectorProfile.activeProfile();
+        const done = new Set(this.sectorProfile.workspaceConfig().completedOnboardingSteps);
+        const firstActionRoute = this.sectorProfile.isRouteEnabled('/pos')
+            ? '/pos'
+            : this.sectorProfile.isRouteEnabled('/invoices/efatura')
+                ? '/invoices/efatura'
+                : '/cari-accounts/buyers';
+        const firstActionLabel = firstActionRoute === '/pos'
+            ? 'Hızlı Satış (POS) / Kasa Modunu Dene'
+            : firstActionRoute === '/invoices/efatura'
+                ? 'İlk e-Fatura Taslağını Oluştur'
+                : 'İlk Cari Hesabını Ekle';
+
+        return [
+            { id: 'studio', label: `${profile.shortName} Dikey Stüdyosunu Aç`, route: '/sector-studio', icon: profile.icon, done: done.has('studio') },
+            { id: 'first-op', label: firstActionLabel, route: firstActionRoute, icon: 'bolt', done: done.has('first-op') },
+            { id: 'modules', label: 'Modülleri İncele / Özelleştir', route: '/setup', queryParams: { step: '2' }, icon: 'tune', done: done.has('modules') },
+            { id: 'ai', label: 'AI Asistan ile Anomali Taraması Yap', route: '', icon: 'auto_awesome', done: done.has('ai') }
+        ];
+    });
+
+    readonly onboardingDoneCount = computed(() =>
+        this.onboardingChecklist().filter(item => item.done).length
+    );
+
+    onChecklistAction(id: string): void {
+        if (!this.sectorProfile.workspaceConfig().completedOnboardingSteps.includes(id)) {
+            this.sectorProfile.toggleOnboardingStep(id);
+        }
+        if (id === 'ai') {
+            this.copilot.open('Sektörümdeki canlı anomali ve riskleri tara');
+        }
+    }
+
     readonly currentMonthLabel = new Intl.DateTimeFormat('tr-TR', { month: 'long' }).format(new Date());
 
     // Hero inline KPI metrics

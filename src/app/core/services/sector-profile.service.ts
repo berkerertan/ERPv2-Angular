@@ -21,6 +21,128 @@ export interface SectorSpecificFeature {
   icon: string;
 }
 
+export type ModuleKey =
+  | 'pos'
+  | 'inventory'
+  | 'warehouse3d'
+  | 'operations'
+  | 'commerce'
+  | 'afterSales'
+  | 'cari'
+  | 'finance'
+  | 'einvoice'
+  | 'enterprise';
+
+export interface ModuleToggleDef {
+  key: ModuleKey;
+  label: string;
+  desc: string;
+  icon: string;
+  color: string;
+  routes: string[];
+  core?: boolean;
+}
+
+export interface WorkspaceSetupConfig {
+  companyName: string;
+  city: string;
+  branchCount: number;
+  teamSize: '1-5' | '6-20' | '20+';
+  defaultVatRate: 20 | 10 | 1;
+  currency: 'TRY' | 'USD' | 'EUR';
+  seedSampleData: boolean;
+  enabledModules: ModuleKey[] | null;
+  completedOnboardingSteps: string[];
+  onboardingBannerDismissed: boolean;
+  setupCompleted: boolean;
+}
+
+export const ERP_MODULE_CATALOG: ModuleToggleDef[] = [
+  {
+    key: 'pos',
+    label: 'Hızlı Satış & Dokunmatik Kasa (POS)',
+    desc: 'Barkodlu hızlı satış, tam ekran dokunmatik kasa modu, parçalı ödeme ve fiş yazdırma.',
+    icon: 'point_of_sale',
+    color: '#4E956A',
+    routes: ['/pos']
+  },
+  {
+    key: 'inventory',
+    label: 'Ürünler, Barkod & Stok Sayımı',
+    desc: 'Ürün kataloğu, stok giriş/çıkış hareketleri, barkod/raf etiketi ve sayım modülü.',
+    icon: 'inventory_2',
+    color: '#DC6F31',
+    routes: ['/products', '/stock-movements', '/inventory-count', '/label-print']
+  },
+  {
+    key: 'warehouse3d',
+    label: 'Depolar & 3D Depo Maketi',
+    desc: '3 boyutlu mimari depo tasarımı, kat/raf yerleşimi ve saha personeli malzeme bulucu.',
+    icon: 'view_in_ar',
+    color: '#B9FF66',
+    routes: ['/warehouses', '/warehouse-map']
+  },
+  {
+    key: 'operations',
+    label: 'Lojistik, İrsaliye, Üretim (BOM) & Fason',
+    desc: 'Sevkiyat/kargo, MRP kritik stok, seri/lot/SKT, üretim reçeteleri ve fason takip.',
+    icon: 'local_shipping',
+    color: '#3D55B6',
+    routes: ['/hub/operations', '/waybills', '/production', '/lot-tracking']
+  },
+  {
+    key: 'commerce',
+    label: 'Satış, Teklif, CRM, B2B & E-Ticaret',
+    desc: 'Siparişler, teklif hazırlama, satın alma, CRM satış hunisi, B2B bayi ve pazaryeri.',
+    icon: 'rocket_launch',
+    color: '#BC5FCF',
+    routes: ['/sales-orders', '/purchase-orders', '/quotes', '/hub/commerce', '/ecommerce-returns', '/crm-pipeline', '/b2b-portal']
+  },
+  {
+    key: 'afterSales',
+    label: 'Teknik Servis, Garanti & Kalite Kontrol',
+    desc: 'Servis kayıtları, garanti takibi, müşteri SLA masası, KK/NCR ve tedarikçi karnesi.',
+    icon: 'build_circle',
+    color: '#C55050',
+    routes: ['/hub/after-sales', '/service-warranty', '/supplier-scorecard']
+  },
+  {
+    key: 'cari',
+    label: 'Alıcı & Tedarikçi Carileri',
+    desc: 'Müşteri/müvekkil/bayi ve tedarikçi bakiyeleri, ekstreler ve cari risk takibi.',
+    icon: 'people',
+    color: '#459BBE',
+    routes: ['/cari-accounts'],
+    core: true
+  },
+  {
+    key: 'finance',
+    label: 'Banka, Kasa, Tahsilat & Çek/Senet',
+    desc: 'Banka/kasa hareketleri, tahsilat planları, masraf, bütçe, P&L ve vergi takvimi.',
+    icon: 'account_balance_wallet',
+    color: '#4E956A',
+    routes: ['/treasury', '/finance-movements', '/collection-plans', '/checks-bills', '/hub/finance-ops', '/chart-of-accounts'],
+    core: true
+  },
+  {
+    key: 'einvoice',
+    label: 'e-Fatura & e-Arşiv',
+    desc: 'GİB uyumlu e-Fatura, e-Arşiv fatura düzenleme, taslak yönetimi ve dışa aktarım.',
+    icon: 'verified',
+    color: '#3D55B6',
+    routes: ['/invoices'],
+    core: true
+  },
+  {
+    key: 'enterprise',
+    label: 'İK, Bordro, Onaylar, Raporlar & Evrak Kasası',
+    desc: 'Personel izin/bordro, puantaj, sabit kıymet, filo, evrak tarayıcı ve yönetici raporları.',
+    icon: 'corporate_fare',
+    color: '#BC5FCF',
+    routes: ['/hub/enterprise', '/reports', '/companies', '/branches', '/document-scanner', '/excel-import', '/activity-log']
+  }
+];
+
 export interface SectorProfile {
   id: SectorId;
   name: string;
@@ -37,6 +159,21 @@ export interface SectorProfile {
 }
 
 const STORAGE_KEY = 'multifo_sector_profile';
+const WORKSPACE_CONFIG_KEY = 'multifo_workspace_setup';
+
+const DEFAULT_WORKSPACE_CONFIG: WorkspaceSetupConfig = {
+  companyName: 'Multifo Demo İşletme A.Ş.',
+  city: 'İstanbul',
+  branchCount: 1,
+  teamSize: '6-20',
+  defaultVatRate: 20,
+  currency: 'TRY',
+  seedSampleData: true,
+  enabledModules: null,
+  completedOnboardingSteps: [],
+  onboardingBannerDismissed: false,
+  setupCompleted: false
+};
 
 export const FULL_DEMO_PROFILE: SectorProfile = {
   id: 'all',
@@ -286,10 +423,13 @@ export const SECTOR_PROFILES: SectorProfile[] = [
 export class SectorProfileService {
   readonly allProfile = FULL_DEMO_PROFILE;
   readonly sectors = SECTOR_PROFILES;
+  readonly moduleCatalog = ERP_MODULE_CATALOG;
 
   private readonly activeSectorSignal = signal<SectorId>(this.loadInitialSector());
+  private readonly workspaceConfigSignal = signal<WorkspaceSetupConfig>(this.loadWorkspaceConfig());
 
   readonly activeSectorId = this.activeSectorSignal.asReadonly();
+  readonly workspaceConfig = this.workspaceConfigSignal.asReadonly();
 
   readonly activeProfile = computed<SectorProfile>(() => {
     const id = this.activeSectorSignal();
@@ -297,9 +437,40 @@ export class SectorProfileService {
     return this.sectors.find(s => s.id === id) ?? this.allProfile;
   });
 
-  readonly isFullDemo = computed(() => this.activeSectorSignal() === 'all');
+  readonly isFullDemo = computed(() =>
+    this.activeSectorSignal() === 'all' && this.workspaceConfigSignal().enabledModules === null
+  );
 
-  setSector(id: SectorId): void {
+  readonly effectiveEnabledModules = computed<Set<ModuleKey>>(() => {
+    const custom = this.workspaceConfigSignal().enabledModules;
+    if (custom !== null) {
+      return new Set<ModuleKey>(custom);
+    }
+    return new Set<ModuleKey>(this.getDefaultModulesForSector(this.activeSectorSignal()));
+  });
+
+  getDefaultModulesForSector(id: SectorId): ModuleKey[] {
+    if (id === 'all') {
+      return this.moduleCatalog.map(m => m.key);
+    }
+    const profile = this.sectors.find(s => s.id === id);
+    if (!profile || profile.allowedRoutes === '*') {
+      return this.moduleCatalog.map(m => m.key);
+    }
+    const routes = profile.allowedRoutes;
+    return this.moduleCatalog
+      .filter(mod =>
+        mod.core ||
+        mod.routes.some(r => routes.some(ar => r === ar || r.startsWith(ar + '/') || ar.startsWith(r + '/')))
+      )
+      .map(m => m.key);
+  }
+
+  isModuleEnabled(key: ModuleKey): boolean {
+    return this.effectiveEnabledModules().has(key);
+  }
+
+  setSector(id: SectorId, resetCustomModules = true): void {
     const valid = id === 'all' || this.sectors.some(s => s.id === id);
     const next: SectorId = valid ? id : 'all';
     this.activeSectorSignal.set(next);
@@ -308,6 +479,50 @@ export class SectorProfileService {
     } catch {
       // Storage unavailable (private browsing/SSR)
     }
+    if (resetCustomModules) {
+      this.patchWorkspaceConfig({ enabledModules: null });
+    }
+  }
+
+  resetToFullDemo(): void {
+    this.setSector('all', true);
+    this.patchWorkspaceConfig({
+      companyName: 'Multifo Demo İşletme A.Ş.',
+      enabledModules: null,
+      setupCompleted: false
+    });
+  }
+
+  toggleModule(key: ModuleKey): void {
+    const current = new Set(this.effectiveEnabledModules());
+    if (current.has(key)) current.delete(key);
+    else current.add(key);
+    this.patchWorkspaceConfig({ enabledModules: Array.from(current) });
+  }
+
+  completeWorkspaceSetup(sectorId: SectorId, config: Partial<WorkspaceSetupConfig>): void {
+    const nextSector: SectorId = sectorId === 'all' || this.sectors.some(s => s.id === sectorId) ? sectorId : 'bakkal-market';
+    this.activeSectorSignal.set(nextSector);
+    try {
+      localStorage.setItem(STORAGE_KEY, nextSector);
+    } catch {
+      // ignore
+    }
+    this.patchWorkspaceConfig({
+      ...config,
+      setupCompleted: true,
+      onboardingBannerDismissed: false
+    });
+  }
+
+  toggleOnboardingStep(stepId: string): void {
+    const cur = this.workspaceConfigSignal().completedOnboardingSteps;
+    const next = cur.includes(stepId) ? cur.filter(x => x !== stepId) : [...cur, stepId];
+    this.patchWorkspaceConfig({ completedOnboardingSteps: next });
+  }
+
+  dismissOnboardingBanner(): void {
+    this.patchWorkspaceConfig({ onboardingBannerDismissed: true });
   }
 
   getProfileById(id: string | null | undefined): SectorProfile | null {
@@ -317,12 +532,40 @@ export class SectorProfileService {
   }
 
   isRouteEnabled(route: string): boolean {
+    const cleanRoute = route.split('?')[0];
+    if (
+      cleanRoute === '/dashboard' ||
+      cleanRoute === '/sector-studio' ||
+      cleanRoute === '/profile' ||
+      cleanRoute === '/setup'
+    ) {
+      return true;
+    }
+
+    const customModules = this.workspaceConfigSignal().enabledModules;
+    if (customModules !== null) {
+      const enabledSet = new Set(customModules);
+      const ownerMod = this.moduleCatalog.find(mod =>
+        mod.routes.some(prefix => cleanRoute === prefix || cleanRoute.startsWith(prefix + '/'))
+      );
+      return ownerMod ? enabledSet.has(ownerMod.key) : true;
+    }
+
     const profile = this.activeProfile();
     if (profile.allowedRoutes === '*') return true;
-    const cleanRoute = route.split('?')[0];
     return profile.allowedRoutes.some(prefix =>
       cleanRoute === prefix || cleanRoute.startsWith(prefix + '/')
     );
+  }
+
+  private patchWorkspaceConfig(patch: Partial<WorkspaceSetupConfig>): void {
+    const next: WorkspaceSetupConfig = { ...this.workspaceConfigSignal(), ...patch };
+    this.workspaceConfigSignal.set(next);
+    try {
+      localStorage.setItem(WORKSPACE_CONFIG_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
   }
 
   private loadInitialSector(): SectorId {
@@ -335,5 +578,17 @@ export class SectorProfileService {
       // ignore
     }
     return 'all';
+  }
+
+  private loadWorkspaceConfig(): WorkspaceSetupConfig {
+    try {
+      const raw = localStorage.getItem(WORKSPACE_CONFIG_KEY);
+      if (raw) {
+        return { ...DEFAULT_WORKSPACE_CONFIG, ...(JSON.parse(raw) as Partial<WorkspaceSetupConfig>) };
+      }
+    } catch {
+      // ignore
+    }
+    return { ...DEFAULT_WORKSPACE_CONFIG };
   }
 }

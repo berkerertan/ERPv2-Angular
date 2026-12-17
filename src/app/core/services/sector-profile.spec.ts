@@ -214,4 +214,42 @@ describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
     const legalAlerts = copilot.getSectorAnomalyAlerts();
     expect(legalAlerts.some(a => a.id === 'sec-uyap')).toBe(true);
   });
+
+  it('supports 4-step guided workspace setup with custom module toggles, onboarding checklist & Full Demo reset', () => {
+    const sector = TestBed.inject(SectorProfileService);
+
+    // Complete guided setup for a law office with ONLY cari, finance, einvoice enabled
+    sector.completeWorkspaceSetup('hukuk-danismanlik', {
+      companyName: 'Kaya & Ortakları Hukuk',
+      city: 'Ankara',
+      branchCount: 2,
+      teamSize: '6-20',
+      defaultVatRate: 20,
+      currency: 'TRY',
+      enabledModules: ['cari', 'finance', 'einvoice']
+    });
+
+    expect(sector.workspaceConfig().setupCompleted).toBe(true);
+    expect(sector.workspaceConfig().companyName).toBe('Kaya & Ortakları Hukuk');
+    expect(sector.isRouteEnabled('/treasury')).toBe(true);
+    expect(sector.isRouteEnabled('/invoices/efatura')).toBe(true);
+    expect(sector.isRouteEnabled('/sector-studio')).toBe(true);
+    // Disabled modules are cleanly hidden
+    expect(sector.isRouteEnabled('/pos')).toBe(false);
+    expect(sector.isRouteEnabled('/warehouses')).toBe(false);
+
+    // User dynamically enables 3D Warehouse later
+    sector.toggleModule('warehouse3d');
+    expect(sector.isRouteEnabled('/warehouses')).toBe(true);
+
+    // Onboarding checklist tracking
+    sector.toggleOnboardingStep('studio');
+    expect(sector.workspaceConfig().completedOnboardingSteps).toContain('studio');
+
+    // Resetting to Full Demo unlocks all modules & all 12 sectors
+    sector.resetToFullDemo();
+    expect(sector.isFullDemo()).toBe(true);
+    expect(sector.isRouteEnabled('/pos')).toBe(true);
+    expect(sector.isRouteEnabled('/hub/operations')).toBe(true);
+  });
 });

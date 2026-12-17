@@ -166,8 +166,9 @@ Son güncelleme: 2026-12-17
   - [x] **Üretim/Atölye:** **Fason Sanal Depo & Dönüş Fire Mutabakatı** (dış atölyedeki mal + fire + fason işçilik maliyeti).
   - [x] **E-Ticaret:** **Güvenlik Stoğu (Buffer Stock) Overselling Ceza Kalkanı** + Pazaryeri Hakediş/Ceza Mutabakatı.
   - [x] **Çekirdek ERP Köprüleri:** Sektör Stüdyosu'ndan tek tıkla e-Fatura/e-Arşiv taslak aktarımı ve POS/Cari hızlı geçişi.
-- **Faz 4 (Kısmen Tamamlandı — Devam Ediyor):**
+- **Faz 4 (Tamamlandı — Uçtan Uca Müşteri Yolculuğu & Modüler Kurulum):**
+  - [x] **4 Adımlı Akıllı İşletme Kurulum Sihirbazı (`/setup`):** Ana sayfadan seçilen işletme tipini devralır → Şirket/Ekip Profili → 10 ERP Modülünü Canlı Aç/Kapat (`enabledModules`) → Hazır Örnek Veri / KDV / Para Birimi / Tema → Tek Tık Kişiselleştirilmiş Çalışma Alanı Başlatma.
+  - [x] **Kişiselleştirilmiş Patron Dashboard'u (`/dashboard`):** Şirket adı rozeti, sektöre özel 4 adımlı İlk Başlangıç Rehberi (`0/4` ilerleme), aktif modüllere göre süzülen Bento kartları ve `Genel ERP` / `Sektörel Anomaliler` tek tık radarı.
   - [x] **Sektör Stüdyosu ↔ Çekirdek ERP Canlı Veri Köprüleri:** e-Fatura ekranında bekleyen sektör taslağı otomatik form doldurma, POS sepet aktarımı ve POS `Veresiye` satışının doğrudan Veresiye Defterine yazılması.
-  - [x] **Sektöre Duyarlı Multifo AI Copilot (`Ctrl+I`):** 12 sektördeki canlı anomalileri (veresiye limiti, marj altı fiyat, UYAP kesin süre, SLA ihlali, hakediş farkı, araç sayım açığı) gerçek kayıtlarla raporlama.
-  - [x] **30 Saniyelik Patron Anomali Radarı (`/dashboard`):** Dashboard üst şeridinde `Genel ERP` / `Sektörel Anomaliler` tek tık geçişi.
-  - [ ] **Sıradaki (Faz 4B):** Backend Multi-Tenant `Tenant.SectorKey` yetkilendirme API'si, e-Arşiv/e-SMM tek tık resmi gönderim köprüsü, mobil saha PWA ve fiziksel barkod terazi / Bluetooth termal yazıcı donanım köprüleri.
+  - [x] **Sektöre Duyarlı Multifo AI Copilot (`Ctrl+I`):** 12 sektördeki canlı anomalileri gerçek kayıtlarla raporlama.
+- **Faz 5 (Sıradaki):** Backend Multi-Tenant `Tenant.SectorKey` & `EnabledModules[]` kalıcı API entegrasyonu, e-Arşiv/e-SMM tek tık resmi gönderim, mobil saha PWA ve fiziksel barkod terazi / Bluetooth termal yazıcı donanım köprüleri.

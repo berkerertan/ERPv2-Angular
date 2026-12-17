@@ -40,9 +40,11 @@ import {
 import { InvoiceType } from '../models/invoice.model';
 import { environment } from '../../../environments/environment';
 
-// ── Demo kullanıcı kontrolü ───────────────────────────────────────────────────
+// ── Demo / Yerel Kurulum Önizleme kullanıcı kontrolü ───────────────────────────
 function isDemoUser(): boolean {
     try {
+        const token = localStorage.getItem('multifo_token');
+        if (token === 'demo-local-jwt-token') return true;
         const u = localStorage.getItem('multifo_user');
         return !!u && JSON.parse(u)?.userName === 'demo';
     } catch { return false; }

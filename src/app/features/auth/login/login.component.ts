@@ -111,7 +111,11 @@ export class LoginComponent implements OnInit {
         }
         // Demo hesabında varsayılan olarak TÜM 12 sektör ve 50+ modül açık gelir;
         // ana sayfadan belirli bir sektör önizlemesi seçildiyse o sektör açılır.
-        this.sectorService.setSector(this.requestedDemoSector ?? 'all');
+        if (!this.requestedDemoSector || this.requestedDemoSector === 'all') {
+            this.sectorService.resetToFullDemo();
+        } else {
+            this.sectorService.setSector(this.requestedDemoSector, true);
+        }
         this.infoMessage.set('Demo ortamı açılıyor...');
         this.submitLogin('demo', 'Test123!');
     }

@@ -9,6 +9,11 @@ export const routes: Routes = [
         pathMatch: 'full'
     },
     {
+        path: 'setup',
+        loadComponent: () => import('./features/setup-wizard/setup-wizard.component').then(m => m.SetupWizardComponent),
+        title: 'İşletme Kurulum Sihirbazı | Multifo'
+    },
+    {
         path: 'gizlilik-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'privacy' },

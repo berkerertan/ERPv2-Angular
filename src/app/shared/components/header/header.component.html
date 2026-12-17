@@ -68,12 +68,17 @@
             <div class="dropdown sector-dropdown" (click)="$event.stopPropagation()">
                 <div class="sector-dd-head">
                     <div>
-                        <h4>İşletme Tipi Profili</h4>
-                        <small>Full Demo tüm 12 sektörü açık tutar; dilerseniz tek sektörü önizleyin.</small>
+                        <h4>İşletme Tipi &amp; Modüller</h4>
+                        <small>Full Demo tüm 12 sektörü açık tutar; dilerseniz modüllerinizi özelleştirin.</small>
                     </div>
-                    <a routerLink="/sector-studio" class="sector-dd-studio-link" (click)="closeMenus()">
-                        Stüdyoyu Aç
-                    </a>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <a routerLink="/setup" [queryParams]="{ step: 2 }" class="sector-dd-studio-link" (click)="closeMenus()">
+                            Modülleri Özelleştir
+                        </a>
+                        <a routerLink="/sector-studio" class="sector-dd-studio-link" (click)="closeMenus()">
+                            Stüdyo
+                        </a>
+                    </div>
                 </div>
 
                 <button

@@ -30,7 +30,11 @@
                 <button class="btn btn-ghost btn-sm" (click)="logout()">Çıkış</button>
             } @else {
                 <a routerLink="/auth/login" class="btn btn-ghost btn-sm">Giriş Yap</a>
-                <a routerLink="/auth/login" [queryParams]="{ demo: 1 }" class="btn btn-primary btn-sm">
+                <a routerLink="/setup" class="btn btn-outline btn-sm">
+                    <span class="material-icons-outlined">tune</span>
+                    Kuruluma Başla
+                </a>
+                <a routerLink="/auth/login" [queryParams]="{ demo: 1, sector: 'all' }" class="btn btn-primary btn-sm">
                     <span class="material-icons-outlined">play_circle</span>
                     Demo'yu Dene
                 </a>
@@ -182,6 +186,13 @@
             </p>
         </div>
 
+        <div class="journey-strip">
+            <div class="journey-step"><span>1</span><div><strong>İşletme Tipini Seç</strong><small>12 sektörden birini belirle</small></div></div>
+            <div class="journey-step"><span>2</span><div><strong>Modüllerini Özelleştir</strong><small>İstediğini aç veya kapat</small></div></div>
+            <div class="journey-step"><span>3</span><div><strong>Ayarları Belirle</strong><small>KDV, para birimi &amp; şablon</small></div></div>
+            <div class="journey-step"><span>4</span><div><strong>Hazır ERP ile Başla</strong><small>Sektör Stüdyosu + AI Copilot</small></div></div>
+        </div>
+
         <div class="sector-cat-bar">
             @for (cat of sectorCategories; track cat) {
                 <button
@@ -227,9 +238,9 @@
                     </div>
                 </div>
                 <div class="sector-detail-ctas">
-                    <a routerLink="/auth/register" [queryParams]="{ sector: active.id }" class="btn btn-primary">
+                    <a routerLink="/setup" [queryParams]="{ sector: active.id }" class="btn btn-primary">
                         <span class="material-icons-outlined">rocket_launch</span>
-                        Bu Sektörle Başla
+                        Bu Sektörle Kuruluma Başla
                     </a>
                     <a routerLink="/auth/login" [queryParams]="{ demo: 1, sector: active.id }" class="btn btn-outline">
                         <span class="material-icons-outlined">visibility</span>
