@@ -12,6 +12,9 @@ import { MaintenanceCmmsService } from './maintenance-cmms.service';
 import { ProductionService } from './production.service';
 import { AccountingService } from './accounting.service';
 import { CollectionPlanService } from './collection-plan.service';
+import { SectorProfileService } from './sector-profile.service';
+import { SectorStudioService } from './sector-studio.service';
+import { SectorPainkillersService } from './sector-painkillers.service';
 
 export interface CopilotMetricChip {
     label: string;
@@ -76,6 +79,7 @@ function normalizeTr(text: string): string {
 
 export function classifyCopilotIntent(query: string): string {
     const q = normalizeTr(query);
+    if (/(sektor|anomali|veresiye|uyap|kesin sure|zararina|marj alti|sla|hakedis|tampon|overselling|z rapor|asorti|arac depo|plasiyer|dava|durusma)/.test(q)) return 'sector_anomalies';
     if (/(stok|kritik|mrp|depo|ikmal|transfer|eksik)/.test(q)) return 'stock';
     if (/(nakit|kasa|banka|pos|valor|likidite|bloke|ekstre)/.test(q)) return 'cash';
     if (/(alacak|tahsilat|vade|gecik|borclu|whatsapp|risk)/.test(q)) return 'collections';
@@ -101,6 +105,9 @@ export class ErpCopilotService {
     private productionService = inject(ProductionService);
     private accountingService = inject(AccountingService);
     private collectionPlanService = inject(CollectionPlanService);
+    private sectorProfile = inject(SectorProfileService);
+    private sectorStudio = inject(SectorStudioService);
+    private sectorPainkillers = inject(SectorPainkillersService);
 
     readonly isOpen = signal(false);
     readonly pendingPrompt = signal<string | null>(null);
@@ -122,6 +129,14 @@ export class ErpCopilotService {
 
     getContextualPrompts(url: string): string[] {
         const u = url || '';
+        if (u.includes('/sector-studio')) {
+            return [
+                'Aktif sektörümdeki canlı anomali ve riskleri tara',
+                'Zararına satış, kesin süre ve SLA ihlalleri neler?',
+                'Veresiye limit aşımı ve Trendyol hakediş farkı var mı?',
+                'Bugünün genel KOBİ yönetici özetini çıkar'
+            ];
+        }
         if (u.includes('/stock') || u.includes('/products') || u.includes('/inventory') || u.includes('/hub/operations')) {
             return [
                 'Kritik stokta hangi ürünler var?',
@@ -155,11 +170,126 @@ export class ErpCopilotService {
             ];
         }
         return [
+            'Sektörümdeki canlı anomali ve riskleri tara',
             'Bugünün genel KOBİ yönetici özetini çıkar',
             'Kritik stokta hangi ürünler var?',
-            'Vadesi geçen alacaklar kimler?',
-            'Bugün nakit, banka ve POS blokesi ne kadar?'
+            'Vadesi geçen alacaklar kimler?'
         ];
+    }
+
+    /** 12 sektörden canlı anomali, zarar, kesin süre, SLA ve mutabakat alarmlarını toplar */
+    getSectorAnomalyAlerts(): CopilotActionCard[] {
+        const activeId = this.sectorProfile.activeSectorId();
+        const st = this.sectorStudio.state();
+        const pk = this.sectorPainkillers.state();
+        const all: (CopilotActionCard & { sectorId: string })[] = [];
+
+        // 1. Bakkal Veresiye limit aşımı
+        const overVeresiye = st.veresiye.filter(v => v.balance > v.creditLimit);
+        if (overVeresiye.length > 0) {
+            const top = overVeresiye[0];
+            all.push({
+                id: 'sec-veresiye', sectorId: 'bakkal-market', urgency: 'critical', domain: 'Bakkal · Veresiye',
+                title: `${overVeresiye.length} müşteri veresiye limitini aştı`,
+                detail: `${top.customer}: ${fmtTry(top.balance)} (Limit: ${fmtTry(top.creditLimit)}). WhatsApp hatırlatma veya tahsilat alın.`,
+                metricLabel: fmtTry(top.balance), route: '/sector-studio', queryParams: { sector: 'bakkal-market' },
+                ctaLabel: 'Veresiye Defteri', icon: 'menu_book'
+            });
+        }
+
+        // 2. Hırdavat zararına satış / marj altı ürünler
+        const lossHw = pk.hardwarePriceWatch.filter(h => h.salePrice < h.cost * (1 + h.minMarginPct / 100));
+        if (lossHw.length > 0) {
+            all.push({
+                id: 'sec-hw-loss', sectorId: 'hirdavat-nalbur', urgency: 'critical', domain: 'Hırdavat · Fiyat Radarı',
+                title: `${lossHw.length} üründe marj altı / zararına satış riski`,
+                detail: `${lossHw[0].name} (Maliyet ${fmtTry(lossHw[0].cost)}, Raf ${fmtTry(lossHw[0].salePrice)}). Tek tıkla kârlı fiyata çekin.`,
+                metricLabel: `${lossHw.length} Riskli SKU`, route: '/sector-studio', queryParams: { sector: 'hirdavat-nalbur' },
+                ctaLabel: 'Fiyatları Düzelt', icon: 'trending_up'
+            });
+        }
+
+        // 3. Oto Tamir onay bekleyen ek masraf
+        const waitAuto = pk.autoApprovals.filter(a => a.approvalStatus === 'Onay Bekliyor');
+        if (waitAuto.length > 0) {
+            all.push({
+                id: 'sec-auto-apr', sectorId: 'oto-tamir-yedek', urgency: 'warning', domain: 'Oto Servis · Onay',
+                title: `${waitAuto[0].plate} ek masraf için müşteri onayı bekliyor`,
+                detail: `${waitAuto[0].extraWorkDesc} (${fmtTry(waitAuto[0].extraAmount)}). WhatsApp onay linki gönderin.`,
+                metricLabel: fmtTry(waitAuto[0].extraAmount), route: '/sector-studio', queryParams: { sector: 'oto-tamir-yedek' },
+                ctaLabel: 'Onayı Yönet', icon: 'car_repair'
+            });
+        }
+
+        // 4. Boya/İnşaat müteahhit risk limiti bloke
+        const blockedCont = pk.contractorRisks.filter(c => (c.openBalance + c.checkRisk) > c.creditLimit && !c.overrideApproved);
+        if (blockedCont.length > 0) {
+            const c = blockedCont[0];
+            all.push({
+                id: 'sec-boya-risk', sectorId: 'boya-insaat', urgency: 'critical', domain: 'İnşaat · Risk Bloke',
+                title: `${c.contractor} kredi limitini aştı — sevkiyat bloke`,
+                detail: `Toplam risk ${fmtTry(c.openBalance + c.checkRisk)} / Limit ${fmtTry(c.creditLimit)}.`,
+                metricLabel: 'Sevkiyat Bloke', route: '/sector-studio', queryParams: { sector: 'boya-insaat' },
+                ctaLabel: 'Risk Paneli', icon: 'shield'
+            });
+        }
+
+        // 5. Hukuk UYAP elle doğrulanmamış kesin süre
+        const unverifiedUyap = pk.uyapChecks.filter(u => !u.manuallyVerifiedOnUyap && u.daysLeft <= 5);
+        if (unverifiedUyap.length > 0) {
+            const u = unverifiedUyap[0];
+            all.push({
+                id: 'sec-uyap', sectorId: 'hukuk-danismanlik', urgency: 'critical', domain: 'Hukuk · Kesin Süre',
+                title: `${u.caseNo} kesin süreye ${u.daysLeft} gün (UYAP doğrulaması yok!)`,
+                detail: `${u.deadlineText} (${u.court}). UYAP Portal'dan çift kontrol yapın.`,
+                metricLabel: `${u.daysLeft} Gün Kaldı`, route: '/sector-studio', queryParams: { sector: 'hukuk-danismanlik' },
+                ctaLabel: 'UYAP Doğrula', icon: 'gavel'
+            });
+        }
+
+        // 9. Teknik Servis SLA ihlali
+        const slaBreach = pk.serviceSlaList.filter(s => !s.partArrived && s.waitingDays > s.slaLimitDays);
+        if (slaBreach.length > 0) {
+            const s = slaBreach[0];
+            all.push({
+                id: 'sec-sla', sectorId: 'teknik-servis', urgency: 'critical', domain: 'Teknik Servis · SLA',
+                title: `${s.trackingCode} (${s.device}) ${s.waitingDays} gündür parça bekliyor`,
+                detail: `${s.customer} — SLA sınırı (${s.slaLimitDays} gün) aşıldı. Müşteriyi bilgilendirin.`,
+                metricLabel: `${s.waitingDays} Gün Gecikme`, route: '/sector-studio', queryParams: { sector: 'teknik-servis' },
+                ctaLabel: 'SLA Takibi', icon: 'hourglass_bottom'
+            });
+        }
+
+        // 10. Toptan araç depo sayım farkı
+        const truckVar = pk.truckStocks.filter(t => t.physicalCount !== (t.loadedQty - t.soldQty - t.returnedQty));
+        if (truckVar.length > 0) {
+            const t = truckVar[0];
+            const diff = t.physicalCount - (t.loadedQty - t.soldQty - t.returnedQty);
+            all.push({
+                id: 'sec-truck', sectorId: 'toptan-dagitim', urgency: 'warning', domain: 'Toptan · Araç Deposu',
+                title: `${t.plate} (${t.rep}) araç sayımında ${diff} adet fark`,
+                detail: `Gün sonu araç deposu mutabakatını ve ${t.offlinePendingCount} çevrimdışı kaydı kontrol edin.`,
+                metricLabel: `${diff} Adet Fark`, route: '/sector-studio', queryParams: { sector: 'toptan-dagitim' },
+                ctaLabel: 'Araç Mutabakatı', icon: 'local_shipping'
+            });
+        }
+
+        // 12. E-Ticaret pazaryeri hakediş farkı
+        const payoutDiff = pk.payoutAudits.find(p => this.sectorPainkillers.computePayoutDiscrepancy(p).discrepancy < 0);
+        if (payoutDiff) {
+            const d = this.sectorPainkillers.computePayoutDiscrepancy(payoutDiff).discrepancy;
+            all.push({
+                id: 'sec-payout', sectorId: 'eticaret-pazaryeri', urgency: 'warning', domain: 'E-Ticaret · Hakediş',
+                title: `${payoutDiff.platform} hakedişinde ${fmtTry(d)} eksik ödeme`,
+                detail: `${payoutDiff.period} döneminde kesinti/ceza kalemlerini denetleyin ve itiraz açın.`,
+                metricLabel: fmtTry(d), route: '/sector-studio', queryParams: { sector: 'eticaret-pazaryeri' },
+                ctaLabel: 'Hakediş Denetle', icon: 'storefront'
+            });
+        }
+
+        if (activeId === 'all') return all;
+        const filtered = all.filter(item => item.sectorId === activeId);
+        return filtered.length > 0 ? filtered : all.slice(0, 3);
     }
 
     getTodayActionPlan(): Observable<CopilotActionCard[]> {
@@ -495,6 +625,29 @@ export class ErpCopilotService {
                             { label: 'Araç Filosu', route: '/hub/enterprise', queryParams: { tab: 'fleet' }, icon: 'directions_car' },
                             { label: 'Makine Bakım (CMMS)', route: '/hub/enterprise', queryParams: { tab: 'maintenance-cmms' }, icon: 'engineering' }
                         ]
+                    };
+                }
+
+                if (intent === 'sector_anomalies') {
+                    const alerts = this.getSectorAnomalyAlerts();
+                    const critCount = alerts.filter(a => a.urgency === 'critical').length;
+                    const activeName = this.sectorProfile.activeProfile().name;
+                    return {
+                        id, intent, timestamp: now,
+                        title: `Canlı Sektörel Anomali & Risk Taraması (${activeName})`,
+                        summary: `Gerçek operasyon verilerinizde ${alerts.length} dikkat gerektiren anomali tespit edildi (${critCount} kritik).`,
+                        metrics: [
+                            { label: 'Toplam Uyarı', value: String(alerts.length), tone: 'orange' },
+                            { label: 'Kritik Alarm', value: String(critCount), tone: critCount > 0 ? 'red' : 'green' },
+                            { label: 'Aktif Profil', value: this.sectorProfile.activeProfile().shortName, tone: 'lime' }
+                        ],
+                        bullets: alerts.slice(0, 5).map(a => `[${a.domain}] ${a.title} — ${a.detail}`),
+                        actions: alerts.slice(0, 3).map(a => ({
+                            label: a.ctaLabel,
+                            route: a.route,
+                            queryParams: a.queryParams,
+                            icon: a.icon
+                        }))
                     };
                 }
 

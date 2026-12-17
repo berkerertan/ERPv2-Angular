@@ -463,6 +463,19 @@ export class SectorStudioService {
     });
   }
 
+  /** POS "Veresiye" satışını doğrudan Mahalle Veresiye Defterine senkronize eder */
+  recordPosVeresiyeSale(customerName: string, itemsSummary: string, amount: number): void {
+    const clean = (customerName || 'Perakende Müşteri').trim();
+    if (amount <= 0) return;
+    const cur = this.state();
+    const match = cur.veresiye.find(v => v.customer.toLowerCase() === clean.toLowerCase());
+    if (match) {
+      this.adjustVeresiye(match.id, amount, `POS Satış: ${itemsSummary}`);
+    } else {
+      this.addVeresiyeCustomer(clean, '—', `POS Satış: ${itemsSummary}`, amount, Math.max(2500, Math.ceil(amount * 2)));
+    }
+  }
+
   toggleSktDiscount(id: string): void {
     const cur = this.state();
     this.persist({

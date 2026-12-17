@@ -307,6 +307,26 @@ export class SectorPainkillersService {
     return full;
   }
 
+  peekErpBridgeDraft(target?: ErpBridgeDraft['target']): ErpBridgeDraft | null {
+    try {
+      const raw = localStorage.getItem(BRIDGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as ErpBridgeDraft;
+      if (target && parsed.target !== target) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  clearErpBridgeDraft(): void {
+    try {
+      localStorage.removeItem(BRIDGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+
   // 1. Bakkal Z-Report Reconciliation
   closeZReport(expected: number, cash: number, card: number, mealCard: number, credit: number): ZReportRecord {
     const counted = cash + card + mealCard + credit;

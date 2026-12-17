@@ -14,6 +14,7 @@ import { ReorderMrpService, evaluateReorder } from '../../core/services/reorder-
 import { PosSettlementService } from '../../core/services/pos-settlement.service';
 import { TaxCalendarService, daysUntilDue } from '../../core/services/tax-calendar.service';
 import { CopilotActionCard, ErpCopilotService } from '../../core/services/erp-copilot.service';
+import { SectorProfileService } from '../../core/services/sector-profile.service';
 import { SalesOrder, OrderStatus } from '../../core/models/sales-order.model';
 import { catchError, forkJoin, of } from 'rxjs';
 
@@ -73,9 +74,19 @@ export class DashboardComponent implements OnInit {
     private posSettlementService = inject(PosSettlementService);
     private taxCalendarService = inject(TaxCalendarService);
     public copilot = inject(ErpCopilotService);
+    public sectorProfile = inject(SectorProfileService);
 
     pulseItems = signal<PulseItem[]>([]);
     aiActionCards = signal<CopilotActionCard[]>([]);
+    aiPlanMode = signal<'core' | 'sector'>('core');
+
+    readonly sectorAnomalyCards = computed<CopilotActionCard[]>(() =>
+        this.copilot.getSectorAnomalyAlerts().slice(0, 4)
+    );
+
+    readonly displayedActionCards = computed<CopilotActionCard[]>(() =>
+        this.aiPlanMode() === 'sector' ? this.sectorAnomalyCards() : this.aiActionCards()
+    );
 
     readonly currentMonthLabel = new Intl.DateTimeFormat('tr-TR', { month: 'long' }).format(new Date());
 

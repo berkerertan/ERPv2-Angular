@@ -30,3 +30,19 @@ Kaynak kapsamı: Şikayetvar, DonanımHaber, R10, ÇözümPark, ERPNe, TBB/Hukuk
 | 10 | **Toptan Dağıtım & Plasiyer** | **Araç stoğu ile ana depo tutmazlığı** (sabah yüklenen − satılan ≠ kalan); bodrum katta internet kesilince sipariş kaybı; sahte rut ziyareti | **Canlı Araç Deposu Mutabakatı (Yüklenen − Satılan − İade = Kalan)** + **GPS Doğrulamalı Rut & Offline Saha Kuyruğu** + **Nakit/Çek & Palet Depozito** |
 | 11 | **Üretim & Atölye** | **"Fasoncuya giden mal kara delik oluyor"**; fason işçilik faturasının birim maliyete yansımaması; standart vs. fiilî fire körlüğü | **Fason Sanal Depo & Dönüş Fire Mutabakatı** (gönderilen vs. dönen + fason işçilik maliyeti) + **Standart/Fiilî Fire Sapması & KK Onayı** |
 | 12 | **E-Ticaret & Pazaryeri** | **Stok aşımı (overselling) & Trendyol tedarik edilememe cezası**; şeffaf olmayan hakediş kesintileri; çift yön iade kargo zararı | **Güvenlik Stoğu (Buffer Stock) Ceza Kalkanı** (`Depo − Tampon = Pazaryeri Stoğu`) + **Hakediş & Ceza Kesinti Mutabakatı** + **Desi Karşılaştırıcı & Picklist** |
+
+---
+
+## 3. İkinci Dalga Araştırma: KOBİ AI Asistanı, Fatura/POS Köprüleri & Patron Ekranı
+
+Forumlardan (DonanımHaber, LinkedIn KOBİ grupları, Şikayetvar ön muhasebe kategorisi) çıkarılan 3 kritik çapraz beklenti ve Multifo uygulaması:
+
+1. **Tekrar Veri Girişinin Bitirilmesi ("Manuel Amelelik"):**
+   - *Şikayet:* İrsaliye, servis iş emri ve POS satışları muhasebe/fatura modülüne elle tekrar yazılmak zorunda kalınıyor; KDV ve veresiye bakiyeleri kopuyor.
+   - *Multifo Uygulaması (Tamamlandı):* **Sektör Stüdyosu → e-Fatura Taslak Köprüsü** (`invoices-efatura` ekranında tek tıkla form otomatik doldurma), **Sektör Stüdyosu → POS Sepet Aktarımı** ve **POS "Veresiye" Satışı → Bakkal Veresiye Defteri Otomatik Senkronizasyonu**.
+2. **Halüsinasyonsuz, Canlı Veriye Dayalı AI Anomali Tespiti:**
+   - *Şikayet:* KOBİ'ler uydurma tahminler yerine doğrudan kendi canlı ERP tablolarındaki anomalileri (zararına satış, UYAP kesin süre, SLA gecikmesi, hakediş farkı, araç sayım açığı) belge ID'siyle gösteren AI asistanı istiyor.
+   - *Multifo Uygulaması (Tamamlandı):* **`ErpCopilotService` 12 Sektör Canlı Anomali Taraması** (`Ctrl+I` üzerinden doğal dille sorulabilir + tek tıkla ilgili sektöre yönlendirir).
+3. **30 Saniyelik Patron Ekranı ("Az Rakam, Çok Anlam"):**
+   - *Şikayet:* Binlerce satırlık Excel raporlarında boğulmak yerine sabah açıldığında yeşil/sarı/kırmızı kritik tehlikeleri 30 saniyede görmek.
+   - *Multifo Uygulaması (Tamamlandı):* **Dashboard'da `Genel ERP` | `Sektörel Anomaliler` Tek Tık Geçişli Aksiyon Radarı** — aktif işletme tipine (veya Full Demo'da 12 sektöre) göre en acil 4 kırmızı/turuncu alarmı doğrudan patron ekranına taşır.

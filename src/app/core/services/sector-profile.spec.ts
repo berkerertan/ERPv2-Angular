@@ -1,12 +1,16 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { SectorProfileService } from './sector-profile.service';
 import { SectorStudioService } from './sector-studio.service';
 import { SectorPainkillersService } from './sector-painkillers.service';
+import { ErpCopilotService, classifyCopilotIntent } from './erp-copilot.service';
 
 describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient()]
+    });
   });
 
   it('exposes 12 distinct KOBİ business types plus Full Demo (all) unlocked by default', () => {
@@ -174,5 +178,40 @@ describe('Multifo 12-Sector Modular ERP & Deep Operations', () => {
     expect(aud.discrepancy).toBe(-850);
     pk.adjustBufferStock('bf1', 1);
     expect(pk.state().bufferRules.find(b => b.id === 'bf1')?.bufferQty).toBe(3);
+  });
+
+  it('connects POS Veresiye sales, e-Fatura bridge drafts, and Sector-Aware AI Copilot anomaly radar', () => {
+    const studio = TestBed.inject(SectorStudioService);
+    const pk = TestBed.inject(SectorPainkillersService);
+    const sector = TestBed.inject(SectorProfileService);
+    const copilot = TestBed.inject(ErpCopilotService);
+
+    // POS Veresiye -> Bakkal Veresiye Defteri live sync
+    const existingBalance = studio.state().veresiye.find(v => v.customer === 'Ayşe Karahan')!.balance;
+    studio.recordPosVeresiyeSale('Ayşe Karahan', '2x Ekmek, 1x Süt', 145);
+    expect(studio.state().veresiye.find(v => v.customer === 'Ayşe Karahan')!.balance).toBe(existingBalance + 145);
+
+    // Core ERP e-Fatura bridge draft lifecycle
+    pk.queueErpBridgeDraft({
+      sourceSector: 'Hırdavat & Nalbur',
+      target: 'efatura',
+      customer: 'Kaya İnşaat A.Ş.',
+      description: 'IRS-2026-4412 — Kartal Şantiye',
+      amount: 34800
+    });
+    expect(pk.peekErpBridgeDraft('efatura')?.amount).toBe(34800);
+    expect(pk.peekErpBridgeDraft('pos')).toBeNull();
+    pk.clearErpBridgeDraft();
+    expect(pk.peekErpBridgeDraft('efatura')).toBeNull();
+
+    // Sector-aware AI Copilot intent & live anomaly alerts
+    expect(classifyCopilotIntent('Sektörümdeki canlı anomali ve UYAP kesin süre riskleri')).toBe('sector_anomalies');
+    sector.setSector('all');
+    const allAlerts = copilot.getSectorAnomalyAlerts();
+    expect(allAlerts.length).toBeGreaterThanOrEqual(5);
+
+    sector.setSector('hukuk-danismanlik');
+    const legalAlerts = copilot.getSectorAnomalyAlerts();
+    expect(legalAlerts.some(a => a.id === 'sec-uyap')).toBe(true);
   });
 });

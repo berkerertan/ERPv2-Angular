@@ -8,6 +8,8 @@ import { CariAccountService } from '../../core/services/cari-account.service';
 import { SalesOrderService } from '../../core/services/sales-order.service';
 import { PosCartService } from '../../core/services/pos-cart.service';
 import { ToastService } from '../../core/services/toast.service';
+import { SectorStudioService } from '../../core/services/sector-studio.service';
+import { SectorPainkillersService } from '../../core/services/sector-painkillers.service';
 import { Product } from '../../core/models/product.model';
 import { Warehouse } from '../../core/models/warehouse.model';
 import { CariAccount } from '../../core/models/cari-account.model';
@@ -76,6 +78,8 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     private salesOrderService = inject(SalesOrderService);
     private posCartService = inject(PosCartService);
     private toastService = inject(ToastService);
+    private sectorStudioService = inject(SectorStudioService);
+    private bridgeService = inject(SectorPainkillersService);
     private route = inject(ActivatedRoute);
 
     // ─── Saved Carts ──────────────────────────────────────
@@ -138,6 +142,24 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         // Auto-load cart from share link: /pos?cart=TOKEN
         const token = this.route.snapshot.queryParamMap.get('cart');
         if (token) this.loadCartByToken(token);
+
+        // Auto-import pending Sector Studio item queued for POS
+        const posDraft = this.bridgeService.peekErpBridgeDraft('pos');
+        if (posDraft) {
+            this.cart.update(items => [
+                ...items,
+                {
+                    productId: 'bridge-' + Date.now(),
+                    barcode: 'STÜDYO',
+                    name: `${posDraft.description} (${posDraft.customer})`,
+                    unitPrice: posDraft.amount,
+                    quantity: 1,
+                    total: posDraft.amount
+                }
+            ]);
+            this.bridgeService.clearErpBridgeDraft();
+            this.toastService.success('Sektör Stüdyosu Aktarımı', `${posDraft.description} sepete eklendi.`);
+        }
     }
 
     private loadWarehouses(): void {
@@ -554,6 +576,13 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
 
                 this.sessionSalesCount.update(c => c + 1);
                 this.sessionRevenue.update(r => Math.round((r + saleGrand) * 100) / 100);
+
+                // Veresiye satışlarını doğrudan Bakkal/Market Veresiye Defterine senkronize et
+                if (this.paymentMethod() === 'credit') {
+                    const summary = this.cart().map(i => `${i.quantity}x ${i.name}`).join(', ').slice(0, 80);
+                    this.sectorStudioService.recordPosVeresiyeSale(this.selectedCustomerName, summary, saleGrand);
+                    this.toastService.info('Veresiye Defteri Güncellendi', `${this.selectedCustomerName} hesabına ₺${saleGrand.toLocaleString('tr-TR')} işlendi.`);
+                }
 
                 if (this.touchMode()) {
                     this.playBeep('cash');

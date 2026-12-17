@@ -32,22 +32,35 @@
         </div>
     </div>
 
-    <!-- AI Morning Briefing / Today's Smart Action Plan -->
-    @if (aiActionCards().length > 0) {
+    <!-- AI Morning Briefing / Today's Smart Action Plan + Live 12-Sector Anomaly Radar -->
+    @if (aiActionCards().length > 0 || sectorAnomalyCards().length > 0) {
     <section class="ai-plan-strip">
         <div class="ai-plan-head">
             <div class="ai-plan-title">
                 <span class="material-icons-outlined ai-plan-ico">auto_awesome</span>
                 <strong>Günün KOBİ AI Aksiyon Planı</strong>
-                <span class="ai-plan-sub">Canlı ERP verilerinizden önceliklendirilen acil aksiyonlar</span>
+                <div class="ai-mode-tabs">
+                    <button type="button" class="ai-mode-pill" [class.active]="aiPlanMode() === 'core'" (click)="aiPlanMode.set('core')">
+                        Genel ERP ({{ aiActionCards().length }})
+                    </button>
+                    <button type="button" class="ai-mode-pill ai-mode-pill--alert" [class.active]="aiPlanMode() === 'sector'" (click)="aiPlanMode.set('sector')">
+                        Sektörel Anomaliler ({{ sectorAnomalyCards().length }})
+                    </button>
+                </div>
             </div>
-            <button type="button" class="ai-plan-open-btn" (click)="copilot.open('Bugünün genel KOBİ yönetici özetini çıkar')">
-                <span class="material-icons-outlined">forum</span>
-                <span>AI Asistan ile Analiz Et</span>
-            </button>
+            <div class="ai-plan-right-btns">
+                <a routerLink="/sector-studio" class="ai-studio-link">
+                    <span class="material-icons-outlined">hub</span>
+                    <span>{{ sectorProfile.isFullDemo() ? '12 Sektör Stüdyosu' : sectorProfile.activeProfile().shortName + ' Stüdyosu' }}</span>
+                </a>
+                <button type="button" class="ai-plan-open-btn" (click)="copilot.open(aiPlanMode() === 'sector' ? 'Sektörümdeki canlı anomali ve riskleri tara' : 'Bugünün genel KOBİ yönetici özetini çıkar')">
+                    <span class="material-icons-outlined">forum</span>
+                    <span>AI Asistan ile Analiz Et</span>
+                </button>
+            </div>
         </div>
         <div class="ai-plan-grid">
-            @for (card of aiActionCards(); track card.id) {
+            @for (card of displayedActionCards(); track card.id) {
             <div class="ai-act-card" [attr.data-urgency]="card.urgency">
                 <div class="ai-act-top">
                     <span class="ai-act-domain">
@@ -60,7 +73,7 @@
                 <p class="ai-act-detail">{{ card.detail }}</p>
                 <div class="ai-act-foot">
                     <a class="ai-act-cta" [routerLink]="card.route" [queryParams]="card.queryParams">{{ card.ctaLabel }} →</a>
-                    <button type="button" class="ai-act-ask" (click)="copilot.open(card.domain + ' detay analizi')">Sor</button>
+                    <button type="button" class="ai-act-ask" (click)="copilot.open(aiPlanMode() === 'sector' ? 'Sektörümdeki canlı anomali ve riskleri tara' : card.domain + ' detay analizi')">Sor</button>
                 </div>
             </div>
             }

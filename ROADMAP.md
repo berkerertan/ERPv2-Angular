@@ -166,4 +166,8 @@ Son güncelleme: 2026-12-17
   - [x] **Üretim/Atölye:** **Fason Sanal Depo & Dönüş Fire Mutabakatı** (dış atölyedeki mal + fire + fason işçilik maliyeti).
   - [x] **E-Ticaret:** **Güvenlik Stoğu (Buffer Stock) Overselling Ceza Kalkanı** + Pazaryeri Hakediş/Ceza Mutabakatı.
   - [x] **Çekirdek ERP Köprüleri:** Sektör Stüdyosu'ndan tek tıkla e-Fatura/e-Arşiv taslak aktarımı ve POS/Cari hızlı geçişi.
-- **Faz 4 (Sıradaki):** Backend Multi-Tenant `Tenant.SectorKey` yetkilendirme API'si, sektöre duyarlı **Multifo AI Copilot (`Ctrl+I`)** ve fiziksel barkod terazi / Bluetooth termal yazıcı donanım köprüleri.
+- **Faz 4 (Kısmen Tamamlandı — Devam Ediyor):**
+  - [x] **Sektör Stüdyosu ↔ Çekirdek ERP Canlı Veri Köprüleri:** e-Fatura ekranında bekleyen sektör taslağı otomatik form doldurma, POS sepet aktarımı ve POS `Veresiye` satışının doğrudan Veresiye Defterine yazılması.
+  - [x] **Sektöre Duyarlı Multifo AI Copilot (`Ctrl+I`):** 12 sektördeki canlı anomalileri (veresiye limiti, marj altı fiyat, UYAP kesin süre, SLA ihlali, hakediş farkı, araç sayım açığı) gerçek kayıtlarla raporlama.
+  - [x] **30 Saniyelik Patron Anomali Radarı (`/dashboard`):** Dashboard üst şeridinde `Genel ERP` / `Sektörel Anomaliler` tek tık geçişi.
+  - [ ] **Sıradaki (Faz 4B):** Backend Multi-Tenant `Tenant.SectorKey` yetkilendirme API'si, e-Arşiv/e-SMM tek tık resmi gönderim köprüsü, mobil saha PWA ve fiziksel barkod terazi / Bluetooth termal yazıcı donanım köprüleri.

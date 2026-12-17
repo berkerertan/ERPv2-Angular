@@ -13,6 +13,22 @@
         </button>
     </div>
 
+    @if (pendingBridgeDraft(); as draft) {
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px;border-radius:14px;background:rgba(185,255,102,0.12);border:1px solid rgba(185,255,102,0.45);">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <span class="material-icons-outlined" style="color:#B9FF66;">bolt</span>
+            <div>
+                <strong style="color:var(--text-primary);">{{ draft.sourceSector }} Taslağı Hazır: {{ draft.customer }}</strong>
+                <div style="font-size:0.82rem;color:var(--text-secondary);">{{ draft.description }} · Tutar: <b>₺{{ draft.amount.toLocaleString('tr-TR') }}</b></div>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" (click)="applyBridgeDraft()">Fatura Formuna Doldur</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="dismissBridgeDraft()">Kapat</button>
+        </div>
+    </div>
+    }
+
     <!-- Stats -->
     <div class="stats-row">
         <div class="stat-card">
