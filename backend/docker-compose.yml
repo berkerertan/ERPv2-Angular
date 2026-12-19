@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: multifo-postgres
+    environment:
+      POSTGRES_DB: multifo_erp
+      POSTGRES_USER: multifo
+      POSTGRES_PASSWORD: ${MULTIFO_DB_PASSWORD:-change_me_in_production}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql/001_acid_rls_ledger.sql:/docker-entrypoint-initdb.d/001_acid_rls_ledger.sql:ro
+      - multifo_pg_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: multifo-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  multifo_pg_data:

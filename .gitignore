@@ -70,3 +70,7 @@ API_OPENAPI*.json
 
 # Local project memory file
 PROJECT_STATUS.md
+
+# .NET backend build artifacts
+backend/**/bin/
+backend/**/obj/

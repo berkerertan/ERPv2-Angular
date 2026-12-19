@@ -497,6 +497,11 @@ export const routes: Routes = [
                 title: 'Koşullu Fiyatlandırma & Özel Alanlar | Multifo'
             },
             {
+                path: 'document-designer',
+                loadComponent: () => import('./features/document-designer/document-designer.component').then(m => m.DocumentDesignerComponent),
+                title: 'Belge & Form Tasarım Editörü | Multifo'
+            },
+            {
                 path: 'hub/:hubId',
                 loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent),
                 title: 'Modül Merkezi | Multifo'

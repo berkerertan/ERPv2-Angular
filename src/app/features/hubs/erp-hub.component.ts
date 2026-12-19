@@ -37,6 +37,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'subcontracting', label: 'Fason Üretim', icon: 'factory', loadComponent: () => import('../subcontracting/subcontracting.component').then(m => m.SubcontractingComponent) },
             { id: 'asset-qr-labels', label: 'QR / Barkod Etiket', icon: 'qr_code_scanner', loadComponent: () => import('../asset-qr-labels/asset-qr-labels.component').then(m => m.AssetQrLabelsComponent) },
             { id: 'gib-hardware-bridge', label: 'UBL-TR XML, ZPL & Offline', icon: 'code', loadComponent: () => import('../gib-hardware-bridge/gib-hardware-bridge.component').then(m => m.GibHardwareBridgeComponent) },
+            { id: 'document-designer', label: 'Belge Tasarım Editörü', icon: 'design_services', loadComponent: () => import('../document-designer/document-designer.component').then(m => m.DocumentDesignerComponent) },
             { id: 'print-center', label: 'Belge Yazdırma (A4)', icon: 'print', loadComponent: () => import('../print-center/print-center.component').then(m => m.PrintCenterComponent) }
         ]
     },
