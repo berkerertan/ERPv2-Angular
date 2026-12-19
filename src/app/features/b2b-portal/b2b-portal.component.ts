@@ -2,6 +2,7 @@ import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ToastService } from '../../core/services/toast.service';
 
 interface B2bProduct {
@@ -42,7 +43,7 @@ const DEMO_B2B_ORDERS: B2bOrderRecord[] = [
 @Component({
     selector: 'app-b2b-portal',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterLink],
     template: `
     <div class="erp-page">
       <div class="erp-head">
@@ -51,6 +52,10 @@ const DEMO_B2B_ORDERS: B2bOrderRecord[] = [
           <p class="erp-sub">Bayilerin kendi özel fiyat listesi, kredi limiti ve geçmiş sipariş tekrarlama akışıyla self-servis toptan siparişi</p>
         </div>
         <div class="head-right">
+          <a routerLink="/portal/BAYI-ANADOLU" class="btn btn-primary">
+            <span class="material-icons-outlined">open_in_new</span>
+            <span>Halka Açık Bayi Portalı (/portal)</span>
+          </a>
           @if (orderHistory().length > 0) {
           <button type="button" class="btn btn-secondary" (click)="exportHistoryCsv()">
             <span class="material-icons-outlined">download</span>

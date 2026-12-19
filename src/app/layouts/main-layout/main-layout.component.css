@@ -10,6 +10,71 @@
     animation: fadeIn var(--transition-base);
 }
 
+.role-preview-banner {
+    max-width: var(--content-max-width);
+    margin: 0 auto 16px;
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(185, 255, 102, 0.14), rgba(245, 158, 11, 0.14));
+    border: 1px solid rgba(185, 255, 102, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.role-preview-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.role-preview-icon {
+    color: #B9FF66;
+    font-size: 22px;
+}
+
+.role-preview-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.role-preview-copy strong {
+    font-size: 0.88rem;
+    color: var(--text-primary);
+}
+
+.role-preview-copy span {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.role-preview-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.role-preview-exit:hover {
+    border-color: #B9FF66;
+    color: #B9FF66;
+}
+
+.role-preview-exit .material-icons-outlined {
+    font-size: 16px;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
     .main-content {

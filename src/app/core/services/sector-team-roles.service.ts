@@ -113,6 +113,22 @@ const DEFAULT_MEMBERS: TeamMemberInvite[] = [
 })
 export class SectorTeamRolesService {
   readonly members = signal<TeamMemberInvite[]>(this.load());
+  /** Canlı "Personel / Kasiyer / Usta / Avukat Gözüyle Gör" rol önizleme durumu */
+  readonly activePreviewRole = signal<RolePreset | null>(null);
+
+  startRolePreview(preset: RolePreset): void {
+    this.activePreviewRole.set({ ...preset, allowedModules: [...preset.allowedModules] });
+  }
+
+  exitRolePreview(): void {
+    this.activePreviewRole.set(null);
+  }
+
+  isModuleAllowedInPreview(moduleKey: ModuleKey): boolean {
+    const preview = this.activePreviewRole();
+    if (!preview) return true;
+    return preview.allowedModules.includes(moduleKey);
+  }
 
   getPresetsForSector(sectorId: SectorId): RolePreset[] {
     if (sectorId === 'all') {

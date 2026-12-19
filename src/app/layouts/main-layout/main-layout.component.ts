@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
@@ -7,6 +7,7 @@ import { ToastComponent } from '../../shared/components/toast/toast.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { VersionBadgeComponent } from '../../shared/components/version-badge/version-badge.component';
 import { AiCopilotComponent } from '../../shared/components/ai-copilot/ai-copilot.component';
+import { SectorTeamRolesService } from '../../core/services/sector-team-roles.service';
 
 @Component({
     selector: 'app-main-layout',
@@ -17,6 +18,7 @@ import { AiCopilotComponent } from '../../shared/components/ai-copilot/ai-copilo
 })
 export class MainLayoutComponent {
     @ViewChild(SidebarComponent) sidebar!: SidebarComponent;
+    readonly teamRoles = inject(SectorTeamRolesService);
 
     onToggleSidebar(): void {
         this.sidebar.toggleMobile();
@@ -24,5 +26,9 @@ export class MainLayoutComponent {
 
     get isSidebarCollapsed(): boolean {
         return this.sidebar?.isCollapsed() ?? false;
+    }
+
+    exitRolePreview(): void {
+        this.teamRoles.exitRolePreview();
     }
 }

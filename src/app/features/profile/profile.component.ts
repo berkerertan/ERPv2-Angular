@@ -390,4 +390,17 @@ export class ProfileComponent implements OnInit {
         this.inviteName = '';
         this.inviteEmail = '';
     }
+
+    previewRole(preset: RolePreset): void {
+        this.teamService.startRolePreview(preset);
+        this.toastService.info(
+            'Rol Önizleme Aktif',
+            `Şu an "${preset.name}" gözüyle görüyorsunuz (${preset.canViewProfitability ? 'Kârlılık Açık' : 'Kârlılık Gizli'}).`
+        );
+    }
+
+    exitRolePreview(): void {
+        this.teamService.exitRolePreview();
+        this.toastService.success('Patron Görünümü', 'Tüm yönetici modülleri ve kârlılık verileri geri açıldı.');
+    }
 }

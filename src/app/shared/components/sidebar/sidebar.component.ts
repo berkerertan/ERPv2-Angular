@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SectorProfileService } from '../../../core/services/sector-profile.service';
+import { SectorTeamRolesService } from '../../../core/services/sector-team-roles.service';
 
 interface NavItem {
     icon: string;
@@ -28,6 +29,7 @@ interface NavItemWithSection extends NavItem {
 })
 export class SidebarComponent {
     public sectorService = inject(SectorProfileService);
+    public teamRoles = inject(SectorTeamRolesService);
 
     isCollapsed = signal(false);
     isMobileOpen = signal(false);
@@ -64,7 +66,7 @@ export class SidebarComponent {
     ];
 
     readonly visibleQuickRailItems = computed<NavItem[]>(() =>
-        this.quickRailItems.filter(item => this.sectorService.isRouteEnabled(item.route))
+        this.quickRailItems.filter(item => this.isNavRouteAllowed(item.route))
     );
 
     navSections: NavSection[] = [
@@ -122,14 +124,29 @@ export class SidebarComponent {
         }
     ];
 
-    /** Aktif işletme profiline göre süzülmüş menü bölümleri (Full Demo'da tümü açık) */
+    private isNavRouteAllowed(route: string): boolean {
+        if (!this.sectorService.isRouteEnabled(route)) return false;
+        const preview = this.teamRoles.activePreviewRole();
+        if (!preview) return true;
+        const cleanRoute = route.split('?')[0];
+        if (cleanRoute === '/dashboard' || cleanRoute === '/sector-studio' || cleanRoute === '/profile') {
+            return true;
+        }
+        const ownerMod = this.sectorService.moduleCatalog.find(mod =>
+            mod.routes.some(prefix => cleanRoute === prefix || cleanRoute.startsWith(prefix + '/'))
+        );
+        if (!ownerMod) return preview.canViewProfitability;
+        return preview.allowedModules.includes(ownerMod.key);
+    }
+
+    /** Aktif işletme profiline ve rol önizlemesine göre süzülmüş menü bölümleri */
     readonly visibleNavSections = computed<NavSection[]>(() => {
         const profile = this.sectorService.activeProfile();
         return this.navSections
             .map(sec => ({
                 title: sec.title,
                 items: sec.items
-                    .filter(item => this.sectorService.isRouteEnabled(item.route))
+                    .filter(item => this.isNavRouteAllowed(item.route))
                     .map(item => {
                         if (item.route === '/sector-studio' && profile.id !== 'all') {
                             return { ...item, icon: profile.icon, label: `${profile.shortName} Stüdyosu` };

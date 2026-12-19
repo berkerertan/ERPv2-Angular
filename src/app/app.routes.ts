@@ -30,6 +30,16 @@ export const routes: Routes = [
         title: 'Güvenli Online Ödeme | Multifo'
     },
     {
+        path: 'portal',
+        loadComponent: () => import('./features/public-portal/public-portal.component').then(m => m.PublicPortalComponent),
+        title: 'B2B Bayi Self-Servis Portalı | Multifo'
+    },
+    {
+        path: 'portal/:cariCode',
+        loadComponent: () => import('./features/public-portal/public-portal.component').then(m => m.PublicPortalComponent),
+        title: 'B2B Bayi Self-Servis Portalı | Multifo'
+    },
+    {
         path: 'gizlilik-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'privacy' },
@@ -460,6 +470,16 @@ export const routes: Routes = [
                 path: 'kist-amortisman',
                 loadComponent: () => import('./features/kist-amortisman/kist-amortisman.component').then(m => m.KistAmortismanComponent),
                 title: 'Kıst Amortisman & 549 Yenileme Fonu | Multifo'
+            },
+            {
+                path: 'mrp-crp-studio',
+                loadComponent: () => import('./features/mrp-crp-studio/mrp-crp-studio.component').then(m => m.MrpCrpStudioComponent),
+                title: 'Çok Seviyeli BOM & CRP Kapasite | Multifo'
+            },
+            {
+                path: 'bi-pivot',
+                loadComponent: () => import('./features/bi-pivot/bi-pivot.component').then(m => m.BiPivotComponent),
+                title: 'Dinamik BI Pivot & KDV İcmali | Multifo'
             },
             {
                 path: 'hub/:hubId',

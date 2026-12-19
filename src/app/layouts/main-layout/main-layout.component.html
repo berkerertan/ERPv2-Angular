@@ -4,6 +4,25 @@
     <app-header (toggleSidebar)="onToggleSidebar()"></app-header>
 
     <main class="main-content">
+        @if (teamRoles.activePreviewRole(); as preview) {
+        <div class="role-preview-banner" role="status">
+            <div class="role-preview-left">
+                <span class="material-icons-outlined role-preview-icon">visibility</span>
+                <div class="role-preview-copy">
+                    <strong>Rol Önizleme Aktif: {{ preview.name }}</strong>
+                    <span>
+                        {{ preview.canViewProfitability ? 'Kârlılık & Finans Açık' : 'Kârlılık & Maliyet Gizli' }}
+                        · Yetkili Modül: {{ preview.allowedModules.length }}
+                        · Sol menü bu rolün yetkilerine göre süzüldü.
+                    </span>
+                </div>
+            </div>
+            <button type="button" class="role-preview-exit" (click)="exitRolePreview()">
+                <span class="material-icons-outlined">close</span>
+                Patron Görünümüne Dön
+            </button>
+        </div>
+        }
         <router-outlet></router-outlet>
     </main>
 </div>

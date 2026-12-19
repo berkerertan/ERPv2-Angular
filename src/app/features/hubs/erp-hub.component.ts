@@ -33,6 +33,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'warehouse-map', label: '3D Depo Maketi', icon: 'view_in_ar', loadComponent: () => import('../warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent) },
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', loadComponent: () => import('../lot-tracking/lot-tracking.component').then(m => m.LotTrackingComponent) },
             { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', loadComponent: () => import('../production/production.component').then(m => m.ProductionComponent) },
+            { id: 'mrp-crp-studio', label: 'Çok Seviyeli BOM & CRP', icon: 'account_tree', loadComponent: () => import('../mrp-crp-studio/mrp-crp-studio.component').then(m => m.MrpCrpStudioComponent) },
             { id: 'subcontracting', label: 'Fason Üretim', icon: 'factory', loadComponent: () => import('../subcontracting/subcontracting.component').then(m => m.SubcontractingComponent) },
             { id: 'asset-qr-labels', label: 'QR / Barkod Etiket', icon: 'qr_code_scanner', loadComponent: () => import('../asset-qr-labels/asset-qr-labels.component').then(m => m.AssetQrLabelsComponent) },
             { id: 'print-center', label: 'Belge Yazdırma (A4)', icon: 'print', loadComponent: () => import('../print-center/print-center.component').then(m => m.PrintCenterComponent) }
@@ -69,6 +70,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'late-fee-receipts', label: 'Vade Farkı & Makbuz', icon: 'receipt', loadComponent: () => import('../late-fee-receipts/late-fee-receipts.component').then(m => m.LateFeeReceiptsComponent) },
             { id: 'advanced-invoice-calc', label: 'Fatura Vergi & İskonto', icon: 'percent', loadComponent: () => import('../advanced-invoice-calc/advanced-invoice-calc.component').then(m => m.AdvancedInvoiceCalcComponent) },
             { id: 'general-ledger', label: 'Genel Muhasebe & Bilanço', icon: 'balance', loadComponent: () => import('../general-ledger/general-ledger.component').then(m => m.GeneralLedgerComponent) },
+            { id: 'bi-pivot', label: 'Dinamik BI Pivot & KDV', icon: 'pivot_table_chart', loadComponent: () => import('../bi-pivot/bi-pivot.component').then(m => m.BiPivotComponent) },
             { id: 'check-bordro', label: 'Çek/Senet Bordro & Faktoring', icon: 'assignment', loadComponent: () => import('../check-bordro/check-bordro.component').then(m => m.CheckBordroComponent) },
             { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', loadComponent: () => import('../expenses/expenses.component').then(m => m.ExpensesComponent) },
             { id: 'pnl-statement', label: 'Gelir Tablosu (P&L)', icon: 'assessment', loadComponent: () => import('../pnl-statement/pnl-statement.component').then(m => m.PnlStatementComponent) },
