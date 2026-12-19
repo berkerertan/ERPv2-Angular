@@ -402,6 +402,36 @@ export const routes: Routes = [
                 title: 'Toplu Fiyat & Kur Güncelleme | Multifo'
             },
             {
+                path: 'einvoice-inbox',
+                loadComponent: () => import('./features/einvoice-inbox/einvoice-inbox.component').then(m => m.EInvoiceInboxComponent),
+                title: 'Gelen e-Fatura Gelen Kutusu | Multifo'
+            },
+            {
+                path: 'evoucher-center',
+                loadComponent: () => import('./features/evoucher-center/evoucher-center.component').then(m => m.EVoucherCenterComponent),
+                title: 'e-Gider Pusulası & e-Müstahsil | Multifo'
+            },
+            {
+                path: 'bank-guarantees',
+                loadComponent: () => import('./features/bank-guarantees/bank-guarantees.component').then(m => m.BankGuaranteesComponent),
+                title: 'Banka Teminat Mektupları | Multifo'
+            },
+            {
+                path: 'consignment-reserve',
+                loadComponent: () => import('./features/consignment-reserve/consignment-reserve.component').then(m => m.ConsignmentReserveComponent),
+                title: 'Konsinye & Stok Rezervasyon (ATP) | Multifo'
+            },
+            {
+                path: 'landed-cost',
+                loadComponent: () => import('./features/landed-cost/landed-cost.component').then(m => m.LandedCostComponent),
+                title: 'İthalat Maliyet Dağıtımı | Multifo'
+            },
+            {
+                path: 'late-fee-receipts',
+                loadComponent: () => import('./features/late-fee-receipts/late-fee-receipts.component').then(m => m.LateFeeReceiptsComponent),
+                title: 'Vade Farkı & Tahsilat Makbuzu | Multifo'
+            },
+            {
                 path: 'hub/:hubId',
                 loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent),
                 title: 'Modül Merkezi | Multifo'

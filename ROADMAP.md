@@ -186,4 +186,11 @@ Son güncelleme: 2026-12-17
   - [x] **Döviz Kur Farkı Faturası & GİB 601–627 KDV Tevkifatı (`/fx-tevkifat`):** Lehine/aleyhine kur farkı faturası + 11 resmi GİB tevkifat koduyla 2 No'lu KDV bölüşümü ve e-Fatura köprüsü.
   - [x] **Mali Müşavir (SMMM) Portalı, KDV-1 & e-Defter Beratı (`/smmm-portal`):** Canlı KDV-1 ön beyanname simülatörü, e-Defter Yevmiye/Kebir berat takibi ve Luca/Zirve/Mikro CSV paketi.
   - [x] **Toplu Fiyat/Kur/Zam Sihirbazı (`/bulk-pricing`) & Çoklu İrsaliye Birleştirme (`/waybills`):** Psikolojik yuvarlama (`.90`/`.99`), tek tık Geri Al (Undo) ve seçili irsaliyeleri tek e-Faturada birleştirme.
-- **Faz 8 (Sıradaki):** Rol Bazlı Canlı Görünüm Önizleyici (*"Kasiyer / Usta / Avukat Gözüyle Gör"*), sektöre özel başlangıç ürün/hizmet katalogları, Backend Multi-Tenant `Tenant.SectorKey` & `EnabledModules[]` kalıcı API entegrasyonu, mobil saha PWA ve fiziksel barkod terazi / Bluetooth termal yazıcı donanım köprüleri.
+- **Faz 8 (Tamamlandı — 2. Dalga Kurumsal Rakip Analizi: Logo Tiger / Mikro Fly / Uyumsoft / Nebim V3 / Odoo):**
+  - [x] **Gelen e-Fatura Kabul / Red & 8 Günlük GİB Gelen Kutusu (`/einvoice-inbox`):** Ticari/Temel senaryo ayrımı, 8 günlük yanıt geri sayımı, tek tık Kabul & Stok/Alışa İşle veya gerekçeli Reddet.
+  - [x] **2026 GİB e-Gider Pusulası & e-Müstahsil Makbuzu (`/evoucher-center`):** 6 haneli SMS doğrulama kodu akışı, otomatik stopaj + Bağ-Kur/Borsa kesintisi ve resmi A4 makbuz.
+  - [x] **Banka Teminat Mektupları (`/bank-guarantees`):** Alınan/Verilen teminat takibi, banka limit/komisyon yükü ve vade dolum alarmları.
+  - [x] **Konsinye Mal & Omnichannel Stok Rezervasyonu (`/consignment-reserve`):** Bayi konsinye takibi + `Fiziki − Rezerve = Satılabilir Stok (ATP)` çifte satış kalkanı.
+  - [x] **İthalat Maliyet Dağıtımı — Landed Cost (`/landed-cost`):** Navlun, sigorta, gümrük ve ardiye masraflarını Tutar/Ağırlık/Adet anahtarıyla kalemlere dağıtma.
+  - [x] **Gecikme Vade Farkı Faturası & Resmi Tahsilat Makbuzu (`/late-fee-receipts`):** Otomatik gecikme faizi e-Fatura taslağı + A4 imzalı Tahsilat/Tediye Makbuzu.
+- **Faz 9 (Sıradaki):** Rol Bazlı Canlı Görünüm Önizleyici (*"Kasiyer / Usta / Avukat Gözüyle Gör"*), sektöre özel başlangıç ürün/hizmet katalogları, Backend Multi-Tenant `Tenant.SectorKey` & `EnabledModules[]` kalıcı API entegrasyonu, mobil saha PWA ve fiziksel barkod terazi / Bluetooth termal yazıcı donanım köprüleri.

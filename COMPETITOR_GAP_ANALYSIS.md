@@ -70,3 +70,27 @@
 7. **Mevcut ERP Operasyon Güçlendirmesi: Çoklu İrsaliye → Tek e-Fatura Birleştirme (`/waybills`)**
    - *Rakipler:* Logo GO3/Tiger, DİA, Mikro, Bizim Hesap.
    - *Multifo Güçlendirmesi:* [waybills.component.ts](file:///c:/Users/User/Documents/ERPv2%20Angular/src/app/features/waybills/waybills.component.ts) ekranına çoklu seçim kutuları ve **"Seçili İrsaliyeleri Tek e-Faturada Birleştir"** aksiyonu eklendi; seçilen tüm sevk irsaliyelerinin toplamı tek kalemde `/invoices/efatura` taslağına aktarılır.
+
+---
+
+## 3. 2. Dalga Derin Rakip Analizi (Logo Tiger / Mikro Fly / Uyumsoft / Nebim V3 / DİA / Odoo)
+
+2025–2026 GİB mevzuatı ve orta-büyük ölçekli kurumsal ERP yetenekleri tarandığında tespit edilen **6 yeni kurumsal eksik** ve Multifo çözümleri:
+
+| # | Kurumsal ERP Yetkinliği | Logo Tiger | Mikro Fly | DİA ERP | Uyumsoft | Nebim V3 | Odoo | Multifo (2. Dalga Sonrası) |
+|---|---|---|---|---|---|---|---|---|
+| 23 | **Gelen e-Fatura Kabul / Red & 8 Günlük GİB Gelen Kutusu** | ✅ | ✅ | ✅ | ✅ | 🟡 | ❌ | ✅ **EKLENDİ (`/einvoice-inbox`)** |
+| 24 | **2026 GİB e-Gider Pusulası & e-Müstahsil Makbuzu (SMS Onaylı)** | ✅ | ✅ | ✅ | ✅ | 🟡 | ❌ | ✅ **EKLENDİ (`/evoucher-center`)** |
+| 25 | **Banka Teminat Mektupları & Banka Limit/Komisyon Takibi** | ✅ | ✅ | ✅ | 🟡 | ❌ | ❌ | ✅ **EKLENDİ (`/bank-guarantees`)** |
+| 26 | **Konsinye Mal Takibi & Omnichannel Stok Rezervasyon (ATP)** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ **EKLENDİ (`/consignment-reserve`)** |
+| 27 | **İthalat Dosyası & Maliyet Dağıtımı (Landed Cost Allocation)** | ✅ | ✅ | ✅ | ❌ | 🟡 | ✅ | ✅ **EKLENDİ (`/landed-cost`)** |
+| 28 | **Gecikme Vade Farkı Faturası & Resmi Tahsilat Makbuzu** | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 | ✅ **EKLENDİ (`/late-fee-receipts`)** |
+
+### 2. Dalga Eklenen 6 Kurumsal Modülün İş Değeri
+1. **Gelen e-Fatura Gelen Kutusu (`/einvoice-inbox`):** Ticari e-faturalarda 8 günlük yasal yanıt geri sayımı, tek tık **Kabul Et & Stok/Alışa İşle**, gerekçeli **Reddet** ve **Temel / Ticari** senaryo ayrımı.
+2. **2026 GİB e-Gider Pusulası & e-Müstahsil Makbuzu (`/evoucher-center`):** 1 Ocak 2026 GİB kılavuzuna uygun 6 haneli **SMS Doğrulama Kodu** üretimi/doğrulaması, otomatik stopaj (%2/%4/%5/%10/%20) + Bağ-Kur/Borsa kesintisi ve resmi A4 makbuz yazdırma.
+3. **Banka Teminat Mektupları (`/bank-guarantees`):** Alınan & Verilen teminat mektuplarında banka bazlı limit takibi, 3 aylık/yıllık komisyon yükü, vade dolum alarmı ve `Aktif → İade Edildi / Uzatıldı / Nakde Çevrildi` akışı.
+4. **Konsinye Mal & Stok Rezervasyon Havuzu (`/consignment-reserve`):** Bayilere emanet bırakılan konsinye mallarda satılanı tek tık e-Faturaya çevirme + **Fiziki Stok − Rezerve (Trendyol/B2B/Mağaza) = Satılabilir Serbest Stok (ATP)** koruması.
+5. **İthalat Maliyet Dağıtımı — Landed Cost (`/landed-cost`):** FOB mal bedeli üstüne Navlun, Sigorta, Gümrük Vergisi, Ardiye ve Müşavirlik masraflarını **Tutar / Ağırlık (kg) / Adet** yöntemine göre kalemlere otomatik dağıtarak gerçek birim depo maliyetini çıkarır.
+6. **Gecikme Vade Farkı Faturası & Resmi Tahsilat Makbuzu (`/late-fee-receipts`):** Geciken faturalar için aylık faiz oranıyla otomatik vade farkı faturası + yazıyla tutarlı A4 imzalı **Resmi Tahsilat / Tediye Makbuzu** basımı.
+
