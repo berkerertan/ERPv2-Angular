@@ -142,7 +142,7 @@ import { buildSafeCsv } from '../../core/security/security.util';
                       <span class="ok-badge">Stok Yeterli ✓</span>
                     }
                   </td>
-                  <td class="strong-txt" style="color:#B9FF66">₺{{ row.totalCost.toLocaleString('tr-TR') }}</td>
+                  <td class="strong-txt" style="color:var(--accent-text)">₺{{ row.totalCost.toLocaleString('tr-TR') }}</td>
                 </tr>
               }
             </tbody>
@@ -159,7 +159,7 @@ import { buildSafeCsv } from '../../core/security/security.util';
     .erp-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .ctrl-card, .panel-card { padding: 18px 20px; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px; }
     .panel-card h2 { margin: 0; font-size: 1.02rem; display: inline-flex; align-items: center; gap: 8px; }
-    .panel-card .material-icons-outlined { color: #B9FF66; font-size: 20px; }
+    .panel-card .material-icons-outlined { color: var(--accent-text); font-size: 20px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
     .form-grid label { display: flex; flex-direction: column; gap: 5px; }
     .form-grid span { font-size: 0.73rem; font-weight: 700; color: var(--text-secondary); }
@@ -174,17 +174,17 @@ import { buildSafeCsv } from '../../core/security/security.util';
     .crp-row { padding: 12px 14px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--border-color); }
     .crp-row.bottleneck { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.08); }
     .crp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.86rem; }
-    .load-pill { padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; background: rgba(185,255,102,0.16); color: #B9FF66; }
-    .load-pill.over { background: rgba(239,68,68,0.22); color: #fca5a5; }
-    .bar-bg { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-bottom: 6px; }
-    .bar-fill { height: 100%; background: #B9FF66; border-radius: 999px; }
+    .load-pill { padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; background: var(--tone-ok-bg); color: var(--accent-text); }
+    .load-pill.over { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
+    .bar-bg { height: 8px; border-radius: 999px; background: var(--border-color); overflow: hidden; margin-bottom: 6px; }
+    .bar-fill { height: 100%; background: var(--primary-500); border-radius: 999px; }
     .bar-fill.over { background: #ef4444; }
     .crp-meta { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-secondary); }
     .tree-list { display: flex; flex-direction: column; gap: 6px; }
     .tree-node { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--bg-elevated); font-size: 0.82rem; }
     .lvl-tag { padding: 2px 6px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; background: #B9FF66; color: #0b0f17; }
-    .lvl-tag[data-lvl="1"] { background: #459bbe; color: #fff; }
-    .lvl-tag[data-lvl="2"] { background: rgba(168,85,247,0.28); color: #e9d5ff; }
+    .lvl-tag[data-lvl="1"] { background: var(--cat-cyan); color: #fff; }
+    .lvl-tag[data-lvl="2"] { background: var(--tone-purple-bg); color: var(--tone-purple-fg); }
     .table-card { border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-color); overflow: hidden; }
     .table-responsive { overflow-x: auto; }
     .data-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
@@ -192,8 +192,8 @@ import { buildSafeCsv } from '../../core/security/security.util';
     .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
     .strong-txt { font-weight: 700; }
     .muted-txt { font-size: 0.74rem; color: var(--text-secondary); }
-    .short-badge { padding: 4px 10px; border-radius: 999px; background: rgba(239,68,68,0.2); color: #fca5a5; font-size: 0.74rem; font-weight: 800; }
-    .ok-badge { padding: 4px 10px; border-radius: 999px; background: rgba(34,197,94,0.16); color: #86efac; font-size: 0.74rem; font-weight: 700; }
+    .short-badge { padding: 4px 10px; border-radius: 999px; background: var(--tone-danger-bg); color: var(--tone-danger-fg); font-size: 0.74rem; font-weight: 800; }
+    .ok-badge { padding: 4px 10px; border-radius: 999px; background: var(--tone-ok-bg); color: var(--tone-ok-fg); font-size: 0.74rem; font-weight: 700; }
   `]
 })
 export class MrpCrpStudioComponent {

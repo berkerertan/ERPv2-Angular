@@ -284,9 +284,9 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         line-height: 1;
         padding: 2px 5px;
         border-radius: 9999px;
-        background: rgba(245, 158, 11, 0.14);
-        color: #fcd34d;
-        border: 1px solid rgba(245, 158, 11, 0.32);
+        background: var(--tone-warn-bg);
+        color: var(--tone-warn-fg);
+        border: 1px solid var(--tone-warn-border);
       }
 
       .hub-tab.active .hub-tab-demo {

@@ -228,7 +228,7 @@
     <section class="pulse-strip" aria-label="KOBİ Operasyon Nabzı">
         @for (item of pulseItems(); track item.id) {
         <a [routerLink]="[item.route]" [queryParams]="{ tab: item.tab }" class="pulse-pill">
-            <span class="pulse-ico" [style.background]="item.color">
+            <span class="pulse-ico" [style.background]="item.color" [style.color]="item.color.includes('lime') || item.color.toLowerCase() === '#b9ff66' ? '#0b0f17' : '#ffffff'">
                 <span class="material-icons-outlined">{{ item.icon }}</span>
             </span>
             <span class="pulse-copy">

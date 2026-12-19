@@ -199,8 +199,8 @@ import { ToastService } from '../../core/services/toast.service';
     .ghb-head p { margin:4px 0 0; font-size:0.83rem; color:var(--text-secondary); }
     .status-pills { display:flex; gap:8px; flex-wrap:wrap; }
     .status-pill { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; border:1px solid var(--border-color); background:var(--bg-elevated); }
-    .status-pill.ok { color:#B9FF66; border-color:rgba(185,255,102,0.35); }
-    .status-pill.warn { color:#fcd34d; border-color:rgba(252,211,77,0.35); }
+    .status-pill.ok { color:var(--accent-text); border-color:var(--border-light); }
+    .status-pill.warn { color:var(--tone-warn-fg); border-color:var(--tone-warn-border); }
     .status-pill .material-icons-outlined { font-size:16px; }
 
     .mode-tabs { display:flex; gap:8px; flex-wrap:wrap; }
@@ -215,7 +215,7 @@ import { ToastService } from '../../core/services/toast.service';
     .panel-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
     .panel h2 { margin:0 0 12px; font-size:0.98rem; display:flex; align-items:center; gap:8px; color:var(--text-primary); }
     .panel-head h2 { margin:0; }
-    .panel h2 .material-icons-outlined { color:#B9FF66; font-size:20px; }
+    .panel h2 .material-icons-outlined { color:var(--accent-text); font-size:20px; }
 
     .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
     .form-grid label { display:flex; flex-direction:column; gap:4px; font-size:0.74rem; color:var(--text-muted); }
@@ -245,8 +245,8 @@ import { ToastService } from '../../core/services/toast.service';
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .pill { display:inline-block; padding:3px 9px; border-radius:999px; background:var(--bg-elevated); border:1px solid var(--border-color); font-size:0.72rem; }
     .badge { padding:3px 9px; border-radius:999px; font-size:0.72rem; font-weight:700; }
-    .badge.ok { background:rgba(185,255,102,0.16); color:#B9FF66; }
-    .badge.warn { background:rgba(245,158,11,0.16); color:#fcd34d; }
+    .badge.ok { background:var(--tone-ok-bg); color:var(--tone-ok-fg); }
+    .badge.warn { background:var(--tone-warn-bg); color:var(--tone-warn-fg); }
   `]
 })
 export class GibHardwareBridgeComponent {

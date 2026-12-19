@@ -199,14 +199,14 @@ import { buildSafeCsv } from '../../core/security/security.util';
     .kpi-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:4px; }
     .kpi-lbl { font-size:0.75rem; color:var(--text-muted); }
     .kpi-val { font-size:1.35rem; color:var(--text-primary); }
-    .kpi-val.lime { color:#B9FF66; }
-    .kpi-val.cyan { color:#38bdf8; }
+    .kpi-val.lime { color:var(--accent-text); }
+    .kpi-val.cyan { color:var(--tone-info-fg); }
     .kpi-card small { font-size:0.74rem; color:var(--text-secondary); }
 
     .panel { background:var(--bg-card); border:1px solid var(--border-color); border-radius:20px; padding:18px; }
     .panel-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
     .panel-head h2 { margin:0; font-size:1rem; display:flex; align-items:center; gap:8px; color:var(--text-primary); }
-    .panel-head h2 .material-icons-outlined { color:#B9FF66; font-size:20px; }
+    .panel-head h2 .material-icons-outlined { color:var(--accent-text); font-size:20px; }
     .hint { font-size:0.76rem; color:var(--text-muted); }
 
     .table-wrap { overflow-x:auto; }
@@ -215,8 +215,8 @@ import { buildSafeCsv } from '../../core/security/security.util';
     th { color:var(--text-muted); font-weight:600; font-size:0.75rem; text-transform:uppercase; }
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .sub { font-size:0.72rem; color:var(--text-muted); }
-    .lime { color:#B9FF66; }
-    .warn { color:#fcd34d; }
+    .lime { color:var(--accent-text); }
+    .warn { color:var(--tone-warn-fg); }
     .muted-row { opacity:0.45; }
     .pill { display:inline-block; padding:3px 9px; border-radius:999px; background:var(--bg-elevated); border:1px solid var(--border-color); font-size:0.72rem; color:var(--text-secondary); }
 

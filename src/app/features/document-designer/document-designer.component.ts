@@ -208,7 +208,7 @@ import { ToastService } from '../../core/services/toast.service';
 
     .panel { background:var(--bg-card); border:1px solid var(--border-color); border-radius:20px; padding:18px; display:flex; flex-direction:column; gap:12px; }
     .panel h2 { margin:0; font-size:0.96rem; display:flex; align-items:center; gap:7px; color:var(--text-primary); }
-    .panel h2 .material-icons-outlined { color:#B9FF66; font-size:19px; }
+    .panel h2 .material-icons-outlined { color:var(--accent-text); font-size:19px; }
 
     .block-list { display:flex; flex-direction:column; gap:7px; }
     .block-item { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border-color); font-size:0.8rem; cursor:grab; }

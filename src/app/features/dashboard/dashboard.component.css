@@ -806,7 +806,7 @@
     font-weight: 700;
 }
 .ai-mode-pill--alert:not(.active) {
-    color: #fca5a5;
+    color: var(--tone-danger-fg);
 }
 .ai-plan-right-btns {
     display: flex;

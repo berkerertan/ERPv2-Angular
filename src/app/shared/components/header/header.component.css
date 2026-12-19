@@ -737,7 +737,11 @@
 
 .sector-switch-ico {
     font-size: 16px;
-    color: var(--sec-color, #B9FF66);
+    color: var(--sec-color, var(--primary-400));
+}
+
+.sector-switch-pill.is-full .sector-switch-ico {
+    color: var(--primary-400);
 }
 
 .sector-switch-caret {

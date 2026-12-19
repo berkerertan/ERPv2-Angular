@@ -15,9 +15,9 @@
                 <button class="btn btn-sm" [class.btn-primary]="activeTab() === 'design'" [class.btn-ghost]="activeTab() !== 'design'" (click)="activeTab.set('design')">
                     <span class="material-icons-outlined">design_services</span> Depo Tasarla
                     <span style="font-size:0.56rem;font-weight:700;letter-spacing:0.05em;padding:1px 5px;border-radius:999px;line-height:1.1;border:1px solid;"
-                          [style.background]="activeTab() === 'design' ? 'rgba(11,15,23,0.15)' : 'rgba(245,158,11,0.16)'"
-                          [style.color]="activeTab() === 'design' ? '#0b0f17' : '#fcd34d'"
-                          [style.border-color]="activeTab() === 'design' ? 'rgba(11,15,23,0.28)' : 'rgba(245,158,11,0.34)'">DEMO</span>
+                          [style.background]="activeTab() === 'design' ? 'rgba(11,15,23,0.15)' : 'var(--tone-warn-bg)'"
+                          [style.color]="activeTab() === 'design' ? '#0b0f17' : 'var(--tone-warn-fg)'"
+                          [style.border-color]="activeTab() === 'design' ? 'rgba(11,15,23,0.28)' : 'var(--tone-warn-border)'">DEMO</span>
                 </button>
             </div>
             @if (activeTab() === 'list') {
