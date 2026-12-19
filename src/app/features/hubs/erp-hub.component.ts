@@ -95,6 +95,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         tabs: [
             { id: 'executive-brief', label: 'Yönetici Brifingi', icon: 'summarize', loadComponent: () => import('../executive-brief/executive-brief.component').then(m => m.ExecutiveBriefComponent) },
             { id: 'holding-consolidation', label: 'Holding & Masraf Dağıtım', icon: 'account_balance', loadComponent: () => import('../holding-consolidation/holding-consolidation.component').then(m => m.HoldingConsolidationComponent) },
+            { id: 'big-data-explorer', label: '1M+ Büyük Veri & Arama', icon: 'speed', loadComponent: () => import('../big-data-explorer/big-data-explorer.component').then(m => m.BigDataExplorerComponent) },
             { id: 'branch-benchmark', label: 'Şube Performans', icon: 'leaderboard', loadComponent: () => import('../branch-benchmark/branch-benchmark.component').then(m => m.BranchBenchmarkComponent) },
             { id: 'approvals', label: 'Onay & Yetki (RBAC)', icon: 'rule', loadComponent: () => import('../approvals-rbac/approvals-rbac.component').then(m => m.ApprovalsRbacComponent) },
             { id: 'document-vault', label: 'Evrak Kasası (DMS)', icon: 'folder_special', loadComponent: () => import('../document-vault/document-vault.component').then(m => m.DocumentVaultComponent) },

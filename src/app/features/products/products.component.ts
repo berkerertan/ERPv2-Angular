@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -13,6 +13,7 @@ import {
 import { ProductService } from '../../core/services/product.service';
 import { ToastService } from '../../core/services/toast.service';
 import { buildSafeCsv } from '../../core/security/security.util';
+import { highlightTrMatch, matchesAllTokens, normalizeTr, tokenizeQuery } from '../../core/utils/high-scale-query.util';
 
 interface ExcelUploadResult {
     totalRows: number;
@@ -62,14 +63,22 @@ interface UnknownBarcodePrompt {
 })
 export class ProductsComponent implements OnInit, OnDestroy {
     @ViewChild('barcodeVideo') barcodeVideo?: ElementRef<HTMLVideoElement>;
+    @ViewChild('productSearchInput') productSearchInput?: ElementRef<HTMLInputElement>;
 
     private readonly productService = inject(ProductService);
     private readonly toastService = inject(ToastService);
 
     searchTerm = '';
-    sortColumn = '';
-    sortDir: 'asc' | 'desc' = 'asc';
+    readonly sortColumnSig = signal<string>('');
+    readonly sortDirSig = signal<'asc' | 'desc'>('asc');
+    get sortColumn(): string { return this.sortColumnSig(); }
+    get sortDir(): 'asc' | 'desc' { return this.sortDirSig(); }
     categoryFilter = signal<string>('all');
+    statusFilter = signal<'all' | 'active' | 'passive'>('all');
+    priceBandFilter = signal<'all' | 'low' | 'mid' | 'high'>('all');
+    pageIndex = signal<number>(0);
+    pageSize = signal<number>(25);
+    readonly pageSizeOptions = [25, 50, 100, 250];
     showModal = signal(false);
     showBarcodeScanner = signal(false);
     showUnknownBarcodePrompt = signal(false);
@@ -120,64 +129,114 @@ export class ProductsComponent implements OnInit, OnDestroy {
         this.loadProducts();
     }
 
-    // Unique categories
-    get categories(): string[] {
+    // Memoized signals for O(1) change detection at scale
+    readonly categoriesSig = computed<string[]>(() => {
         const cats = [...new Set(this.products().map(p => p.categoryName).filter(Boolean))];
         return cats.sort((a, b) => a.localeCompare(b, 'tr'));
-    }
+    });
+    get categories(): string[] { return this.categoriesSig(); }
 
     sort(col: keyof ProductRow): void {
-        if (this.sortColumn === col) {
-            this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+        if (this.sortColumnSig() === col) {
+            this.sortDirSig.set(this.sortDirSig() === 'asc' ? 'desc' : 'asc');
         } else {
-            this.sortColumn = col;
-            this.sortDir = 'asc';
+            this.sortColumnSig.set(col);
+            this.sortDirSig.set('asc');
         }
+        this.pageIndex.set(0);
     }
 
-    get filteredProducts(): ProductRow[] {
+    readonly filteredProductsSig = computed<ProductRow[]>(() => {
+        const cat = this.categoryFilter();
+        const st = this.statusFilter();
+        const band = this.priceBandFilter();
+        const tokens = tokenizeQuery(this.debouncedTerm());
+        const col = this.sortColumnSig() as keyof ProductRow | '';
+        const dir = this.sortDirSig() === 'asc' ? 1 : -1;
+
         let items = this.products();
 
-        if (this.categoryFilter() !== 'all') {
-            items = items.filter(p => p.categoryName === this.categoryFilter());
+        if (cat !== 'all' || st !== 'all' || band !== 'all' || tokens.length > 0) {
+            items = items.filter(p => {
+                if (cat !== 'all' && p.categoryName !== cat) return false;
+                if (st === 'active' && !p.isActive) return false;
+                if (st === 'passive' && p.isActive) return false;
+                if (band === 'low' && p.unitPrice >= 1000) return false;
+                if (band === 'mid' && (p.unitPrice < 1000 || p.unitPrice >= 10000)) return false;
+                if (band === 'high' && p.unitPrice < 10000) return false;
+                if (tokens.length > 0) {
+                    const hay = normalizeTr(`${p.name} ${p.code} ${p.barcode} ${p.categoryName} ${p.unit}`);
+                    if (!matchesAllTokens(hay, tokens)) return false;
+                }
+                return true;
+            });
         }
 
-        const term = this.debouncedTerm().toLowerCase();
-        if (term) {
-            items = items.filter(p =>
-                p.name.toLowerCase().includes(term) ||
-                p.code.toLowerCase().includes(term) ||
-                p.barcode.toLowerCase().includes(term) ||
-                p.categoryName.toLowerCase().includes(term) ||
-                p.unit.toLowerCase().includes(term)
-            );
-        }
-
-        if (this.sortColumn) {
-            const dir = this.sortDir === 'asc' ? 1 : -1;
-            const col = this.sortColumn as keyof ProductRow;
+        if (col) {
             items = [...items].sort((a, b) => {
                 const left = a[col] as string | number | boolean | null | undefined;
                 const right = b[col] as string | number | boolean | null | undefined;
-
                 if (typeof left === 'number' && typeof right === 'number') {
                     return dir * (left - right);
                 }
-
                 return dir * String(left ?? '').localeCompare(String(right ?? ''), 'tr');
             });
         }
 
         return items;
+    });
+
+    get filteredProducts(): ProductRow[] { return this.filteredProductsSig(); }
+
+    readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredProductsSig().length / this.pageSize())));
+
+    readonly safePageIndex = computed(() => Math.min(this.pageIndex(), this.totalPages() - 1));
+
+    readonly pagedProducts = computed<ProductRow[]>(() => {
+        const all = this.filteredProductsSig();
+        const start = this.safePageIndex() * this.pageSize();
+        return all.slice(start, start + this.pageSize());
+    });
+
+    readonly pageRangeText = computed(() => {
+        const total = this.filteredProductsSig().length;
+        if (total === 0) return '0 / 0';
+        const start = this.safePageIndex() * this.pageSize() + 1;
+        const end = Math.min(total, start + this.pageSize() - 1);
+        return `${start.toLocaleString('tr-TR')}–${end.toLocaleString('tr-TR')} / ${total.toLocaleString('tr-TR')}`;
+    });
+
+    setPageSize(size: number): void {
+        this.pageSize.set(Number(size) || 25);
+        this.pageIndex.set(0);
     }
 
-    get activeCount(): number {
-        return this.products().filter(p => p.isActive).length;
+    goToPage(idx: number): void {
+        const max = this.totalPages() - 1;
+        this.pageIndex.set(Math.max(0, Math.min(max, idx)));
     }
 
-    get totalValue(): number {
-        return this.products().reduce((sum, p) => sum + p.unitPrice, 0);
+    resetAllFilters(): void {
+        this.clearSearch();
+        this.categoryFilter.set('all');
+        this.statusFilter.set('all');
+        this.priceBandFilter.set('all');
+        this.pageIndex.set(0);
     }
+
+    @HostListener('window:keydown', ['$event'])
+    onGlobalSearchShortcut(e: KeyboardEvent): void {
+        if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            this.productSearchInput?.nativeElement.focus();
+        }
+    }
+
+    readonly activeCountSig = computed(() => this.products().filter(p => p.isActive).length);
+    get activeCount(): number { return this.activeCountSig(); }
+
+    readonly totalValueSig = computed(() => this.products().reduce((sum, p) => sum + p.unitPrice, 0));
+    get totalValue(): number { return this.totalValueSig(); }
 
     /** Ürün maliyet tahmini: kayıtlı son alış fiyatı yoksa sektör ortalaması (%72) referans alınır */
     productCost(row: ProductRow): number {
@@ -193,16 +252,18 @@ export class ProductsComponent implements OnInit, OnDestroy {
         return Math.round(((row.unitPrice - cost) / row.unitPrice) * 100);
     }
 
-    get avgCatalogMarginPct(): number {
+    readonly avgCatalogMarginSig = computed(() => {
         const list = this.products().filter(p => p.unitPrice > 0);
         if (!list.length) return 0;
         const sum = list.reduce((acc, p) => acc + this.productMarginPct(p), 0);
         return Math.round(sum / list.length);
-    }
+    });
+    get avgCatalogMarginPct(): number { return this.avgCatalogMarginSig(); }
 
-    get lowMarginCount(): number {
-        return this.products().filter(p => p.unitPrice > 0 && this.productMarginPct(p) < 18).length;
-    }
+    readonly lowMarginCountSig = computed(() =>
+        this.products().filter(p => p.unitPrice > 0 && this.productMarginPct(p) < 18).length
+    );
+    get lowMarginCount(): number { return this.lowMarginCountSig(); }
 
     openPriceSimModal(): void {
         this.simCategory.set(this.categoryFilter());
@@ -292,28 +353,24 @@ export class ProductsComponent implements OnInit, OnDestroy {
 
         this.searchDebounceTimer = setTimeout(() => {
             this.debouncedTerm.set(this.searchTerm);
+            this.pageIndex.set(0);
             this.isSearching.set(false);
-        }, 300);
+        }, 200);
     }
 
     clearSearch(): void {
         this.searchTerm = '';
         this.debouncedTerm.set('');
+        this.pageIndex.set(0);
         this.isSearching.set(false);
         if (this.searchDebounceTimer) {
             clearTimeout(this.searchDebounceTimer);
         }
     }
 
-    // Highlight matched text
+    // Türkçe karakter & çoklu kelime destekli XSS güvenli vurgulama
     highlightMatch(text: string): string {
-        const term = this.debouncedTerm();
-        if (!term) return this.escapeHtml(text);
-
-        const safe = this.escapeHtml(text);
-        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`(${escaped})`, 'gi');
-        return safe.replace(regex, '<mark class="search-highlight">$1</mark>');
+        return highlightTrMatch(text, this.debouncedTerm());
     }
 
     private escapeHtml(str: string): string {

@@ -1,6 +1,15 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddResponseCompression(opts =>
+{
+    opts.EnableForHttps = true;
+    opts.Providers.Add<BrotliCompressionProvider>();
+    opts.Providers.Add<GzipCompressionProvider>();
+});
 
 builder.Services.AddCors(options =>
 {
@@ -11,6 +20,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.UseResponseCompression();
 app.UseCors("MultifoFrontend");
 
 // ── Thread-Safe ACID In-Memory Reference Store (PostgreSQL 17 DDL: backend/sql/001_acid_rls_ledger.sql) ──
@@ -165,6 +175,79 @@ app.MapPost("/api/v1/sync/batch", (List<OfflineSyncItem> items) =>
         results.Add(res with { Deduplicated = isDuplicate });
     }
     return Results.Ok(new { count = results.Count, results });
+});
+
+// 7. Katman I: 1.000.000 Kayıtlı Keyset Cursor + Çoklu Kelime Türkçe Arama API'si
+var searchCats = new[] { "Elektrik & Kablo", "Hırdavat & El Aleti", "Boya & Kimya", "Otomotiv Yedek", "Endüstriyel Otomasyon", "Tekstil & Sarf", "Ambalaj & Lojistik", "Bilişim & POS" };
+var searchWhs = new[] { "İstanbul Merkez", "Gebze Lojistik", "Ankara Ostim", "İzmir Bornova", "Bursa OSB" };
+var searchNouns = new[] { "Bakır Kablo 3x2.5mm", "Kırıcı Delici Set", "CNC Kontrol Modülü", "İç Cephe Boya 15L", "Start-Stop Akü 72Ah", "LED Projektör 100W", "Çelik Klemens Ray", "Termal Barkod Rulo" };
+
+static string NormTr(string? s) => string.IsNullOrWhiteSpace(s)
+    ? string.Empty
+    : s.Replace("İ", "i").Replace("I", "i").Replace("ı", "i")
+       .Replace("Ş", "s").Replace("ş", "s").Replace("Ğ", "g").Replace("ğ", "g")
+       .Replace("Ö", "o").Replace("ö", "o").Replace("Ü", "u").Replace("ü", "u")
+       .Replace("Ç", "c").Replace("ç", "c").ToLowerInvariant().Trim();
+
+app.MapGet("/api/v1/catalog/search", (string? q, string? category, int cursor = 0, int limit = 50) =>
+{
+    var sw = Stopwatch.StartNew();
+    const int totalCatalog = 1_000_000;
+    int safeLimit = Math.Clamp(limit, 1, 200);
+    int safeCursor = Math.Clamp(cursor, 0, totalCatalog);
+    var tokens = NormTr(q).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    bool hasCategory = !string.IsNullOrWhiteSpace(category) && !category.Equals("all", StringComparison.OrdinalIgnoreCase);
+
+    var items = new List<object>(safeLimit);
+    int i = safeCursor;
+    int scanned = 0;
+    const int maxScanPerRequest = 250_000;
+
+    while (i < totalCatalog && items.Count < safeLimit && scanned < maxScanPerRequest)
+    {
+        scanned++;
+        var cat = searchCats[i % searchCats.Length];
+        if (hasCategory && !cat.Equals(category, StringComparison.OrdinalIgnoreCase)) { i++; continue; }
+
+        var wh = searchWhs[(i * 7) % searchWhs.Length];
+        var sku = $"MLT-{(i + 1):D7}";
+        var name = $"{searchNouns[(i * 5) % searchNouns.Length]} #{(i % 900) + 100}";
+
+        if (tokens.Length > 0)
+        {
+            var hay = NormTr($"{sku} {name} {cat} {wh}");
+            bool ok = true;
+            foreach (var tok in tokens)
+            {
+                if (!hay.Contains(tok, StringComparison.Ordinal)) { ok = false; break; }
+            }
+            if (!ok) { i++; continue; }
+        }
+
+        items.Add(new
+        {
+            id = i + 1,
+            sku,
+            name,
+            category = cat,
+            warehouse = wh,
+            stock = (i * 13) % 420,
+            priceTry = 85 + ((i * 37) % 19850)
+        });
+        i++;
+    }
+
+    sw.Stop();
+    return Results.Ok(new
+    {
+        totalCatalog,
+        cursor = safeCursor,
+        nextCursor = i < totalCatalog && items.Count == safeLimit ? (int?)i : null,
+        returned = items.Count,
+        scanned,
+        elapsedMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2),
+        items
+    });
 });
 
 app.Run();

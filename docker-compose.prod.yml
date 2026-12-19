@@ -1,0 +1,58 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: multifo-frontend
+    ports:
+      - "${MULTIFO_HTTP_PORT:-80}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend/Multifo.Api
+      dockerfile: Dockerfile
+    container_name: multifo-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=multifo_erp;Username=multifo;Password=${MULTIFO_DB_PASSWORD:?MULTIFO_DB_PASSWORD required}
+      Redis__Configuration: redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: multifo-postgres
+    environment:
+      POSTGRES_DB: multifo_erp
+      POSTGRES_USER: multifo
+      POSTGRES_PASSWORD: ${MULTIFO_DB_PASSWORD:?MULTIFO_DB_PASSWORD required}
+    volumes:
+      - ./backend/sql/001_acid_rls_ledger.sql:/docker-entrypoint-initdb.d/001_acid_rls_ledger.sql:ro
+      - ./backend/sql/002_million_row_indexes.sql:/docker-entrypoint-initdb.d/002_million_row_indexes.sql:ro
+      - multifo_pg_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U multifo -d multifo_erp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: multifo-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - multifo_redis_prod:/data
+    restart: unless-stopped
+
+volumes:
+  multifo_pg_prod:
+  multifo_redis_prod:

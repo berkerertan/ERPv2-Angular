@@ -502,6 +502,11 @@ export const routes: Routes = [
                 title: 'Belge & Form Tasarım Editörü | Multifo'
             },
             {
+                path: 'big-data-explorer',
+                loadComponent: () => import('./features/big-data-explorer/big-data-explorer.component').then(m => m.BigDataExplorerComponent),
+                title: '1M+ Büyük Veri Izgarası & Arama | Multifo'
+            },
+            {
                 path: 'hub/:hubId',
                 loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent),
                 title: 'Modül Merkezi | Multifo'
