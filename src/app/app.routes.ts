@@ -25,6 +25,11 @@ export const routes: Routes = [
         title: 'Canlı Müşteri Takip Portalı | Multifo'
     },
     {
+        path: 'pay/:code',
+        loadComponent: () => import('./features/payment-links/public-pay.component').then(m => m.PublicPayComponent),
+        title: 'Güvenli Online Ödeme | Multifo'
+    },
+    {
         path: 'gizlilik-politikasi',
         loadComponent: () => import('./features/legal/legal-document.component').then(m => m.LegalDocumentComponent),
         data: { legalKey: 'privacy' },
@@ -365,6 +370,36 @@ export const routes: Routes = [
             {
                 path: 'automation-rules',
                 loadComponent: () => import('./features/automation-rules/automation-rules.component').then(m => m.AutomationRulesComponent)
+            },
+            {
+                path: 'open-banking',
+                loadComponent: () => import('./features/open-banking/open-banking.component').then(m => m.OpenBankingComponent),
+                title: 'Açık Bankacılık & Ekstre | Multifo'
+            },
+            {
+                path: 'payment-links',
+                loadComponent: () => import('./features/payment-links/payment-links.component').then(m => m.PaymentLinksComponent),
+                title: 'Online Tahsilat Linkleri | Multifo'
+            },
+            {
+                path: 'recurring-invoices',
+                loadComponent: () => import('./features/recurring-invoices/recurring-invoices.component').then(m => m.RecurringInvoicesComponent),
+                title: 'Tekrarlayan Faturalar | Multifo'
+            },
+            {
+                path: 'fx-tevkifat',
+                loadComponent: () => import('./features/fx-tevkifat/fx-tevkifat.component').then(m => m.FxTevkifatComponent),
+                title: 'Kur Farkı & KDV Tevkifat | Multifo'
+            },
+            {
+                path: 'smmm-portal',
+                loadComponent: () => import('./features/smmm-portal/smmm-portal.component').then(m => m.SmmmPortalComponent),
+                title: 'Mali Müşavir & KDV-1 Portalı | Multifo'
+            },
+            {
+                path: 'bulk-pricing',
+                loadComponent: () => import('./features/bulk-pricing/bulk-pricing.component').then(m => m.BulkPricingComponent),
+                title: 'Toplu Fiyat & Kur Güncelleme | Multifo'
             },
             {
                 path: 'hub/:hubId',

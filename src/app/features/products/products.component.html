@@ -3,11 +3,15 @@
     <div>
       <h1 class="page-title">
         <span class="material-icons-outlined page-title-icon" style="color: var(--primary-400)">inventory_2</span>
-        Urunler
+        Ürünler
       </h1>
-      <p class="page-subtitle">Urun katalogunuzu yonetin</p>
+      <p class="page-subtitle">Ürün kataloğunuzu, stok ve toplu fiyat kurallarınızı yönetin</p>
     </div>
     <div class="page-header-actions">
+      <a class="btn btn-secondary" routerLink="/bulk-pricing">
+        <span class="material-icons-outlined">price_change</span>
+        Toplu Fiyat &amp; Kur
+      </a>
       <button class="btn btn-secondary" (click)="openPriceSimModal()">
         <span class="material-icons-outlined">trending_up</span>
         Fiyat Simülatörü

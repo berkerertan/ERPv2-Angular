@@ -2,7 +2,9 @@ import { sanitizeCsvDocument } from '../../core/security/security.util';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { WaybillService } from '../../core/services/waybill.service';
+import { SectorPainkillersService } from '../../core/services/sector-painkillers.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Waybill, WaybillDirection, WaybillItem, WaybillStatus } from '../../core/models/waybill.model';
@@ -24,6 +26,12 @@ import { Waybill, WaybillDirection, WaybillItem, WaybillStatus } from '../../cor
             <span class="material-icons-outlined">receipt_long</span>
             <span>Faturasız Havuz ({{ uninvoicedCount() }})</span>
           </button>
+          @if (selectedIds().length > 0) {
+          <button type="button" class="btn btn-primary" (click)="mergeSelectedToSingleEFatura()">
+            <span class="material-icons-outlined">merge_type</span>
+            <span>Seçili {{ selectedIds().length }} İrsaliyeyi Tek e-Faturada Birleştir</span>
+          </button>
+          }
           @if (uninvoicedCount() > 0) {
           <button type="button" class="btn btn-secondary" (click)="bulkInvoiceAll()">
             <span class="material-icons-outlined">done_all</span>
@@ -86,6 +94,7 @@ import { Waybill, WaybillDirection, WaybillItem, WaybillStatus } from '../../cor
           <table class="data-table">
             <thead>
               <tr>
+                <th style="width:36px">Seç</th>
                 <th>İrsaliye No</th>
                 <th>Tür</th>
                 <th>Cari / Hedef</th>
@@ -98,10 +107,15 @@ import { Waybill, WaybillDirection, WaybillItem, WaybillStatus } from '../../cor
             </thead>
             <tbody>
               @if (filtered().length === 0) {
-              <tr><td colspan="8" class="empty-cell">Kriterlere uygun irsaliye bulunamadı.</td></tr>
+              <tr><td colspan="9" class="empty-cell">Kriterlere uygun irsaliye bulunamadı.</td></tr>
               } @else {
               @for (w of filtered(); track w.id) {
               <tr>
+                <td>
+                  @if (w.status !== 'Invoiced' && w.status !== 'Cancelled' && w.direction !== 'Transfer') {
+                    <input type="checkbox" [checked]="isSelected(w.id)" (change)="toggleSelect(w.id)" aria-label="İrsaliye seç" />
+                  }
+                </td>
                 <td>
                   <div class="doc-no">{{ w.waybillNo }}</div>
                   <div class="doc-meta">
@@ -349,6 +363,9 @@ export class WaybillsComponent implements OnInit {
     onlyUninvoiced = signal(false);
     selectedWaybill = signal<Waybill | null>(null);
     showCreateModal = signal(false);
+    selectedIds = signal<string[]>([]);
+    private pk = inject(SectorPainkillersService);
+    private router = inject(Router);
 
     readonly directions: { key: 'All' | WaybillDirection; label: string }[] = [
         { key: 'All', label: 'Tümü' },
@@ -466,6 +483,32 @@ export class WaybillsComponent implements OnInit {
 
     draftTotal(): number {
         return this.draft.items.reduce((s, i) => s + (Number(i.quantity) || 0) * (Number(i.unitPrice) || 0), 0);
+    }
+
+    isSelected(id: string): boolean {
+        return this.selectedIds().includes(id);
+    }
+
+    toggleSelect(id: string): void {
+        this.selectedIds.update(curr => curr.includes(id) ? curr.filter(x => x !== id) : [...curr, id]);
+    }
+
+    mergeSelectedToSingleEFatura(): void {
+        const ids = this.selectedIds();
+        const selected = this.waybills().filter(w => ids.includes(w.id));
+        if (selected.length === 0) return;
+        const total = selected.reduce((s, w) => s + w.totalAmount, 0);
+        const nos = selected.map(w => w.waybillNo).join(', ');
+        this.pk.queueErpBridgeDraft({
+            sourceSector: 'İrsaliye Birleştirme',
+            target: 'efatura',
+            customer: selected[0].cariName,
+            description: `Birleştirilmiş İrsaliyeler (${selected.length} Adet): ${nos}`,
+            amount: total
+        });
+        this.selectedIds.set([]);
+        this.toast.success('Tek e-Fatura Taslağı Hazır', `${selected.length} irsaliye (₺${total.toLocaleString('tr-TR')}) tek e-Fatura taslağında birleştirildi.`);
+        this.router.navigate(['/invoices/efatura']);
     }
 
     async bulkInvoiceAll(): Promise<void> {

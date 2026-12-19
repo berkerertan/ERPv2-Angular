@@ -22,6 +22,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         subtitle: 'İrsaliye, kargo takibi, 3D depo maketi, seri/lot/SKT, kritik stok MRP ve KOBİ üretim reçeteleri',
         tabs: [
             { id: 'waybills', label: 'İrsaliye & Sevkiyat', icon: 'local_shipping', loadComponent: () => import('../waybills/waybills.component').then(m => m.WaybillsComponent) },
+            { id: 'bulk-pricing', label: 'Toplu Fiyat & Kur', icon: 'price_change', loadComponent: () => import('../bulk-pricing/bulk-pricing.component').then(m => m.BulkPricingComponent) },
             { id: 'shipment-cargo', label: 'Kargo & Takip', icon: 'inventory_2', loadComponent: () => import('../shipment-cargo/shipment-cargo.component').then(m => m.ShipmentCargoComponent) },
             { id: 'branch-transfer', label: 'Depo Transfer', icon: 'swap_horizontal_circle', loadComponent: () => import('../branch-transfer/branch-transfer.component').then(m => m.BranchTransferComponent) },
             { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', loadComponent: () => import('../reorder-mrp/reorder-mrp.component').then(m => m.ReorderMrpComponent) },
@@ -47,6 +48,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', loadComponent: () => import('../b2b-portal/b2b-portal.component').then(m => m.B2bPortalComponent) },
             { id: 'import-export', label: 'İthalat / İhracat', icon: 'public', loadComponent: () => import('../import-export/import-export.component').then(m => m.ImportExportComponent) },
             { id: 'price-lists', label: 'Fiyat & Kampanya', icon: 'sell', loadComponent: () => import('../price-lists/price-lists.component').then(m => m.PriceListsComponent) },
+            { id: 'recurring-invoices', label: 'Tekrarlayan Faturalar', icon: 'autorenew', loadComponent: () => import('../recurring-invoices/recurring-invoices.component').then(m => m.RecurringInvoicesComponent) },
             { id: 'contracts', label: 'Sözleşme & Abonelik', icon: 'description', loadComponent: () => import('../contracts/contracts.component').then(m => m.ContractsComponent) }
         ]
     },
@@ -54,6 +56,10 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         title: 'Finans, Gider & Uyum Merkezi',
         subtitle: 'Masraf, e-Mutabakat, vergi/SGK takvimi, kredi/leasing, döviz, bütçe, POS valör ve nakit simülatörü',
         tabs: [
+            { id: 'open-banking', label: 'Açık Bankacılık', icon: 'account_balance', loadComponent: () => import('../open-banking/open-banking.component').then(m => m.OpenBankingComponent) },
+            { id: 'payment-links', label: 'Online Tahsilat Linki', icon: 'add_card', loadComponent: () => import('../payment-links/payment-links.component').then(m => m.PaymentLinksComponent) },
+            { id: 'fx-tevkifat', label: 'Kur Farkı & Tevkifat', icon: 'percent', loadComponent: () => import('../fx-tevkifat/fx-tevkifat.component').then(m => m.FxTevkifatComponent) },
+            { id: 'smmm-portal', label: 'Mali Müşavir & KDV-1', icon: 'menu_book', loadComponent: () => import('../smmm-portal/smmm-portal.component').then(m => m.SmmmPortalComponent) },
             { id: 'expenses', label: 'Masraf & Giderler', icon: 'request_page', loadComponent: () => import('../expenses/expenses.component').then(m => m.ExpensesComponent) },
             { id: 'pnl-statement', label: 'Gelir Tablosu (P&L)', icon: 'assessment', loadComponent: () => import('../pnl-statement/pnl-statement.component').then(m => m.PnlStatementComponent) },
             { id: 'corporate-cards', label: 'Şirket Kartları', icon: 'credit_card', loadComponent: () => import('../corporate-cards/corporate-cards.component').then(m => m.CorporateCardsComponent) },
