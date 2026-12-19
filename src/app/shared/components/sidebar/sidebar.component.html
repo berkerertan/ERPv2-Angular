@@ -90,6 +90,9 @@
                             (click)="closeMobile()">
                             <span class="material-icons-outlined nav-icon">{{ item.icon }}</span>
                             <span>{{ item.label }}</span>
+                            @if (item.badge) {
+                            <span class="nav-demo-badge">{{ item.badge }}</span>
+                            }
                         </a>
                     </li>
                     }

@@ -9,6 +9,7 @@ interface NavItem {
     icon: string;
     label: string;
     route: string;
+    badge?: string;
 }
 
 interface NavSection {
@@ -61,7 +62,7 @@ export class SidebarComponent {
         { icon: 'hub', label: 'Sektör Stüdyosu (12)', route: '/sector-studio' },
         { icon: 'point_of_sale', label: 'Hızlı Satış (POS)', route: '/pos' },
         { icon: 'inventory_2', label: 'Ürünler & Stok', route: '/products' },
-        { icon: 'view_in_ar', label: 'Depolar & 3D Maket', route: '/warehouses' },
+        { icon: 'view_in_ar', label: 'Depolar & 3D Maket (Demo)', route: '/warehouses', badge: 'DEMO' },
         { icon: 'account_balance_wallet', label: 'Banka & Kasa', route: '/treasury' }
     ];
 
@@ -82,7 +83,7 @@ export class SidebarComponent {
             title: 'Stok & Operasyon',
             items: [
                 { icon: 'inventory_2',   label: 'Ürünler',          route: '/products' },
-                { icon: 'view_in_ar',    label: 'Depolar & 3D Maket', route: '/warehouses' },
+                { icon: 'view_in_ar',    label: 'Depolar & 3D Maket', route: '/warehouses', badge: 'DEMO' },
                 { icon: 'swap_horiz',    label: 'Stok Hareketleri', route: '/stock-movements' },
                 { icon: 'fact_check',    label: 'Stok Sayımı',      route: '/inventory-count' },
                 { icon: 'local_shipping', label: 'Lojistik, Raf & Üretim (11)', route: '/hub/operations' },

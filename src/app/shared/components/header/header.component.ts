@@ -106,7 +106,7 @@ export class HeaderComponent {
             prefixes: ['/reports', '/document-scanner', '/excel-import', '/activity-log', '/companies', '/branches', '/warehouses', '/profile', '/hub/enterprise', '/hr-assets', '/projects-costing', '/approvals-rbac', '/fixed-assets', '/fleet-management', '/automation-rules'],
             items: [
                 { icon: 'corporate_fare', label: 'Kurumsal Yönetim & Puantaj (12 Sekme)', route: '/hub/enterprise', color: 'var(--cat-purple)' },
-                { icon: 'view_in_ar', label: 'Depolar & 3D Maket', route: '/warehouses', color: 'var(--cat-lime)' },
+                { icon: 'view_in_ar', label: 'Depolar & 3D Maket (Demo)', route: '/warehouses', color: 'var(--cat-lime)' },
                 { icon: 'bar_chart', label: 'Raporlar', route: '/reports', color: 'var(--cat-blue)' },
                 { icon: 'business', label: 'Şirket & Şubeler', route: '/companies', color: 'var(--cat-orange)' },
                 { icon: 'document_scanner', label: 'Evrak Tarayıcı', route: '/document-scanner', color: 'var(--cat-cyan)' },
@@ -135,7 +135,7 @@ export class HeaderComponent {
             { group: 'Lojistik & Üretim', icon: 'swap_horizontal_circle', label: 'Şubeler Arası Depo Transfer', route: '/hub/operations?tab=branch-transfer', color: 'var(--cat-blue)' },
             { group: 'Lojistik & Üretim', icon: 'inventory', label: 'Stok Kritik Seviye & Otomatik MRP', route: '/hub/operations?tab=reorder-mrp', color: 'var(--cat-red)' },
             { group: 'Lojistik & Üretim', icon: 'analytics', label: 'ABC Stok & Ölü Stok Radarı', route: '/hub/operations?tab=abc-stock', color: 'var(--cat-orange)' },
-            { group: 'Lojistik & Üretim', icon: 'view_in_ar', label: '3D Depo Maketi & Malzeme Bulucu', route: '/warehouses', color: 'var(--cat-green)' },
+            { group: 'Lojistik & Üretim', icon: 'view_in_ar', label: '3D Depo Maketi & Malzeme Bulucu (Demo)', route: '/warehouses', color: 'var(--cat-green)' },
             { group: 'Lojistik & Üretim', icon: 'qr_code_2', label: 'Seri / Lot / SKT & Varyant', route: '/hub/operations?tab=lot-tracking', color: 'var(--cat-red)' },
             { group: 'Lojistik & Üretim', icon: 'precision_manufacturing', label: 'Üretim & Reçete (BOM)', route: '/hub/operations?tab=production', color: 'var(--cat-purple)' },
             { group: 'Lojistik & Üretim', icon: 'factory', label: 'Fason Üretim & Dış İşçilik', route: '/hub/operations?tab=subcontracting', color: 'var(--cat-cyan)' },

@@ -7,6 +7,7 @@ export interface HubTab {
     id: string;
     label: string;
     icon: string;
+    badge?: string;
     loadComponent: () => Promise<Type<unknown>>;
 }
 
@@ -30,7 +31,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'branch-transfer', label: 'Depo Transfer', icon: 'swap_horizontal_circle', loadComponent: () => import('../branch-transfer/branch-transfer.component').then(m => m.BranchTransferComponent) },
             { id: 'reorder-mrp', label: 'Kritik Stok & MRP', icon: 'inventory', loadComponent: () => import('../reorder-mrp/reorder-mrp.component').then(m => m.ReorderMrpComponent) },
             { id: 'abc-stock', label: 'ABC & Ölü Stok', icon: 'analytics', loadComponent: () => import('../abc-stock-analysis/abc-stock-analysis.component').then(m => m.AbcStockAnalysisComponent) },
-            { id: 'warehouse-map', label: '3D Depo Maketi', icon: 'view_in_ar', loadComponent: () => import('../warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent) },
+            { id: 'warehouse-map', label: '3D Depo Maketi', icon: 'view_in_ar', badge: 'DEMO', loadComponent: () => import('../warehouse-map/warehouse-map.component').then(m => m.WarehouseMapComponent) },
             { id: 'lot-tracking', label: 'Seri / Lot / SKT', icon: 'qr_code_2', loadComponent: () => import('../lot-tracking/lot-tracking.component').then(m => m.LotTrackingComponent) },
             { id: 'production', label: 'Üretim & Reçete (BOM)', icon: 'precision_manufacturing', loadComponent: () => import('../production/production.component').then(m => m.ProductionComponent) },
             { id: 'mrp-crp-studio', label: 'Çok Seviyeli BOM & CRP', icon: 'account_tree', loadComponent: () => import('../mrp-crp-studio/mrp-crp-studio.component').then(m => m.MrpCrpStudioComponent) },
@@ -155,6 +156,9 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             (click)="selectTab(tab.id)">
             <span class="material-icons-outlined hub-tab-ico">{{ tab.icon }}</span>
             <span>{{ tab.label }}</span>
+            @if (tab.badge) {
+              <span class="hub-tab-demo">{{ tab.badge }}</span>
+            }
           </button>
           }
         </nav>
@@ -271,6 +275,24 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
 
       .hub-tab-ico {
         font-size: 16px;
+      }
+
+      .hub-tab-demo {
+        font-size: 0.58rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        line-height: 1;
+        padding: 2px 5px;
+        border-radius: 9999px;
+        background: rgba(245, 158, 11, 0.14);
+        color: #fcd34d;
+        border: 1px solid rgba(245, 158, 11, 0.32);
+      }
+
+      .hub-tab.active .hub-tab-demo {
+        background: rgba(11, 15, 23, 0.15);
+        color: #0b0f17;
+        border-color: rgba(11, 15, 23, 0.28);
       }
 
       .hub-body {
