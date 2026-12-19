@@ -432,6 +432,21 @@ export const routes: Routes = [
                 title: 'Vade Farkı & Tahsilat Makbuzu | Multifo'
             },
             {
+                path: 'stock-costing',
+                loadComponent: () => import('./features/stock-costing/stock-costing.component').then(m => m.StockCostingComponent),
+                title: 'Stok Maliyetlendirme (FIFO / Ortalama) | Multifo'
+            },
+            {
+                path: 'advanced-invoice-calc',
+                loadComponent: () => import('./features/advanced-invoice-calc/advanced-invoice-calc.component').then(m => m.AdvancedInvoiceCalcComponent),
+                title: 'Gelişmiş Fatura Vergi & İskonto Motoru | Multifo'
+            },
+            {
+                path: 'general-ledger',
+                loadComponent: () => import('./features/general-ledger/general-ledger.component').then(m => m.GeneralLedgerComponent),
+                title: 'Genel Muhasebe, Bilanço & TMS 29 | Multifo'
+            },
+            {
                 path: 'hub/:hubId',
                 loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent),
                 title: 'Modül Merkezi | Multifo'
