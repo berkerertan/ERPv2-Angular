@@ -36,6 +36,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'mrp-crp-studio', label: 'Çok Seviyeli BOM & CRP', icon: 'account_tree', loadComponent: () => import('../mrp-crp-studio/mrp-crp-studio.component').then(m => m.MrpCrpStudioComponent) },
             { id: 'subcontracting', label: 'Fason Üretim', icon: 'factory', loadComponent: () => import('../subcontracting/subcontracting.component').then(m => m.SubcontractingComponent) },
             { id: 'asset-qr-labels', label: 'QR / Barkod Etiket', icon: 'qr_code_scanner', loadComponent: () => import('../asset-qr-labels/asset-qr-labels.component').then(m => m.AssetQrLabelsComponent) },
+            { id: 'gib-hardware-bridge', label: 'UBL-TR XML, ZPL & Offline', icon: 'code', loadComponent: () => import('../gib-hardware-bridge/gib-hardware-bridge.component').then(m => m.GibHardwareBridgeComponent) },
             { id: 'print-center', label: 'Belge Yazdırma (A4)', icon: 'print', loadComponent: () => import('../print-center/print-center.component').then(m => m.PrintCenterComponent) }
         ]
     },
@@ -52,6 +53,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
             { id: 'b2b', label: 'B2B Bayi Portalı', icon: 'store_mall_directory', loadComponent: () => import('../b2b-portal/b2b-portal.component').then(m => m.B2bPortalComponent) },
             { id: 'import-export', label: 'İthalat / İhracat', icon: 'public', loadComponent: () => import('../import-export/import-export.component').then(m => m.ImportExportComponent) },
             { id: 'price-lists', label: 'Fiyat & Kampanya', icon: 'sell', loadComponent: () => import('../price-lists/price-lists.component').then(m => m.PriceListsComponent) },
+            { id: 'pricing-rules-custom', label: 'Fiyat Kuralları & Özel Alan', icon: 'tune', loadComponent: () => import('../pricing-rules-custom/pricing-rules-custom.component').then(m => m.PricingRulesCustomComponent) },
             { id: 'recurring-invoices', label: 'Tekrarlayan Faturalar', icon: 'autorenew', loadComponent: () => import('../recurring-invoices/recurring-invoices.component').then(m => m.RecurringInvoicesComponent) },
             { id: 'contracts', label: 'Sözleşme & Abonelik', icon: 'description', loadComponent: () => import('../contracts/contracts.component').then(m => m.ContractsComponent) }
         ]
@@ -91,6 +93,7 @@ const HUB_CONFIGS: Record<string, HubConfig> = {
         subtitle: 'Yönetici brifingi, şube performans, bakım CMMS, onay/RBAC, evrak kasası, otomasyon, İK, sabit kıymet, filo ve KVKK',
         tabs: [
             { id: 'executive-brief', label: 'Yönetici Brifingi', icon: 'summarize', loadComponent: () => import('../executive-brief/executive-brief.component').then(m => m.ExecutiveBriefComponent) },
+            { id: 'holding-consolidation', label: 'Holding & Masraf Dağıtım', icon: 'account_balance', loadComponent: () => import('../holding-consolidation/holding-consolidation.component').then(m => m.HoldingConsolidationComponent) },
             { id: 'branch-benchmark', label: 'Şube Performans', icon: 'leaderboard', loadComponent: () => import('../branch-benchmark/branch-benchmark.component').then(m => m.BranchBenchmarkComponent) },
             { id: 'approvals', label: 'Onay & Yetki (RBAC)', icon: 'rule', loadComponent: () => import('../approvals-rbac/approvals-rbac.component').then(m => m.ApprovalsRbacComponent) },
             { id: 'document-vault', label: 'Evrak Kasası (DMS)', icon: 'folder_special', loadComponent: () => import('../document-vault/document-vault.component').then(m => m.DocumentVaultComponent) },

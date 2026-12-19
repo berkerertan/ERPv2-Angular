@@ -482,6 +482,21 @@ export const routes: Routes = [
                 title: 'Dinamik BI Pivot & KDV İcmali | Multifo'
             },
             {
+                path: 'holding-consolidation',
+                loadComponent: () => import('./features/holding-consolidation/holding-consolidation.component').then(m => m.HoldingConsolidationComponent),
+                title: 'Holding Konsolidasyon & Masraf Dağıtım | Multifo'
+            },
+            {
+                path: 'gib-hardware-bridge',
+                loadComponent: () => import('./features/gib-hardware-bridge/gib-hardware-bridge.component').then(m => m.GibHardwareBridgeComponent),
+                title: 'GİB UBL-TR XML, ZPL & Offline Köprü | Multifo'
+            },
+            {
+                path: 'pricing-rules-custom',
+                loadComponent: () => import('./features/pricing-rules-custom/pricing-rules-custom.component').then(m => m.PricingRulesCustomComponent),
+                title: 'Koşullu Fiyatlandırma & Özel Alanlar | Multifo'
+            },
+            {
                 path: 'hub/:hubId',
                 loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent),
                 title: 'Modül Merkezi | Multifo'
