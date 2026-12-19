@@ -102,7 +102,7 @@
 | Sprint | Kapsam | Durum |
 |---|---|---|
 | **Sprint 1 (TAMAMLANDI)** | **Paket A (P0):** A1 Stok Maliyet Motoru (`FIFO / Hareketli Ort. / Dönemsel Ort.`) + A2 Gelişmiş Fatura Vergi/İskonto Motoru (`3 Kademe / ÖTV / ÖİV / Konaklama / İstisna / İhraç Kayıtlı / Özel Matrah`) + A3 Genel Muhasebe Stüdyosu (`Yevmiye Fişi / Resmi TDHP Bilanço / 7A Kapanış / Enflasyon TMS 29 / TCMB Değerleme`) | ✅ **Tamamlandı** |
-| **Sprint 2** | **Paket B (P1):** B1 12 Aylık Türk SGK Bordro Motoru + B2 Resmi Çek/Senet Bordro Merkezi & Faktoring + B3 Sabit Kıymet Kıst Amortisman & 549 Yenileme Fonu | ⏳ Sıradaki |
+| **Sprint 2 (TAMAMLANDI)** | **Paket B (P1):** B1 12 Aylık Türk SGK Bordro Motoru + B2 Resmi Çek/Senet Bordro Merkezi & Faktoring + B3 Sabit Kıymet Kıst Amortisman & 549 Yenileme Fonu | ✅ **Tamamlandı** |
 | **Sprint 3** | **Paket C (P2):** C1 Çok Seviyeli BOM + CRP Kapasite + GÜG Maliyet + C2 Dinamik BI Pivot & KDV İcmali | ⏳ Planlı |
 | **Sprint 4** | **Paket D (Fark):** D1 Rol Bazlı Canlı Görünüm Önizleyici + D2 Halka Açık B2B Bayi Portalı (`/portal/:cariCode`) | ⏳ Planlı |
 | **Sprint 5+** | **Katman E–I:** .NET/PostgreSQL ACID Ledger, GİB UBL-TR/BDP, Gerçek Banka/Pazaryeri API, Multifo Donanım Köprüsü (ÖKC/ZPL) & Holding Konsolidasyon | ⏳ Backend Fazı |

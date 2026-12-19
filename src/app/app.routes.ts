@@ -447,6 +447,21 @@ export const routes: Routes = [
                 title: 'Genel Muhasebe, Bilanço & TMS 29 | Multifo'
             },
             {
+                path: 'payroll-engine',
+                loadComponent: () => import('./features/payroll-engine/payroll-engine.component').then(m => m.PayrollEngineComponent),
+                title: '12 Aylık Türk SGK Bordro Motoru | Multifo'
+            },
+            {
+                path: 'check-bordro',
+                loadComponent: () => import('./features/check-bordro/check-bordro.component').then(m => m.CheckBordroComponent),
+                title: 'Resmi Çek / Senet Bordro & Faktoring | Multifo'
+            },
+            {
+                path: 'kist-amortisman',
+                loadComponent: () => import('./features/kist-amortisman/kist-amortisman.component').then(m => m.KistAmortismanComponent),
+                title: 'Kıst Amortisman & 549 Yenileme Fonu | Multifo'
+            },
+            {
                 path: 'hub/:hubId',
                 loadComponent: () => import('./features/hubs/erp-hub.component').then(m => m.ErpHubComponent),
                 title: 'Modül Merkezi | Multifo'
