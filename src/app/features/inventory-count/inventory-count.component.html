@@ -24,7 +24,7 @@
         <span class="material-icons-outlined">download</span>
         CSV Rapor
       </button>
-      @if (rows().length > 0 && !countSaved()) {
+      @if (rows().length > 0) {
       <button type="button" class="btn btn-primary" (click)="activeTab() === 'review' ? saveCount() : openReviewStep()" [disabled]="isSaving() || isLoadingBalances() || fullSummary().countedRows === 0">
         @if (isSaving()) {
           <div class="spinner spinner-sm"></div> İşleniyor...
@@ -50,7 +50,7 @@
       @if (isLoadingWarehouses()) {
         <div class="spinner spinner-sm"></div>
       } @else {
-        <select class="warehouse-select" [ngModel]="selectedWarehouseId()" (ngModelChange)="onWarehouseChange($event)">
+        <select #warehouseSelect class="warehouse-select" [ngModel]="selectedWarehouseId()" (ngModelChange)="onWarehouseChange($event)">
           @for (w of warehouses(); track w.id) {
             <option [value]="w.id">{{ w.name }}</option>
           }
@@ -123,7 +123,7 @@
     <button type="button" class="ic-tab" [class.active]="activeTab() === 'review'" (click)="openReviewStep()">
       <span class="material-icons-outlined">balance</span>
       <span>2. Fark İnceleme &amp; Muhasebe (197/397)</span>
-      @if (fullSummary().diffRows > 0) {
+      @if (!blindCountMode() && fullSummary().diffRows > 0) {
         <span class="ic-tab-badge ic-tab-badge--warn">{{ fullSummary().diffRows }} fark</span>
       }
     </button>
@@ -134,14 +134,14 @@
     </button>
   </div>
 
-  @if (countSaved() && lastSaveSummary(); as saved) {
+  @if (lastSaveSummary(); as saved) {
     <div class="count-saved-banner">
       <span class="material-icons-outlined">check_circle</span>
       <div>
         <strong>{{ saved.referenceNo }} sayımı stoğa işlendi!</strong>
         <span>{{ saved.appliedItems }} kalemde stok farkı uygulandı (+{{ saved.increase }} fazla / -{{ saved.decrease }} eksik) ve TDHP yevmiye kaydı oluşturuldu.</span>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" (click)="countSaved.set(false); lastSaveSummary.set(null)">Yeni Sayım</button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="lastSaveSummary.set(null)">Kapat</button>
     </div>
   }
 
@@ -173,7 +173,7 @@
         </div>
         <div class="ic-mini-field">
           <label>Döngüsel Sayım Kapsamı</label>
-          <select class="form-input" [ngModel]="scopeMode()" (ngModelChange)="scopeMode.set($event)">
+          <select class="form-input" [ngModel]="scopeMode()" (ngModelChange)="setScopeMode($event)">
             <option value="full">Tam Depo Sayımı ({{ rows().length }})</option>
             <option value="abc-a">ABC-A Sınıfı (Yüksek Değerli Ürünler)</option>
             <option value="low-stock">Kritik / Düşük Stok (1–5 Adet)</option>
@@ -215,7 +215,7 @@
       <div class="scanner-card__head">
         <div>
           <strong>El Terminali &amp; Hızlı Barkod Okutma</strong>
-          <p>USB/Bluetooth okuyucuyla okutup Enter’a basın. Koli için <code>12*BARKOD</code> formatını kullanabilirsiniz.</p>
+          <p>USB/Bluetooth okuyucuyla okutup Enter’a basın (kısayol: <kbd>F2</kbd>). Koli için <code>12*BARKOD</code> formatını kullanabilirsiniz.</p>
         </div>
         <div class="scanner-actions">
           <button type="button" class="mode-pill" [class.mode-pill--active]="quickScanEnabled()" (click)="quickScanEnabled.set(!quickScanEnabled())">
@@ -410,18 +410,18 @@
       <div class="count-toolbar">
         <div class="toolbar-search">
           <span class="material-icons-outlined search-icon">search</span>
-          <input type="text" placeholder="Ürün adı, barkod veya raf ara..." [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+          <input type="text" placeholder="Ürün adı, barkod veya raf ara..." [ngModel]="searchTerm()" (ngModelChange)="setSearchTerm($event)" />
         </div>
 
         <div class="ic-filter-pills">
-          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'all'" (click)="rowFilter.set('all')">Tümü</button>
-          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'pending'" (click)="rowFilter.set('pending')">Sayılmayan ({{ summary().pendingRows }})</button>
-          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'counted'" (click)="rowFilter.set('counted')">Sayılan ({{ summary().countedRows }})</button>
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'all'" (click)="setRowFilter('all')">Tümü</button>
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'pending'" (click)="setRowFilter('pending')">Sayılmayan ({{ summary().pendingRows }})</button>
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'counted'" (click)="setRowFilter('counted')">Sayılan ({{ summary().countedRows }})</button>
           @if (!blindCountMode()) {
-            <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'diff'" (click)="rowFilter.set('diff')">Farklı ({{ summary().diffRows }})</button>
-            <button type="button" class="ic-fpill ic-fpill--danger" [class.active]="rowFilter() === 'recount'" (click)="rowFilter.set('recount')">2. Sayım ({{ summary().recountPendingRows }})</button>
+            <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'diff'" (click)="setRowFilter('diff')">Farklı ({{ summary().diffRows }})</button>
+            <button type="button" class="ic-fpill ic-fpill--danger" [class.active]="rowFilter() === 'recount'" (click)="setRowFilter('recount')">2. Sayım ({{ summary().recountPendingRows }})</button>
           }
-          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'abc-a'" (click)="rowFilter.set('abc-a')">ABC-A</button>
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'abc-a'" (click)="setRowFilter('abc-a')">ABC-A</button>
         </div>
 
         <div class="ic-toolbar-actions">
@@ -470,14 +470,14 @@
               </tr>
             </thead>
             <tbody>
-              @for (row of filteredRows(); track row.productId; let i = $index) {
+              @for (row of pagedRows(); track row.productId; let i = $index) {
                 @let ev = getEval(row);
                 <tr
                   [class.row-diff]="!blindCountMode() && ev.effectiveCountedQty !== null && ev.diffQty !== 0"
                   [class.row-recount]="!blindCountMode() && ev.needsRecount"
                   [class.row-match]="!blindCountMode() && ev.status === 'matched'"
                   [class.row-scan-flash]="lastHighlightedProductId() === row.productId">
-                  <td class="col-idx">{{ i + 1 }}</td>
+                  <td class="col-idx">{{ pageStartIndex() + i + 1 }}</td>
                   <td class="col-name">
                     <div class="ic-prod-cell">
                       <span class="ic-abc-tag" [attr.data-abc]="row.abcClass">{{ row.abcClass }}</span>
@@ -502,7 +502,7 @@
 
                   <td class="col-num col-count">
                     <div class="ic-stepper">
-                      <button type="button" class="ic-step-btn" (click)="stepCountedQty(row, -1)" [disabled]="countSaved()" title="-1">−</button>
+                      <button type="button" class="ic-step-btn" (click)="stepCountedQty(row, -1)" title="-1">−</button>
                       <input
                         class="count-input"
                         type="number"
@@ -510,12 +510,11 @@
                         step="any"
                         [ngModel]="row.countedQty"
                         (ngModelChange)="setCountedQty(row, $event)"
-                        placeholder="—"
-                        [disabled]="countSaved()" />
-                      <button type="button" class="ic-step-btn" (click)="stepCountedQty(row, 1)" [disabled]="countSaved()" title="+1">+</button>
+                        placeholder="—" />
+                      <button type="button" class="ic-step-btn" (click)="stepCountedQty(row, 1)" title="+1">+</button>
                     </div>
                     @if (row.recountCompleted && row.recountQty !== null) {
-                      <small class="ic-recount-verified">2. Sayım: {{ row.recountQty }}</small>
+                      <small class="ic-recount-verified">Kesin (2. Sayım): {{ row.recountQty }}</small>
                     }
                   </td>
 
@@ -608,6 +607,24 @@
           </table>
         }
       </div>
+
+      @if (filteredRows().length > pageSize() || totalPages() > 1) {
+        <div class="ic-pager">
+          <div class="ic-pager-info">
+            {{ pageStartIndex() + 1 }}–{{ pageStartIndex() + pagedRows().length }} / {{ filteredRows().length }} ürün gösteriliyor
+          </div>
+          <div class="ic-pager-controls">
+            <select class="form-input ic-pager-size" [ngModel]="pageSize()" (ngModelChange)="setPageSize(+$event)">
+              @for (sz of pageSizeChoices; track sz) {
+                <option [value]="sz">{{ sz }} / sayfa</option>
+              }
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="goToPage(safeCurrentPage() - 1)" [disabled]="safeCurrentPage() <= 1">Önceki</button>
+            <span class="ic-pager-num">{{ safeCurrentPage() }} / {{ totalPages() }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="goToPage(safeCurrentPage() + 1)" [disabled]="safeCurrentPage() >= totalPages()">Sonraki</button>
+          </div>
+        </div>
+      }
 
       <!-- Yapışkan Alt Aksiyon Çubuğu -->
       <div class="mobile-action-bar">

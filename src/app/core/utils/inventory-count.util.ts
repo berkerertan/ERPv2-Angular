@@ -90,7 +90,24 @@ export interface ScanUndoEntry {
     barcode: string;
     addedQty: number;
     previousQty: number | null;
+    afterQty: number;
     scannedAtUtc: string;
+}
+
+/**
+ * Safely undoes a barcode scan without wiping out manual edits made afterward.
+ * - If currentQty still equals afterQty, restores exact previousQty (including null).
+ * - Otherwise subtracts addedQty cleanly (clamped to >= 0).
+ */
+export function resolveUndoCountQty(
+    currentQty: number | null,
+    entry: Pick<ScanUndoEntry, 'addedQty' | 'previousQty' | 'afterQty'>
+): number | null {
+    if (currentQty === null) return null;
+    if (roundQty(currentQty) === roundQty(entry.afterQty)) {
+        return entry.previousQty;
+    }
+    return roundQty(Math.max(0, currentQty - entry.addedQty));
 }
 
 export type EvaluatedRowStatus = 'pending' | 'matched' | 'over' | 'short' | 'recount-required';
@@ -328,7 +345,8 @@ export function evaluateRowVariance(
 
 export function computeCountSummary(
     rows: InventoryCountRow[],
-    policy: CountTolerancePolicy = DEFAULT_TOLERANCE_POLICY
+    policy: CountTolerancePolicy = DEFAULT_TOLERANCE_POLICY,
+    precomputedEvalMap?: ReadonlyMap<string, RowVarianceEvaluation>
 ): InventoryCountSummary {
     let countedRows = 0;
     let matchedRows = 0;
@@ -344,7 +362,7 @@ export function computeCountSummary(
     let cutOffDriftRows = 0;
 
     for (const row of rows) {
-        const ev = evaluateRowVariance(row, policy);
+        const ev = precomputedEvalMap?.get(row.productId) ?? evaluateRowVariance(row, policy);
         if (ev.cutOffDelta !== 0) cutOffDriftRows++;
         if (ev.effectiveCountedQty === null) continue;
 

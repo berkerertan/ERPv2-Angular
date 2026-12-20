@@ -1367,6 +1367,46 @@
     resize: vertical;
 }
 
+.ic-page button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: grayscale(0.35);
+    pointer-events: auto;
+}
+
+.ic-pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.ic-pager-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ic-pager-size {
+    width: auto;
+    padding: 5px 8px !important;
+    font-size: 0.78rem !important;
+}
+
+.ic-pager-num {
+    font-weight: 700;
+    color: var(--text-primary);
+    min-width: 52px;
+    text-align: center;
+}
+
 @media (max-width: 960px) {
     .ic-review-grid,
     .ic-policy-grid,

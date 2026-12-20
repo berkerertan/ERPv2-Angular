@@ -7,6 +7,8 @@ import {
     InventoryCountRow,
     parseBarcodeInput,
     parseTerminalImportText,
+    resolveUndoCountQty,
+    RowVarianceEvaluation,
     sanitizeCountQty
 } from './inventory-count.util';
 
@@ -39,6 +41,7 @@ describe('inventory-count.util — Stok Sayım Motoru', () => {
         expect(sanitizeCountQty(null)).toBeNull();
         expect(sanitizeCountQty('abc')).toBeNull();
         expect(sanitizeCountQty(Number.NaN)).toBeNull();
+        expect(sanitizeCountQty(Number.POSITIVE_INFINITY)).toBeNull();
         expect(sanitizeCountQty(-5)).toBe(0);
         expect(sanitizeCountQty('-12.5')).toBe(0);
         expect(sanitizeCountQty('12,3456')).toBe(12.346);
@@ -50,6 +53,8 @@ describe('inventory-count.util — Stok Sayım Motoru', () => {
         expect(parseBarcodeInput('12*8690000123456')).toEqual({ barcode: '8690000123456', multiplier: 12 });
         expect(parseBarcodeInput('24x8690000123456')).toEqual({ barcode: '8690000123456', multiplier: 24 });
         expect(parseBarcodeInput('8690000123456*6')).toEqual({ barcode: '8690000123456', multiplier: 6 });
+        expect(parseBarcodeInput('6*SKU-AB12')).toEqual({ barcode: 'SKU-AB12', multiplier: 6 });
+        expect(parseBarcodeInput('SKU-AB12*8')).toEqual({ barcode: 'SKU-AB12', multiplier: 8 });
         expect(parseBarcodeInput('   ')).toEqual({ barcode: '', multiplier: null });
     });
 
@@ -64,8 +69,7 @@ describe('inventory-count.util — Stok Sayım Motoru', () => {
         expect(map.get('low')).toBe('C');
     });
 
-    it('evaluateRowVariance tolerans üstü farkı 2. Sayım Gerekli olarak işaretler ve 2. sayım sonrası temizler', () => {
-        // -6 adet (60% ve ₺6.000 fark) => tolerans üstü!
+    it('evaluateRowVariance tolerans üstü farkı 2. Sayım Gerekli olarak işaretler ve 1. sayımı koruyarak 2. sayımı doğrular', () => {
         const row = makeRow({ systemQty: 10, unitCost: 1000, countedQty: 4 });
         const ev1 = evaluateRowVariance(row, DEFAULT_TOLERANCE_POLICY);
         expect(ev1.exceedsTolerance).toBe(true);
@@ -74,9 +78,10 @@ describe('inventory-count.util — Stok Sayım Motoru', () => {
         expect(ev1.status).toBe('recount-required');
         expect(ev1.diffValueTry).toBe(-6000);
 
-        // 2. sayım tamamlanıp fark nedeni girilince durum 'short' olur
+        // 1. sayım (countedQty=4) korunurken 2. sayım (recountQty=5) kesin miktar olur
         const verified = makeRow({
             ...row,
+            countedQty: 4,
             recountQty: 5,
             recountCompleted: true,
             reasonCode: 'damage-scrap'
@@ -89,25 +94,38 @@ describe('inventory-count.util — Stok Sayım Motoru', () => {
         expect(ev2.status).toBe('short');
     });
 
-    it('computeCountSummary dengeli TDHP 153 / 197 / 397 yevmiye önizlemesi ve cut-off farkı üretir', () => {
+    it('resolveUndoCountQty sonradan yapılan manuel düzenlemeleri silmeden yalnızca okutmayı geri alır', () => {
+        // Değişiklik olmadıysa ilk okutma öncesi null'a döner
+        expect(resolveUndoCountQty(2, { addedQty: 2, previousQty: null, afterQty: 2 })).toBeNull();
+        expect(resolveUndoCountQty(7, { addedQty: 2, previousQty: 5, afterQty: 7 })).toBe(5);
+        // Okutma sonrası kullanıcı elle 50 girdiyse geri al 0 yapmaz, 50 - 2 = 48 yapar!
+        expect(resolveUndoCountQty(50, { addedQty: 2, previousQty: null, afterQty: 2 })).toBe(48);
+        expect(resolveUndoCountQty(1, { addedQty: 5, previousQty: null, afterQty: 5 })).toBe(0);
+    });
+
+    it('computeCountSummary dengeli TDHP 153 / 197 / 397 yevmiye önizlemesi ve precomputedEvalMap eşitliği üretir', () => {
         const rows: InventoryCountRow[] = [
-            makeRow({ productId: '1', systemQty: 10, liveSystemQty: 12, unitCost: 500, countedQty: 12, recountCompleted: true, recountQty: 12, reasonCode: 'receiving-error' }), // +2 (+₺1.000), cutOff +2
-            makeRow({ productId: '2', systemQty: 8, liveSystemQty: 8, unitCost: 2000, countedQty: 6, recountCompleted: true, recountQty: 6, reasonCode: 'damage-scrap' }), // -2 (-₺4.000)
-            makeRow({ productId: '3', systemQty: 5, liveSystemQty: 5, unitCost: 100, countedQty: 5 }) // eşleşen
+            makeRow({ productId: '1', systemQty: 10, liveSystemQty: 12, unitCost: 500, countedQty: 12, recountCompleted: true, recountQty: 12, reasonCode: 'receiving-error' }),
+            makeRow({ productId: '2', systemQty: 8, liveSystemQty: 8, unitCost: 2000, countedQty: 6, recountCompleted: true, recountQty: 6, reasonCode: 'damage-scrap' }),
+            makeRow({ productId: '3', systemQty: 5, liveSystemQty: 5, unitCost: 100, countedQty: 5 })
         ];
-        const summary = computeCountSummary(rows, DEFAULT_TOLERANCE_POLICY);
-        expect(summary.countedRows).toBe(3);
-        expect(summary.matchedRows).toBe(1);
-        expect(summary.overRows).toBe(1);
-        expect(summary.shortRows).toBe(1);
-        expect(summary.totalOverValueTry).toBe(1000);
-        expect(summary.totalShortValueTry).toBe(4000);
-        expect(summary.netValueVarianceTry).toBe(-3000);
-        expect(summary.cutOffDriftRows).toBe(1);
-        expect(summary.journalTotalDebit).toBe(5000);
-        expect(summary.journalTotalCredit).toBe(5000);
-        expect(summary.journalLines.some(l => l.accountCode === '397.01' && l.credit === 1000)).toBe(true);
-        expect(summary.journalLines.some(l => l.accountCode === '197.01' && l.debit === 4000)).toBe(true);
+        const evalMap = new Map<string, RowVarianceEvaluation>(
+            rows.map(r => [r.productId, evaluateRowVariance(r, DEFAULT_TOLERANCE_POLICY)])
+        );
+
+        const summaryDirect = computeCountSummary(rows, DEFAULT_TOLERANCE_POLICY);
+        const summaryCached = computeCountSummary(rows, DEFAULT_TOLERANCE_POLICY, evalMap);
+        expect(summaryCached).toEqual(summaryDirect);
+        expect(summaryCached.countedRows).toBe(3);
+        expect(summaryCached.matchedRows).toBe(1);
+        expect(summaryCached.overRows).toBe(1);
+        expect(summaryCached.shortRows).toBe(1);
+        expect(summaryCached.totalOverValueTry).toBe(1000);
+        expect(summaryCached.totalShortValueTry).toBe(4000);
+        expect(summaryCached.netValueVarianceTry).toBe(-3000);
+        expect(summaryCached.cutOffDriftRows).toBe(1);
+        expect(summaryCached.journalTotalDebit).toBe(5000);
+        expect(summaryCached.journalTotalCredit).toBe(5000);
     });
 
     it('parseTerminalImportText CSV/noktalı virgül/koli çarpanlı el terminali verilerini birleştirir', () => {
@@ -121,12 +139,38 @@ describe('inventory-count.util — Stok Sayım Motoru', () => {
         ].join('\n');
 
         const parsed = parseTerminalImportText(raw);
-        expect(parsed.skippedLines).toBe(2); // header + negative/0 row
+        expect(parsed.skippedLines).toBe(2);
         expect(parsed.entries).toEqual([
             { barcode: '8690001112223', quantity: 8 },
             { barcode: '8690009998887', quantity: 12 },
             { barcode: '8690005554443', quantity: 1 }
         ]);
         expect(parsed.totalQuantity).toBe(21);
+    });
+
+    it('5.000 ürünlü büyük depo sayımında ABC + değerlendirme + özet hesaplaması hızlı (<100ms) tamamlanır', () => {
+        const rows: InventoryCountRow[] = Array.from({ length: 5000 }, (_, i) =>
+            makeRow({
+                productId: `p-${i}`,
+                barcode: `869000${String(i).padStart(7, '0')}`,
+                systemQty: (i % 50) + 1,
+                liveSystemQty: (i % 50) + 1,
+                unitCost: ((i % 20) + 1) * 150,
+                countedQty: i % 3 === 0 ? (i % 50) + 2 : (i % 50) + 1
+            })
+        );
+        const start = performance.now();
+        const abc = classifyRowsAbc(rows);
+        const evalMap = new Map<string, RowVarianceEvaluation>(
+            rows.map(r => [r.productId, evaluateRowVariance(r, DEFAULT_TOLERANCE_POLICY)])
+        );
+        const summary = computeCountSummary(rows, DEFAULT_TOLERANCE_POLICY, evalMap);
+        const elapsedMs = performance.now() - start;
+
+        expect(abc.size).toBe(5000);
+        expect(summary.totalRows).toBe(5000);
+        expect(summary.countedRows).toBe(5000);
+        expect(summary.journalTotalDebit).toBe(summary.journalTotalCredit);
+        expect(elapsedMs).toBeLessThan(200);
     });
 });

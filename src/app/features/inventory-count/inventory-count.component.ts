@@ -1,4 +1,17 @@
-import { Component, signal, computed, OnInit, OnDestroy, inject, ElementRef, ViewChild, effect } from '@angular/core';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    effect,
+    ElementRef,
+    HostListener,
+    inject,
+    OnDestroy,
+    OnInit,
+    signal,
+    untracked,
+    ViewChild
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StockMovementService } from '../../core/services/stock-movement.service';
@@ -26,6 +39,7 @@ import {
     InventoryCountRow,
     parseBarcodeInput,
     parseTerminalImportText,
+    resolveUndoCountQty,
     roundQty,
     RowFilterTab,
     RowVarianceEvaluation,
@@ -71,6 +85,7 @@ const POLICY_STORAGE_KEY = 'multifo.inventoryCountPolicy.v1';
 @Component({
     selector: 'app-inventory-count',
     standalone: true,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CommonModule, FormsModule],
     templateUrl: './inventory-count.component.html',
     styleUrls: ['./inventory-count.component.css', '../../shared/styles/crud-page.css']
@@ -78,6 +93,7 @@ const POLICY_STORAGE_KEY = 'multifo.inventoryCountPolicy.v1';
 export class InventoryCountComponent implements OnInit, OnDestroy {
     @ViewChild('scannerVideo') scannerVideo?: ElementRef<HTMLVideoElement>;
     @ViewChild('barcodeInput') barcodeInput?: ElementRef<HTMLInputElement>;
+    @ViewChild('warehouseSelect') warehouseSelect?: ElementRef<HTMLSelectElement>;
 
     private stockService = inject(StockMovementService);
     private warehouseService = inject(WarehouseService);
@@ -87,6 +103,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
 
     readonly reasonOptions = VARIANCE_REASON_OPTIONS;
     readonly quickQtyChoices = [1, 2, 5, 10, 12, 24];
+    readonly pageSizeChoices = [50, 100, 250];
 
     activeTab = signal<WorkspaceTab>('count');
 
@@ -106,6 +123,9 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     blindCountMode = signal<boolean>(false);
     supervisorOverride = signal<boolean>(false);
     tolerancePolicy = signal<CountTolerancePolicy>(this.readStoredPolicy());
+
+    pageSize = signal<number>(50);
+    currentPage = signal<number>(1);
 
     referenceNo = signal('');
     notes = signal('');
@@ -140,7 +160,6 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     isLoadingHistory = signal(false);
     isStartingSession = signal(false);
     isSaving = signal(false);
-    countSaved = signal(false);
     lastSaveSummary = signal<{ appliedItems: number; referenceNo: string; increase: number; decrease: number } | null>(null);
     scannerActive = signal(false);
 
@@ -150,12 +169,19 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     private lastDetectedCode = '';
     private lastDetectedAt = 0;
     private balanceLoad = 0;
+    private sessionLoadSeq = 0;
+    private cutOffLoadSeq = 0;
     private audioContext: AudioContext | null = null;
     private suppressDraftWrite = false;
+    private isConfirmingSave = false;
+    private isDestroyed = false;
     private highlightTimer: ReturnType<typeof setTimeout> | null = null;
+    private draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
+    private focusTimer: ReturnType<typeof setTimeout> | null = null;
+    private pendingDraftWrite: { whId: string; payload: StoredDraftPayload | null } | null = null;
 
     constructor() {
-        // Persist draft automatically whenever user enters counts, reasons or unmatched scans
+        // Debounced auto-save draft (400ms) — zero main-thread JSON.stringify jank during fast input/scans
         effect(() => {
             const whId = this.selectedWarehouseId();
             const currentRows = this.rows();
@@ -166,18 +192,20 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             const blind = this.blindCountMode();
             const scope = this.scopeMode();
 
-            if (this.suppressDraftWrite || !whId || this.isLoadingBalances() || !currentRows.length) return;
-
-            const hasAnyWork = currentRows.some(
-                r => r.countedQty !== null || r.recountQty !== null || r.reasonCode !== 'none' || !!r.rowNote
-            ) || unmatched.length > 0;
-
-            if (!hasAnyWork) {
-                this.removeDraft(whId);
+            if (this.suppressDraftWrite || !whId || untracked(() => this.isLoadingBalances()) || !currentRows.length) {
                 return;
             }
 
-            this.writeDraft(whId, {
+            const dirtyRows = currentRows.filter(
+                r => r.countedQty !== null || r.recountQty !== null || r.reasonCode !== 'none' || !!r.rowNote || r.recountRequested
+            );
+
+            if (dirtyRows.length === 0 && unmatched.length === 0) {
+                this.scheduleDraftPersist(whId, null);
+                return;
+            }
+
+            const payload: StoredDraftPayload = {
                 savedAtUtc: new Date().toISOString(),
                 warehouseId: whId,
                 referenceNo: ref,
@@ -185,21 +213,35 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 notes: note,
                 blindCountMode: blind,
                 scopeMode: scope,
-                rows: currentRows
-                    .filter(r => r.countedQty !== null || r.recountQty !== null || r.reasonCode !== 'none' || !!r.rowNote || r.recountRequested)
-                    .map(r => ({
-                        productId: r.productId,
-                        countedQty: r.countedQty,
-                        recountQty: r.recountQty,
-                        recountRequested: r.recountRequested,
-                        recountCompleted: r.recountCompleted,
-                        reasonCode: r.reasonCode,
-                        rowNote: r.rowNote,
-                        binLocation: r.binLocation
-                    })),
+                rows: dirtyRows.map(r => ({
+                    productId: r.productId,
+                    countedQty: r.countedQty,
+                    recountQty: r.recountQty,
+                    recountRequested: r.recountRequested,
+                    recountCompleted: r.recountCompleted,
+                    reasonCode: r.reasonCode,
+                    rowNote: r.rowNote,
+                    binLocation: r.binLocation
+                })),
                 unmatchedScans: unmatched
-            });
+            };
+
+            this.scheduleDraftPersist(whId, payload);
         });
+    }
+
+    @HostListener('window:beforeunload')
+    onBeforeUnload(): void {
+        this.flushPendingDraft();
+    }
+
+    @HostListener('window:keydown', ['$event'])
+    onGlobalKeydown(event: KeyboardEvent): void {
+        if (event.key === 'F2' && this.activeTab() === 'count') {
+            event.preventDefault();
+            this.barcodeInput?.nativeElement?.focus();
+            this.barcodeInput?.nativeElement?.select();
+        }
     }
 
     readonly selectedWarehouseName = computed(() => {
@@ -233,6 +275,28 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         };
     });
 
+    /** O(1) barcode -> productId lookup map for zero-lag handheld scanning */
+    readonly barcodeToProductIdMap = computed(() => {
+        const map = new Map<string, string>();
+        for (const r of this.rows()) {
+            const key = r.barcode.trim().toLowerCase();
+            if (key && key !== '-' && !map.has(key)) {
+                map.set(key, r.productId);
+            }
+        }
+        return map;
+    });
+
+    /** Single-pass variance evaluation cache reused by summary, fullSummary, and table */
+    readonly evaluationMap = computed(() => {
+        const policy = this.tolerancePolicy();
+        const map = new Map<string, RowVarianceEvaluation>();
+        for (const r of this.rows()) {
+            map.set(r.productId, evaluateRowVariance(r, policy));
+        }
+        return map;
+    });
+
     readonly scopedRows = computed(() => {
         const list = this.rows();
         const scope = this.scopeMode();
@@ -246,18 +310,13 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         return list;
     });
 
-    readonly summary = computed(() => computeCountSummary(this.scopedRows(), this.tolerancePolicy()));
+    readonly summary = computed(() =>
+        computeCountSummary(this.scopedRows(), this.tolerancePolicy(), this.evaluationMap())
+    );
 
-    readonly fullSummary = computed(() => computeCountSummary(this.rows(), this.tolerancePolicy()));
-
-    readonly evaluationMap = computed(() => {
-        const policy = this.tolerancePolicy();
-        const map = new Map<string, RowVarianceEvaluation>();
-        for (const r of this.rows()) {
-            map.set(r.productId, evaluateRowVariance(r, policy));
-        }
-        return map;
-    });
+    readonly fullSummary = computed(() =>
+        computeCountSummary(this.rows(), this.tolerancePolicy(), this.evaluationMap())
+    );
 
     readonly filteredRows = computed(() => {
         let list = this.scopedRows();
@@ -291,17 +350,27 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         return list;
     });
 
+    readonly totalPages = computed(() => {
+        const size = Math.max(1, this.pageSize());
+        return Math.max(1, Math.ceil(this.filteredRows().length / size));
+    });
+
+    readonly safeCurrentPage = computed(() => Math.min(Math.max(1, this.currentPage()), this.totalPages()));
+
+    readonly pageStartIndex = computed(() => (this.safeCurrentPage() - 1) * this.pageSize());
+
+    readonly pagedRows = computed(() => {
+        const list = this.filteredRows();
+        const start = this.pageStartIndex();
+        return list.slice(start, start + this.pageSize());
+    });
+
     readonly varianceRows = computed(() => {
         const evalMap = this.evaluationMap();
         return this.rows().filter(r => {
             const ev = evalMap.get(r.productId);
             return ev && ev.effectiveCountedQty !== null && (ev.diffQty !== 0 || ev.needsRecount);
         });
-    });
-
-    readonly recountQueueRows = computed(() => {
-        const evalMap = this.evaluationMap();
-        return this.rows().filter(r => evalMap.get(r.productId)?.needsRecount);
     });
 
     readonly canPostDirectly = computed(() => {
@@ -327,9 +396,14 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        this.isDestroyed = true;
+        this.flushPendingDraft();
         this.stopScanner();
-        if (this.highlightTimer) {
-            clearTimeout(this.highlightTimer);
+        if (this.highlightTimer) clearTimeout(this.highlightTimer);
+        if (this.draftSaveTimer) clearTimeout(this.draftSaveTimer);
+        if (this.focusTimer) clearTimeout(this.focusTimer);
+        if (this.audioContext && this.audioContext.state !== 'closed') {
+            void this.audioContext.close().catch(() => {});
         }
     }
 
@@ -350,10 +424,36 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         return `${sign}₺${formatted}`;
     }
 
+    setSearchTerm(value: string): void {
+        this.searchTerm.set(value);
+        this.currentPage.set(1);
+    }
+
+    setRowFilter(filter: RowFilterTab): void {
+        this.rowFilter.set(filter);
+        this.currentPage.set(1);
+    }
+
+    setScopeMode(mode: CountScopeMode): void {
+        this.scopeMode.set(mode);
+        this.currentPage.set(1);
+    }
+
+    setPageSize(size: number): void {
+        this.pageSize.set(size);
+        this.currentPage.set(1);
+    }
+
+    goToPage(page: number): void {
+        const bounded = Math.min(Math.max(1, page), this.totalPages());
+        this.currentPage.set(bounded);
+    }
+
     loadWarehouses(): void {
         this.isLoadingWarehouses.set(true);
         this.warehouseService.getAll().subscribe({
             next: whs => {
+                if (this.isDestroyed) return;
                 this.warehouses.set(whs);
                 if (whs.length) {
                     this.selectedWarehouseId.set(whs[0].id);
@@ -364,6 +464,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 this.isLoadingWarehouses.set(false);
             },
             error: () => {
+                if (this.isDestroyed) return;
                 this.toastService.error('Hata', 'Depolar yüklenemedi.');
                 this.isLoadingWarehouses.set(false);
             }
@@ -371,26 +472,36 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     }
 
     async onWarehouseChange(nextId: string): Promise<void> {
-        if (nextId === this.selectedWarehouseId()) return;
+        const prevId = this.selectedWarehouseId();
+        if (nextId === prevId) return;
 
-        if (this.fullSummary().countedRows > 0 && !this.countSaved()) {
+        if (this.fullSummary().countedRows > 0) {
             const ok = await this.confirmService.confirm({
                 title: 'Depo Değiştirilsin mi?',
                 message: `Mevcut depoda ${this.fullSummary().countedRows} kalem sayım girdiniz bulunuyor. Taslağınız cihazda saklı kalır; yeni depoya geçmek istiyor musunuz?`,
                 confirmText: 'Depo Değiştir',
                 type: 'warning'
             });
-            if (!ok) return;
+            if (!ok) {
+                // Explicitly revert native <select> DOM value when user cancels
+                if (this.warehouseSelect?.nativeElement) {
+                    this.warehouseSelect.nativeElement.value = prevId;
+                }
+                return;
+            }
+            this.flushPendingDraft();
         }
 
+        this.sessionLoadSeq++;
+        this.cutOffLoadSeq++;
         this.selectedWarehouseId.set(nextId);
-        this.countSaved.set(false);
         this.lastSaveSummary.set(null);
         this.scanHistory.set([]);
         this.unmatchedScans.set([]);
         this.activeSession.set(null);
         this.locationCode.set('');
         this.supervisorOverride.set(false);
+        this.currentPage.set(1);
         this.loadBalances(true);
         this.loadSessions();
         this.loadSessionHistory();
@@ -410,7 +521,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.isLoadingBalances.set(true);
         this.stockService.getBalances(whId).subscribe({
             next: balances => {
-                if (load !== this.balanceLoad) return;
+                if (this.isDestroyed || load !== this.balanceLoad) return;
                 const mapped = this.buildRowsFromBalances(balances);
                 this.snapshotTakenAtUtc.set(new Date().toISOString());
                 this.lastCutOffCheckAtUtc.set(null);
@@ -436,7 +547,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 this.suppressDraftWrite = false;
             },
             error: () => {
-                if (load !== this.balanceLoad) return;
+                if (this.isDestroyed || load !== this.balanceLoad) return;
                 this.toastService.error('Hata', 'Stok bakiyeleri yüklenemedi.');
                 this.isLoadingBalances.set(false);
                 this.suppressDraftWrite = false;
@@ -451,10 +562,12 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     refreshCutOffCheck(): void {
         const whId = this.selectedWarehouseId();
         if (!whId || this.isCheckingCutOff()) return;
+        const seq = ++this.cutOffLoadSeq;
 
         this.isCheckingCutOff.set(true);
         this.stockService.getBalances(whId).subscribe({
             next: balances => {
+                if (this.isDestroyed || seq !== this.cutOffLoadSeq || whId !== this.selectedWarehouseId()) return;
                 const liveMap = new Map(balances.map(b => [b.productId, b.balance] as const));
                 let driftCount = 0;
 
@@ -479,6 +592,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 }
             },
             error: () => {
+                if (this.isDestroyed || seq !== this.cutOffLoadSeq) return;
                 this.isCheckingCutOff.set(false);
                 this.toastService.error('Hata', 'Anlık stok kontrolü yapılamadı.');
             }
@@ -503,10 +617,12 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             pageSize: 20
         }).subscribe({
             next: sessions => {
+                if (this.isDestroyed || whId !== this.selectedWarehouseId()) return;
                 this.sessions.set(sessions);
                 this.isLoadingSessions.set(false);
             },
             error: () => {
+                if (this.isDestroyed) return;
                 this.isLoadingSessions.set(false);
                 this.toastService.error('Hata', 'Açık sayım oturumları yüklenemedi.');
             }
@@ -525,10 +641,12 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             pageSize: 50
         }).subscribe({
             next: sessions => {
+                if (this.isDestroyed || whId !== this.selectedWarehouseId()) return;
                 this.sessionHistory.set(sessions);
                 this.isLoadingHistory.set(false);
             },
             error: () => {
+                if (this.isDestroyed) return;
                 this.isLoadingHistory.set(false);
                 this.toastService.error('Hata', 'Sayım geçmişi yüklenemedi.');
             }
@@ -537,14 +655,21 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
 
     startSession(): void {
         const warehouseId = this.selectedWarehouseId();
-        if (!warehouseId) {
-            this.toastService.error('Hata', 'Önce depo seçin.');
+        if (!warehouseId || this.isStartingSession()) {
+            if (!warehouseId) this.toastService.error('Hata', 'Önce depo seçin.');
             return;
         }
 
         const ref = this.referenceNo().trim() || this.generateDefaultReference();
         this.referenceNo.set(ref);
         this.isStartingSession.set(true);
+
+        // Preserve any already-entered counts on the current warehouse when opening a new session!
+        const preservedWork = new Map(
+            this.rows()
+                .filter(r => r.countedQty !== null || r.recountQty !== null || r.reasonCode !== 'none' || !!r.rowNote || r.recountRequested)
+                .map(r => [r.productId, r] as const)
+        );
 
         this.stockService.startInventoryCountSession({
             warehouseId,
@@ -553,35 +678,55 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             locationCode: this.locationCode().trim()
         }).subscribe({
             next: rawSessionId => {
+                if (this.isDestroyed) return;
                 const sessionId = String(rawSessionId).replace(/^"|"$/g, '').trim();
                 this.isStartingSession.set(false);
                 this.toastService.success('Oturum Açıldı', `${ref} sayım oturumu başlatıldı.`);
-                this.resumeSession(sessionId, false);
+                void this.resumeSession(sessionId, false, preservedWork);
                 this.loadSessions();
                 this.loadSessionHistory();
             },
             error: err => {
+                if (this.isDestroyed) return;
                 this.isStartingSession.set(false);
                 this.toastService.error('Hata', err?.error?.detail || 'Sayım oturumu başlatılamadı.');
             }
         });
     }
 
-    resumeSession(sessionId: string, showToast = true): void {
+    async resumeSession(
+        sessionId: string,
+        showToast = true,
+        preservedWork?: ReadonlyMap<string, InventoryCountRow>
+    ): Promise<void> {
+        if (!preservedWork && this.fullSummary().countedRows > 0 && this.activeSession()?.id !== sessionId) {
+            const ok = await this.confirmService.confirm({
+                title: 'Açık Oturuma Geçilsin mi?',
+                message: `Ekranda girilmiş ${this.fullSummary().countedRows} kalem sayım var. Seçilen açık oturumu yüklemek mevcut ekran girdilerini değiştirir. Devam edilsin mi?`,
+                confirmText: 'Oturumu Yükle',
+                type: 'warning'
+            });
+            if (!ok) return;
+        }
+
+        const seq = ++this.sessionLoadSeq;
         this.stockService.getInventoryCountSessionById(sessionId).subscribe({
             next: session => {
+                if (this.isDestroyed || seq !== this.sessionLoadSeq) return;
                 this.activeSession.set(session);
                 this.referenceNo.set(session.referenceNo || this.generateDefaultReference());
                 this.notes.set(session.notes || '');
                 this.locationCode.set(session.locationCode || '');
                 this.selectedWarehouseId.set(session.warehouseId);
                 this.activeTab.set('count');
-                this.loadBalancesForSession(session);
+                this.currentPage.set(1);
+                this.loadBalancesForSession(session, preservedWork);
                 if (showToast) {
                     this.toastService.info('Oturum Yüklendi', `${session.referenceNo} oturumundan devam ediliyor.`);
                 }
             },
             error: () => {
+                if (this.isDestroyed || seq !== this.sessionLoadSeq) return;
                 this.toastService.error('Hata', 'Sayım oturumu açılamadı.');
             }
         });
@@ -590,10 +735,12 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     openHistorySession(sessionId: string): void {
         this.stockService.getInventoryCountSessionById(sessionId).subscribe({
             next: session => {
+                if (this.isDestroyed) return;
                 this.selectedHistorySession.set(session);
                 this.historyModalOpen.set(true);
             },
             error: () => {
+                if (this.isDestroyed) return;
                 this.toastService.error('Hata', 'Sayım detayları açılamadı.');
             }
         });
@@ -604,7 +751,18 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.selectedHistorySession.set(null);
     }
 
-    leaveSession(): void {
+    async leaveSession(): Promise<void> {
+        if (this.fullSummary().countedRows > 0) {
+            const ok = await this.confirmService.confirm({
+                title: 'Oturumdan Çıkılsın mı?',
+                message: 'Aktif sayım oturumundan çıkıldığında yerel ekran temizlenip depo bakiyeleri yeniden yüklenecek. Devam edilsin mi?',
+                confirmText: 'Oturumdan Çık',
+                type: 'warning'
+            });
+            if (!ok) return;
+        }
+
+        this.sessionLoadSeq++;
         this.activeSession.set(null);
         this.referenceNo.set(this.generateDefaultReference());
         this.notes.set('');
@@ -616,13 +774,14 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     toggleBlindCount(): void {
         const next = !this.blindCountMode();
         this.blindCountMode.set(next);
-        if (next && this.rowFilter() === 'diff') {
+        if (next && (this.rowFilter() === 'diff' || this.rowFilter() === 'recount')) {
             this.rowFilter.set('all');
+            this.currentPage.set(1);
         }
         this.toastService.info(
             next ? 'Kör Sayım Açıldı' : 'Kör Sayım Kapatıldı',
             next
-                ? 'Sistem stokları gizlendi. Saha personeli yalnızca fiili miktarı sayabilir.'
+                ? 'Sistem stokları, fark sayıları ve otomatik eşitleme gizlendi.'
                 : 'Sistem miktarları ve fark analizi görünür hale getirildi.'
         );
     }
@@ -633,10 +792,13 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             list.map(r => {
                 if (r.productId !== row.productId) return r;
                 const changed = r.countedQty !== sanitized;
+                const nowMatchesSystem = sanitized !== null && roundQty(sanitized - r.systemQty) === 0;
                 return {
                     ...r,
                     countedQty: sanitized,
                     recountCompleted: changed ? false : r.recountCompleted,
+                    recountRequested: nowMatchesSystem ? false : r.recountRequested,
+                    reasonCode: nowMatchesSystem ? 'none' : r.reasonCode,
                     lastUpdatedAtUtc: sanitized !== null ? new Date().toISOString() : undefined
                 };
             })
@@ -649,10 +811,13 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 if (r.productId !== row.productId) return r;
                 const base = r.countedQty ?? 0;
                 const next = roundQty(Math.max(0, base + delta));
+                const nowMatchesSystem = roundQty(next - r.systemQty) === 0;
                 return {
                     ...r,
                     countedQty: next,
                     recountCompleted: false,
+                    recountRequested: nowMatchesSystem ? false : r.recountRequested,
+                    reasonCode: nowMatchesSystem ? 'none' : r.reasonCode,
                     lastUpdatedAtUtc: new Date().toISOString()
                 };
             })
@@ -675,7 +840,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.rows.update(list =>
             list.map(r =>
                 r.productId === row.productId
-                    ? { ...r, recountRequested: true, recountCompleted: false, recountQty: r.countedQty }
+                    ? { ...r, recountRequested: true, recountCompleted: false, recountQty: r.recountQty ?? r.countedQty }
                     : r
             )
         );
@@ -689,21 +854,26 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         );
     }
 
+    /**
+     * Preserves original 1st count (`countedQty`) for audit trail while setting verified `recountQty`
+     * as the authoritative effective quantity via `recountCompleted: true`.
+     */
     confirmRecount(row: InventoryCountRow): void {
         const qty = row.recountQty ?? row.countedQty;
         if (qty === null) {
             this.toastService.error('Hata', 'Önce 2. sayım miktarını girin.');
             return;
         }
+        const nowMatchesSystem = roundQty(qty - row.systemQty) === 0;
         this.rows.update(list =>
             list.map(r =>
                 r.productId === row.productId
                     ? {
                         ...r,
                         recountQty: qty,
-                        countedQty: qty,
                         recountCompleted: true,
                         recountRequested: false,
+                        reasonCode: nowMatchesSystem ? 'none' : r.reasonCode,
                         lastUpdatedAtUtc: new Date().toISOString()
                     }
                     : r
@@ -774,19 +944,26 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.unmatchedScans.set([]);
         this.lastScanLabel.set('');
         this.supervisorOverride.set(false);
-        this.removeDraft(this.selectedWarehouseId());
+        this.clearDraftNow(this.selectedWarehouseId());
         this.toastService.info('Temizlendi', 'Tüm sayım girdileri ve taslak sıfırlandı.');
     }
 
-    openReviewStep(): void {
+    async openReviewStep(): Promise<void> {
         if (this.blindCountMode()) {
+            const ok = await this.confirmService.confirm({
+                title: 'Kör Sayım Kapatılıp Farklara Geçilsin mi?',
+                message: 'Fark inceleme ve muhasebe önizlemesi sistem stok miktarlarını gösterir. Kör sayım kapatılarak onay ekranına geçilsin mi?',
+                confirmText: 'Farkları Göster',
+                type: 'warning'
+            });
+            if (!ok) return;
             this.blindCountMode.set(false);
         }
         this.activeTab.set('review');
     }
 
     async saveCount(): Promise<void> {
-        if (this.isLoadingBalances() || this.isSaving()) return;
+        if (this.isLoadingBalances() || this.isSaving() || this.isConfirmingSave) return;
         const load = this.balanceLoad;
         const whId = this.selectedWarehouseId();
         if (!whId) {
@@ -817,21 +994,29 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             ? ` (Not: ${unmatchedCount} tanımsız barkod hariç tutuldu.)`
             : '';
 
-        const ok = await this.confirmService.confirm({
-            title: 'Sayımı Onayla ve Stoğa İşle',
-            message: `${countedRows.length} ürün için sayım sonucu (${summary.diffRows} farklı kalem, net ${summary.netValueVarianceTry >= 0 ? '+' : ''}₺${summary.netValueVarianceTry.toLocaleString('tr-TR')}) stoğa uygulanacak.${unmatchedNote} Devam edilsin mi?`,
-            confirmText: 'Onayla ve Kaydet',
-            type: 'warning'
-        });
+        this.isConfirmingSave = true;
+        let ok = false;
+        try {
+            ok = await this.confirmService.confirm({
+                title: 'Sayımı Onayla ve Stoğa İşle',
+                message: `${countedRows.length} ürün için sayım sonucu (${summary.diffRows} farklı kalem, net ${this.formatSignedTry(summary.netValueVarianceTry)}) stoğa uygulanacak.${unmatchedNote} Devam edilsin mi?`,
+                confirmText: 'Onayla ve Kaydet',
+                type: 'warning'
+            });
+        } finally {
+            this.isConfirmingSave = false;
+        }
+
         if (!ok || load !== this.balanceLoad || whId !== this.selectedWarehouseId()) return;
 
         const countedItems = countedRows.map(r => {
             const ev = evalMap.get(r.productId);
             const effective = ev?.effectiveCountedQty ?? r.countedQty ?? 0;
+            const hasDiff = (ev?.diffQty ?? 0) !== 0;
             return {
                 productId: r.productId,
                 countedQuantity: effective,
-                reasonCode: r.reasonCode !== 'none' ? r.reasonCode : undefined,
+                reasonCode: hasDiff && r.reasonCode !== 'none' ? r.reasonCode : undefined,
                 recountQuantity: r.recountCompleted && r.recountQty !== null ? r.recountQty : undefined,
                 note: r.rowNote.trim() || undefined
             };
@@ -849,8 +1034,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             }, this.selectedWarehouseName());
 
             this.isSaving.set(false);
-            this.countSaved.set(true);
-            this.removeDraft(whId);
+            this.clearDraftNow(whId);
             this.notes.set('');
             this.locationCode.set('');
             this.referenceNo.set(this.generateDefaultReference());
@@ -966,13 +1150,21 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         }
 
         try {
-            this.mediaStream = await navigator.mediaDevices.getUserMedia({
+            const stream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: { ideal: 'environment' } },
                 audio: false
             });
 
+            // Guard: component destroyed or panel closed while awaiting permission
+            if (this.isDestroyed || !this.cameraPanelOpen()) {
+                stream.getTracks().forEach(t => t.stop());
+                return;
+            }
+
+            this.mediaStream = stream;
             const video = this.scannerVideo?.nativeElement;
             if (!video) {
+                this.stopScanner();
                 this.scannerError.set('Kamera alanı hazır değil.');
                 return;
             }
@@ -992,7 +1184,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             }
 
             this.scannerTimer = setInterval(async () => {
-                if (!this.scannerActive() || this.barcodeModalOpen()) return;
+                if (!this.scannerActive() || this.barcodeModalOpen() || this.isDestroyed) return;
                 try {
                     const codes = await this.detector.detect(video);
                     const rawValue = codes?.[0]?.rawValue?.trim();
@@ -1041,7 +1233,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         }
         this.handleDetectedBarcode(barcode, multiplier);
         this.manualBarcode.set('');
-        setTimeout(() => this.barcodeInput?.nativeElement?.focus(), 0);
+        this.focusBarcodeInput();
     }
 
     confirmPendingBarcode(): void {
@@ -1055,7 +1247,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.pendingRow.set(null);
         this.pendingBarcode.set('');
         this.pendingQuantity.set(1);
-        setTimeout(() => this.barcodeInput?.nativeElement?.focus(), 0);
+        this.focusBarcodeInput();
     }
 
     cancelPendingBarcode(): void {
@@ -1084,11 +1276,18 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         const [latest, ...rest] = history;
 
         this.rows.update(list =>
-            list.map(item =>
-                item.productId === latest.productId
-                    ? { ...item, countedQty: latest.previousQty, recountCompleted: false }
-                    : item
-            )
+            list.map(item => {
+                if (item.productId !== latest.productId) return item;
+                const reverted = resolveUndoCountQty(item.countedQty, latest);
+                const nowMatches = reverted !== null && roundQty(reverted - item.systemQty) === 0;
+                return {
+                    ...item,
+                    countedQty: reverted,
+                    recountCompleted: false,
+                    recountRequested: nowMatches ? false : item.recountRequested,
+                    reasonCode: nowMatches ? 'none' : item.reasonCode
+                };
+            })
         );
         this.scanHistory.set(rest);
         this.lastScanLabel.set(`Geri alındı: ${latest.productName} (-${latest.addedQty})`);
@@ -1113,7 +1312,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.quickScanQuantity.set(qty);
     }
 
-    // ── El Terminali CSV / Metin İçe Aktar ────────────────────────────────────
+    // ── El Terminali CSV / Metin İçe Aktar (Tek geçişli O(N+M) toplu güncelleme!) ──
     openImportModal(): void {
         this.importRawText.set('');
         this.importModalOpen.set(true);
@@ -1142,29 +1341,78 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             return;
         }
 
-        const byBarcode = new Map(
-            this.rows().map(r => [r.barcode.trim().toLowerCase(), r] as const)
-        );
-
-        let matchedCount = 0;
-        let unmatchedCount = 0;
+        const barcodeMap = this.barcodeToProductIdMap();
+        const additionsByProductId = new Map<string, number>();
+        const newUnmatched: Array<{ barcode: string; qty: number }> = [];
 
         for (const entry of parsed.entries) {
-            const found = byBarcode.get(entry.barcode.trim().toLowerCase());
-            if (found) {
-                this.applyScanQuantity(found, entry.quantity, false);
-                matchedCount++;
+            const productId = barcodeMap.get(entry.barcode.trim().toLowerCase());
+            if (productId) {
+                additionsByProductId.set(
+                    productId,
+                    roundQty((additionsByProductId.get(productId) ?? 0) + entry.quantity)
+                );
             } else {
-                this.recordUnmatchedBarcode(entry.barcode, entry.quantity);
-                unmatchedCount++;
+                newUnmatched.push({ barcode: entry.barcode, qty: entry.quantity });
             }
+        }
+
+        const nowIso = new Date().toISOString();
+        const undoBatch: ScanUndoEntry[] = [];
+
+        if (additionsByProductId.size > 0) {
+            this.rows.update(list =>
+                list.map(item => {
+                    const addQty = additionsByProductId.get(item.productId);
+                    if (!addQty) return item;
+                    const prev = item.countedQty;
+                    const nextQty = roundQty((prev ?? 0) + addQty);
+                    if (undoBatch.length < 12) {
+                        undoBatch.push({
+                            id: `imp-${Date.now()}-${item.productId}`,
+                            productId: item.productId,
+                            productName: item.productName,
+                            barcode: item.barcode,
+                            addedQty: addQty,
+                            previousQty: prev,
+                            afterQty: nextQty,
+                            scannedAtUtc: nowIso
+                        });
+                    }
+                    return {
+                        ...item,
+                        countedQty: nextQty,
+                        recountCompleted: false,
+                        lastUpdatedAtUtc: nowIso
+                    };
+                })
+            );
+            this.scanHistory.update(prev => [...undoBatch, ...prev].slice(0, 12));
+            this.lastScanLabel.set(`El terminali aktarımı: ${additionsByProductId.size} ürün`);
+        }
+
+        if (newUnmatched.length > 0) {
+            this.unmatchedScans.update(existingList => {
+                const map = new Map(existingList.map(u => [u.barcode.toLowerCase(), { ...u }]));
+                for (const u of newUnmatched) {
+                    const key = u.barcode.toLowerCase();
+                    const curr = map.get(key);
+                    if (curr) {
+                        curr.qty = roundQty(curr.qty + u.qty);
+                        curr.scannedAtUtc = nowIso;
+                    } else {
+                        map.set(key, { barcode: u.barcode, qty: u.qty, scannedAtUtc: nowIso });
+                    }
+                }
+                return Array.from(map.values());
+            });
         }
 
         this.importModalOpen.set(false);
         this.importRawText.set('');
         this.toastService.success(
             'El Terminali Verisi Aktarıldı',
-            `${matchedCount} ürün sayım tablosuna eklendi${unmatchedCount ? `, ${unmatchedCount} tanımsız barkod ayrıştırıldı` : ''}.`
+            `${additionsByProductId.size} ürün tek seferde sayım tablosuna işlendi${newUnmatched.length ? `, ${newUnmatched.length} tanımsız barkod ayrıştırıldı` : ''}.`
         );
     }
 
@@ -1173,7 +1421,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         const evalMap = this.evaluationMap();
         const headers = [
             'Depo', 'Raf', 'ABC', 'Ürün Adı', 'Barkod', 'Birim', 'Birim Maliyet (₺)',
-            'Sistem Miktarı', 'Anlık Cut-Off', 'Sayılan Miktar', '2. Sayım',
+            'Sistem Miktarı', 'Anlık Cut-Off', '1. Sayım', '2. Sayım',
             'Fark (Adet)', 'Fark (₺)', 'Fark Nedeni', 'Not'
         ];
         const dataRows = this.rows().map(r => {
@@ -1258,7 +1506,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 const cntCell = ev.effectiveCountedQty !== null ? String(ev.effectiveCountedQty) : '___';
                 const diffCell = this.blindCountMode() || ev.effectiveCountedQty === null
                     ? '—'
-                    : `${ev.diffQty > 0 ? '+' : ''}${ev.diffQty} (₺${ev.diffValueTry.toLocaleString('tr-TR')})`;
+                    : `${ev.diffQty > 0 ? '+' : ''}${ev.diffQty} (${this.formatSignedTry(ev.diffValueTry, 0)})`;
                 const reasonCell = row.reasonCode !== 'none' ? this.getReasonLabel(row.reasonCode) : (row.rowNote || '-');
                 return `
                 <tr>
@@ -1339,8 +1587,8 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.lastDetectedCode = barcode;
         this.lastDetectedAt = now;
 
-        const normalized = barcode.trim().toLowerCase();
-        const row = this.rows().find(item => item.barcode.trim().toLowerCase() === normalized);
+        const productId = this.barcodeToProductIdMap().get(barcode.trim().toLowerCase());
+        const row = productId ? this.rows().find(item => item.productId === productId) : undefined;
 
         if (!row) {
             const qty = explicitMultiplier ?? this.quickScanQuantity();
@@ -1387,16 +1635,22 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         if (!cleanQty || cleanQty <= 0) return;
 
         let previousQty: number | null = null;
+        let afterQty = cleanQty;
+        const nowIso = new Date().toISOString();
+
         this.rows.update(list =>
             list.map(item => {
                 if (item.productId !== row.productId) return item;
                 previousQty = item.countedQty;
-                const nextQty = roundQty((item.countedQty ?? 0) + cleanQty);
+                afterQty = roundQty((item.countedQty ?? 0) + cleanQty);
+                const nowMatches = roundQty(afterQty - item.systemQty) === 0;
                 return {
                     ...item,
-                    countedQty: nextQty,
+                    countedQty: afterQty,
                     recountCompleted: false,
-                    lastUpdatedAtUtc: new Date().toISOString()
+                    recountRequested: nowMatches ? false : item.recountRequested,
+                    reasonCode: nowMatches ? 'none' : item.reasonCode,
+                    lastUpdatedAtUtc: nowIso
                 };
             })
         );
@@ -1408,15 +1662,27 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             barcode: row.barcode,
             addedQty: cleanQty,
             previousQty,
-            scannedAtUtc: new Date().toISOString()
+            afterQty,
+            scannedAtUtc: nowIso
         };
 
         this.scanHistory.update(list => [entry, ...list].slice(0, 12));
         this.lastScanLabel.set(`${row.productName} (+${cleanQty})`);
         this.scannerStatus.set(`Sayıma eklendi: +${cleanQty}`);
+        this.jumpToProductPage(row.productId);
         this.highlightRow(row.productId);
         if (withFeedback) {
             this.triggerFeedback(false);
+        }
+    }
+
+    private jumpToProductPage(productId: string): void {
+        const idx = this.filteredRows().findIndex(r => r.productId === productId);
+        if (idx >= 0) {
+            const targetPage = Math.floor(idx / this.pageSize()) + 1;
+            if (targetPage !== this.safeCurrentPage()) {
+                this.currentPage.set(targetPage);
+            }
         }
     }
 
@@ -1426,6 +1692,15 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.highlightTimer = setTimeout(() => {
             this.lastHighlightedProductId.set('');
         }, 2200);
+    }
+
+    private focusBarcodeInput(): void {
+        if (this.focusTimer) clearTimeout(this.focusTimer);
+        this.focusTimer = setTimeout(() => {
+            if (!this.isDestroyed) {
+                this.barcodeInput?.nativeElement?.focus();
+            }
+        }, 0);
     }
 
     private triggerFeedback(isWarning: boolean): void {
@@ -1439,6 +1714,9 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
             if (!AudioCtx) return;
             this.audioContext ??= new AudioCtx();
+            if (this.audioContext.state === 'suspended') {
+                void this.audioContext.resume();
+            }
             const oscillator = this.audioContext.createOscillator();
             const gainNode = this.audioContext.createGain();
             oscillator.type = isWarning ? 'sawtooth' : 'sine';
@@ -1453,17 +1731,37 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         }
     }
 
-    private loadBalancesForSession(session: InventoryCountSessionDetail): void {
+    private loadBalancesForSession(
+        session: InventoryCountSessionDetail,
+        preservedWork?: ReadonlyMap<string, InventoryCountRow>
+    ): void {
         const load = ++this.balanceLoad;
         this.suppressDraftWrite = true;
         this.rows.set([]);
         this.isLoadingBalances.set(true);
         this.stockService.getBalances(session.warehouseId).subscribe({
             next: balances => {
-                if (load !== this.balanceLoad) return;
+                if (this.isDestroyed || load !== this.balanceLoad) return;
                 const mapped = this.buildRowsFromBalances(balances);
                 const byProductId = new Map(mapped.map(row => [row.productId, row] as const));
 
+                // Restore any counts user entered right before clicking "Oturum Aç"
+                if (preservedWork?.size) {
+                    preservedWork.forEach((saved, pid) => {
+                        const target = byProductId.get(pid);
+                        if (target) {
+                            target.countedQty = saved.countedQty;
+                            target.recountQty = saved.recountQty;
+                            target.recountRequested = saved.recountRequested;
+                            target.recountCompleted = saved.recountCompleted;
+                            target.reasonCode = saved.reasonCode;
+                            target.rowNote = saved.rowNote;
+                            target.binLocation = saved.binLocation;
+                        }
+                    });
+                }
+
+                // Overlay server-recorded session items
                 session.items.forEach(item => {
                     const existing = byProductId.get(item.productId);
                     if (existing) {
@@ -1500,7 +1798,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 this.suppressDraftWrite = false;
             },
             error: () => {
-                if (load !== this.balanceLoad) return;
+                if (this.isDestroyed || load !== this.balanceLoad) return;
                 this.toastService.error('Hata', 'Sayım oturumu bakiyeleri yüklenemedi.');
                 this.isLoadingBalances.set(false);
                 this.suppressDraftWrite = false;
@@ -1558,6 +1856,39 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         this.blindCountMode.set(!!draft.blindCountMode);
         if (draft.scopeMode) this.scopeMode.set(draft.scopeMode);
         this.unmatchedScans.set(draft.unmatchedScans || []);
+    }
+
+    private scheduleDraftPersist(whId: string, payload: StoredDraftPayload | null): void {
+        this.pendingDraftWrite = { whId, payload };
+        if (this.draftSaveTimer) clearTimeout(this.draftSaveTimer);
+        this.draftSaveTimer = setTimeout(() => {
+            this.flushPendingDraft();
+        }, 400);
+    }
+
+    private flushPendingDraft(): void {
+        if (this.draftSaveTimer) {
+            clearTimeout(this.draftSaveTimer);
+            this.draftSaveTimer = null;
+        }
+        const pending = this.pendingDraftWrite;
+        if (!pending) return;
+        this.pendingDraftWrite = null;
+
+        if (pending.payload) {
+            this.writeDraft(pending.whId, pending.payload);
+        } else {
+            this.removeDraft(pending.whId);
+        }
+    }
+
+    private clearDraftNow(whId: string): void {
+        this.pendingDraftWrite = null;
+        if (this.draftSaveTimer) {
+            clearTimeout(this.draftSaveTimer);
+            this.draftSaveTimer = null;
+        }
+        this.removeDraft(whId);
     }
 
     private readDraft(whId: string): StoredDraftPayload | null {
