@@ -1,16 +1,20 @@
-<div class="page-container ic-page">
+<div class="page-container ic-page" [class.ic-page--mobile]="isMobileView()">
   <!-- Üst Başlık & Ana Aksiyonlar -->
   <div class="page-header">
     <div>
       <h1 class="page-title">
         <span class="material-icons-outlined page-title-icon" style="color:var(--accent-text)">fact_check</span>
         Stok Sayımı &amp; Mutabakat
+        <app-page-info route="/inventory-count"></app-page-info>
       </h1>
-      <p class="page-subtitle">
-        Kör sayım, döngüsel (ABC) sayım, el terminali barkod/koli okutma, 2. sayım onayı ve TDHP 197/397 muhasebe önizlemesi
-      </p>
+      @if (!isMobileView()) {
+        <p class="page-subtitle">
+          Kör sayım, döngüsel (ABC) sayım, el terminali barkod/koli okutma, 2. sayım onayı ve TDHP 197/397 muhasebe önizlemesi
+        </p>
+      }
     </div>
 
+    @if (!isMobileView()) {
     <div class="page-header-actions">
       <button type="button" class="btn btn-secondary btn-sm" (click)="openImportModal()" [disabled]="rows().length === 0">
         <span class="material-icons-outlined">upload_file</span>
@@ -38,6 +42,7 @@
       </button>
       }
     </div>
+    }
   </div>
 
   <!-- Bağlantı, Taslak ve Cut-Off Durum Şeridi -->
@@ -69,22 +74,41 @@
         <span>{{ blindCountMode() ? 'Kör Sayım Açık' : 'Kör Sayım Kapalı' }}</span>
       </button>
 
+      @if (!isMobileView()) {
+        <button
+          type="button"
+          class="ic-toggle-pill"
+          [class.is-warn]="fullSummary().cutOffDriftRows > 0"
+          (click)="refreshCutOffCheck()"
+          [disabled]="isCheckingCutOff() || !rows().length"
+          title="Sayım sırasında satış veya mal kabul nedeniyle sistem stoğunun kayıp kaymadığını kontrol eder">
+          <span class="material-icons-outlined">{{ isCheckingCutOff() ? 'hourglass_top' : 'published_with_changes' }}</span>
+          <span>
+            @if (fullSummary().cutOffDriftRows > 0) {
+              Cut-Off Kayması: {{ fullSummary().cutOffDriftRows }} ürün
+            } @else {
+              Cut-Off Kontrolü
+            }
+          </span>
+        </button>
+      }
+
       <button
         type="button"
         class="ic-toggle-pill"
-        [class.is-warn]="fullSummary().cutOffDriftRows > 0"
-        (click)="refreshCutOffCheck()"
-        [disabled]="isCheckingCutOff() || !rows().length"
-        title="Sayım sırasında satış veya mal kabul nedeniyle sistem stoğunun kayıp kaymadığını kontrol eder">
-        <span class="material-icons-outlined">{{ isCheckingCutOff() ? 'hourglass_top' : 'published_with_changes' }}</span>
-        <span>
-          @if (fullSummary().cutOffDriftRows > 0) {
-            Cut-Off Kayması: {{ fullSummary().cutOffDriftRows }} ürün
-          } @else {
-            Cut-Off Kontrolü
-          }
-        </span>
+        [class.is-active]="isMobileView()"
+        (click)="toggleHandheldView()"
+        title="Saha / El Terminali Kart Görünümü ile Masaüstü Tablo Görünümü arasında geçiş yapar">
+        <span class="material-icons-outlined">{{ isMobileView() ? 'smartphone' : 'table_rows' }}</span>
+        <span>{{ isMobileView() ? 'El Terminali Görünümü' : 'Saha Kart Modu' }}</span>
       </button>
+
+      @if (isMobileView()) {
+        <button type="button" class="ic-toggle-pill" [class.is-active]="mobileMoreOpen()" (click)="mobileMoreOpen.set(!mobileMoreOpen())">
+          <span class="material-icons-outlined">tune</span>
+          <span>Araçlar</span>
+        </button>
+      }
     </div>
 
     <div class="ic-status-pills">
@@ -112,6 +136,44 @@
       }
     </div>
   </div>
+
+  <!-- Mobil İkincil Araçlar Çekmecesi (Telefon ekranını sade tutar) -->
+  @if (isMobileView() && mobileMoreOpen()) {
+    <div class="ic-mobile-drawer">
+      <div class="ic-mobile-drawer-grid">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="refreshCutOffCheck(); mobileMoreOpen.set(false)" [disabled]="isCheckingCutOff() || !rows().length">
+          <span class="material-icons-outlined">published_with_changes</span> Cut-Off
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="openImportModal(); mobileMoreOpen.set(false)" [disabled]="!rows().length">
+          <span class="material-icons-outlined">upload_file</span> CSV İçe Aktar
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="printCountSheet(); mobileMoreOpen.set(false)" [disabled]="!rows().length">
+          <span class="material-icons-outlined">print</span> Tutanak
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportCurrentVarianceCsv(); mobileMoreOpen.set(false)" [disabled]="!rows().length">
+          <span class="material-icons-outlined">download</span> CSV İndir
+        </button>
+        @if (!blindCountMode()) {
+          <button type="button" class="btn btn-secondary btn-sm" (click)="fillPendingFromSystem(); mobileMoreOpen.set(false)" [disabled]="summary().pendingRows === 0">
+            <span class="material-icons-outlined">content_copy</span> Sayılmayanı Eşitle
+          </button>
+        }
+        <button type="button" class="btn btn-secondary btn-sm" (click)="clearAllCounts(); mobileMoreOpen.set(false)" [disabled]="fullSummary().countedRows === 0 && unmatchedScans().length === 0">
+          <span class="material-icons-outlined">clear_all</span> Temizle
+        </button>
+      </div>
+      <div class="ic-mobile-drawer-fields">
+        <select class="form-input" [ngModel]="scopeMode()" (ngModelChange)="setScopeMode($event)">
+          <option value="full">Kapsam: Tam Depo ({{ rows().length }})</option>
+          <option value="abc-a">Kapsam: ABC-A Sınıfı</option>
+          <option value="low-stock">Kapsam: Düşük Stok (1–5)</option>
+          <option value="zero-stock">Kapsam: Sıfır Stok</option>
+          <option value="location">Kapsam: Raf / Koridor</option>
+        </select>
+        <input class="form-input" [ngModel]="locationCode()" (ngModelChange)="locationCode.set($event)" placeholder="Raf / Koridor (Örn: A-01)" />
+      </div>
+    </div>
+  }
 
   <!-- Ana Çalışma Sekmeleri -->
   <div class="ic-tabs">
@@ -160,7 +222,8 @@
        SEKME 1: SAYIM & EL TERMİNALİ
   ════════════════════════════════════════════════════════════════════════════ -->
   @if (activeTab() === 'count') {
-    <!-- Oturum & Döngüsel Sayım Kapsamı Şeridi -->
+    <!-- Oturum & Döngüsel Sayım Kapsamı Şeridi (Masaüstü görünümünde açık, mobilde Araçlar çekmecesinde) -->
+    @if (!isMobileView()) {
     <div class="ic-session-strip">
       <div class="ic-session-inputs">
         <div class="ic-mini-field">
@@ -209,6 +272,7 @@
         }
       </div>
     </div>
+    }
 
     <!-- El Terminali / Barkod Okutma Paneli -->
     <div class="scanner-card">
@@ -377,6 +441,7 @@
         </div>
       </div>
 
+      @if (!isMobileView()) {
       <div class="stats-row ic-stats-5">
         <div class="stat-card">
           <div class="stat-icon ic-ico--neutral"><span class="material-icons-outlined">inventory_2</span></div>
@@ -405,6 +470,7 @@
           </div>
         </div>
       </div>
+      }
 
       <!-- Arama, Akıllı Filtreler ve Güvenli Toplu İşlemler -->
       <div class="count-toolbar">
@@ -424,6 +490,7 @@
           <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'abc-a'" (click)="setRowFilter('abc-a')">ABC-A</button>
         </div>
 
+        @if (!isMobileView()) {
         <div class="ic-toolbar-actions">
           @if (!blindCountMode()) {
             <button type="button" class="btn btn-secondary btn-sm" (click)="fillPendingFromSystem()" [disabled]="summary().pendingRows === 0">
@@ -436,9 +503,104 @@
             Temizle
           </button>
         </div>
+        }
       </div>
 
-      <!-- Ana Sayım Tablosu -->
+      <!-- Mobil El Terminali Kart Listesi (Sıfır yatay kaydırma, tek el 44px dokunmatik tuşlar) -->
+      @if (isMobileView()) {
+        @if (isLoadingBalances()) {
+          <div class="loading-panel"><div class="spinner"></div><span>Stok bakiyeleri yükleniyor...</span></div>
+        } @else if (filteredRows().length === 0) {
+          <div class="empty-state" style="padding:36px 0">
+            <span class="material-icons-outlined">filter_alt_off</span>
+            <h3>Bu filtrede ürün bulunamadı</h3>
+          </div>
+        } @else {
+          <div class="ic-mobile-cards">
+            @for (row of pagedRows(); track row.productId) {
+              @let ev = getEval(row);
+              <article
+                class="ic-mcard"
+                [class.is-diff]="!blindCountMode() && ev.effectiveCountedQty !== null && ev.diffQty !== 0"
+                [class.is-recount]="!blindCountMode() && ev.needsRecount"
+                [class.is-match]="!blindCountMode() && ev.status === 'matched'"
+                [class.is-flash]="lastHighlightedProductId() === row.productId">
+                <div class="ic-mcard-top">
+                  <span class="ic-abc-tag" [attr.data-abc]="row.abcClass">{{ row.abcClass }}</span>
+                  <div class="ic-mcard-title-wrap">
+                    <strong>{{ row.productName }}</strong>
+                    <div class="ic-mcard-meta">
+                      <span>Raf {{ row.binLocation }}</span>
+                      <span>·</span>
+                      <code>{{ row.barcode }}</code>
+                    </div>
+                  </div>
+                  @if (blindCountMode()) {
+                    <span class="status-badge" [class.status-ok]="row.countedQty !== null" [class.status-pending]="row.countedQty === null">
+                      {{ row.countedQty !== null ? 'Sayıldı' : 'Bekliyor' }}
+                    </span>
+                  } @else if (ev.status === 'recount-required') {
+                    <span class="status-badge status-recount">2. Sayım</span>
+                  } @else if (ev.status === 'matched') {
+                    <span class="status-badge status-ok">Eşleşti</span>
+                  } @else if (ev.status === 'over') {
+                    <span class="status-badge status-over">+{{ ev.diffQty }}</span>
+                  } @else if (ev.status === 'short') {
+                    <span class="status-badge status-short">{{ ev.diffQty }}</span>
+                  } @else {
+                    <span class="status-badge status-pending">Bekliyor</span>
+                  }
+                </div>
+
+                @if (!blindCountMode()) {
+                  <div class="ic-mcard-stats">
+                    <span>Sistem: <strong>{{ row.systemQty | number:'1.0-3' }} {{ row.unit }}</strong></span>
+                    @if (ev.effectiveCountedQty !== null && ev.diffQty !== 0) {
+                      <span [class.diff-positive]="ev.diffValueTry > 0" [class.diff-negative]="ev.diffValueTry < 0">
+                        Fark: <strong>{{ formatSignedTry(ev.diffValueTry, 0) }}</strong>
+                      </span>
+                    }
+                  </div>
+                }
+
+                <div class="ic-mcard-stepper">
+                  <button type="button" class="ic-mstep-btn" (click)="stepCountedQty(row, -1)" aria-label="Azalt">−</button>
+                  <input
+                    class="ic-mcount-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="any"
+                    [ngModel]="row.countedQty"
+                    (ngModelChange)="setCountedQty(row, $event)"
+                    placeholder="Adet" />
+                  <button type="button" class="ic-mstep-btn ic-mstep-btn--plus" (click)="stepCountedQty(row, 1)" aria-label="Artır">+</button>
+                </div>
+
+                @if (!blindCountMode() && ev.effectiveCountedQty !== null && ev.diffQty !== 0) {
+                  <div class="ic-mcard-extra">
+                    <select class="ic-reason-select ic-mreason" [class.is-missing]="ev.needsReason" [ngModel]="row.reasonCode" (ngModelChange)="setReasonCode(row, $event)">
+                      @for (opt of reasonOptions; track opt.code) {
+                        <option [value]="opt.code">{{ opt.label }}</option>
+                      }
+                    </select>
+                    @if (ev.needsRecount) {
+                      <div class="ic-mrecount-row">
+                        <span>2. Sayım Doğrula:</span>
+                        <input type="number" inputmode="decimal" min="0" class="ic-recount-input" [ngModel]="row.recountQty ?? row.countedQty" (ngModelChange)="setRecountQty(row, $event)" />
+                        <button type="button" class="ic-mrecount-btn" (click)="confirmRecount(row)">
+                          <span class="material-icons-outlined">done</span> Onayla
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      } @else {
+      <!-- Ana Masaüstü Sayım Tablosu -->
       <div class="table-container">
         @if (isLoadingBalances()) {
           <div class="loading-panel"><div class="spinner"></div><span>Stok bakiyeleri yükleniyor...</span></div>
@@ -607,6 +769,7 @@
           </table>
         }
       </div>
+      }
 
       @if (filteredRows().length > pageSize() || totalPages() > 1) {
         <div class="ic-pager">

@@ -984,3 +984,90 @@ body.multifo-modal-open {
     0 0 28px rgba(185, 255, 102, 0.18),
     var(--shadow-xl) !important;
 }
+
+/* ═══ Global Operasyon Başlığı Hover Bilgi (i) Butonu ═══ */
+.op-info-auto-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary-500) 40%, var(--border-light));
+  background: color-mix(in srgb, var(--primary-500) 10%, var(--bg-elevated));
+  color: var(--accent-text);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 8px;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.op-info-auto-btn:hover,
+.op-info-auto-btn:focus-visible {
+  background: color-mix(in srgb, var(--primary-500) 22%, var(--bg-card));
+  border-color: var(--primary-500);
+  transform: scale(1.06);
+  outline: none;
+}
+
+.op-info-auto-btn .material-icons-outlined {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* ═══ Proje Geneli Mobil Ergonomi & Dokunmatik İyileştirmeleri (<= 768px) ═══ */
+@media (max-width: 768px) {
+  /* iOS Safari input odaklanmasında otomatik zoom'u engeller */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .page-header {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .page-title {
+    font-size: 1.25rem !important;
+    line-height: 1.28;
+  }
+
+  .page-subtitle {
+    font-size: 0.8rem !important;
+  }
+
+  .page-header-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page-header-actions .btn {
+    min-height: 42px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .table-container,
+  .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: 90dvh !important;
+    padding: 18px !important;
+    border-radius: 18px !important;
+  }
+
+  .action-btn {
+    min-width: 38px;
+    min-height: 38px;
+  }
+}

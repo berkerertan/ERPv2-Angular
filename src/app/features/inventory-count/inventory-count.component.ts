@@ -26,6 +26,7 @@ import {
 import { Warehouse } from '../../core/models/warehouse.model';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { PageInfoButtonComponent } from '../../shared/components/operation-info/page-info-button.component';
 import { InventoryCountOfflineQueueService } from '../../core/services/inventory-count-offline-queue.service';
 import { buildSafeCsv, escapeHtml } from '../../core/security/security.util';
 import {
@@ -86,7 +87,7 @@ const POLICY_STORAGE_KEY = 'multifo.inventoryCountPolicy.v1';
     selector: 'app-inventory-count',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, PageInfoButtonComponent],
     templateUrl: './inventory-count.component.html',
     styleUrls: ['./inventory-count.component.css', '../../shared/styles/crud-page.css']
 })
@@ -126,6 +127,16 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
 
     pageSize = signal<number>(50);
     currentPage = signal<number>(1);
+    isMobileViewport = signal<boolean>(typeof window !== 'undefined' && window.innerWidth <= 768);
+    handheldModeOverride = signal<'auto' | 'mobile' | 'desktop'>('auto');
+    mobileMoreOpen = signal<boolean>(false);
+
+    readonly isMobileView = computed(() => {
+        const mode = this.handheldModeOverride();
+        if (mode === 'mobile') return true;
+        if (mode === 'desktop') return false;
+        return this.isMobileViewport();
+    });
 
     referenceNo = signal('');
     notes = signal('');
@@ -179,8 +190,16 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     private draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
     private focusTimer: ReturnType<typeof setTimeout> | null = null;
     private pendingDraftWrite: { whId: string; payload: StoredDraftPayload | null } | null = null;
+    private mql: MediaQueryList | null = null;
+    private readonly onMediaChange = (e: MediaQueryListEvent) => this.isMobileViewport.set(e.matches);
 
     constructor() {
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+            this.mql = window.matchMedia('(max-width: 768px)');
+            this.isMobileViewport.set(this.mql.matches);
+            this.mql.addEventListener('change', this.onMediaChange);
+        }
+
         // Debounced auto-save draft (400ms) — zero main-thread JSON.stringify jank during fast input/scans
         effect(() => {
             const whId = this.selectedWarehouseId();
@@ -402,9 +421,16 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         if (this.highlightTimer) clearTimeout(this.highlightTimer);
         if (this.draftSaveTimer) clearTimeout(this.draftSaveTimer);
         if (this.focusTimer) clearTimeout(this.focusTimer);
+        if (this.mql) this.mql.removeEventListener('change', this.onMediaChange);
         if (this.audioContext && this.audioContext.state !== 'closed') {
             void this.audioContext.close().catch(() => {});
         }
+    }
+
+    toggleHandheldView(): void {
+        const next = this.isMobileView() ? 'desktop' : 'mobile';
+        this.handheldModeOverride.set(next);
+        this.mobileMoreOpen.set(false);
     }
 
     getEval(row: InventoryCountRow): RowVarianceEvaluation {

@@ -1407,6 +1407,237 @@
     text-align: center;
 }
 
+/* ═══ Mobil El Terminali Saha Görünümü ═══ */
+.ic-mobile-drawer {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ic-mobile-drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ic-mobile-drawer-grid .btn {
+    min-height: 42px;
+    justify-content: center;
+}
+
+.ic-mobile-drawer-fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+
+.ic-page--mobile .ic-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ic-page--mobile .ic-tab {
+    flex-shrink: 0;
+    padding: 9px 13px;
+    font-size: 0.8rem;
+}
+
+.ic-page--mobile .ic-filter-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ic-page--mobile .ic-fpill {
+    flex-shrink: 0;
+    min-height: 36px;
+}
+
+.ic-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ic-mcard {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ic-mcard.is-diff {
+    border-color: var(--tone-warn-border);
+    background: color-mix(in srgb, var(--tone-warn-fg) 5%, var(--bg-card));
+}
+
+.ic-mcard.is-recount {
+    border-color: color-mix(in srgb, var(--tone-danger-fg) 50%, var(--border-color));
+    background: color-mix(in srgb, var(--tone-danger-fg) 6%, var(--bg-card));
+}
+
+.ic-mcard.is-match {
+    border-color: color-mix(in srgb, var(--tone-ok-fg) 40%, var(--border-color));
+}
+
+.ic-mcard.is-flash {
+    border-color: var(--primary-500);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-500) 28%, transparent);
+}
+
+.ic-mcard-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+}
+
+.ic-mcard-title-wrap {
+    flex: 1;
+    min-width: 0;
+}
+
+.ic-mcard-title-wrap strong {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.ic-mcard-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.ic-mcard-meta code {
+    font-family: 'Courier New', monospace;
+    color: var(--accent-text);
+}
+
+.ic-mcard-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.ic-mcard-stepper {
+    display: grid;
+    grid-template-columns: 52px 1fr 52px;
+    gap: 8px;
+    align-items: center;
+}
+
+.ic-mstep-btn {
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 1.35rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.ic-mstep-btn--plus {
+    background: #B9FF66;
+    border-color: #B9FF66;
+    color: #0b0f17;
+}
+
+.ic-mcount-input {
+    height: 46px;
+    text-align: center;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-light);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 1.1rem !important;
+    font-weight: 800;
+    width: 100%;
+}
+
+.ic-mcard-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border-color);
+}
+
+.ic-mreason {
+    max-width: none !important;
+    width: 100%;
+    min-height: 42px;
+}
+
+.ic-mrecount-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--tone-warn-fg);
+}
+
+.ic-mrecount-row .ic-recount-input {
+    flex: 1;
+    height: 40px;
+}
+
+.ic-mrecount-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: none;
+    background: #B9FF66;
+    color: #0b0f17;
+    font-weight: 800;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.ic-page--mobile .mobile-action-bar {
+    position: sticky;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    box-shadow: var(--shadow-lg);
+}
+
+.ic-page--mobile .mobile-action-bar__btns {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.ic-page--mobile .mobile-action-bar__btns .btn {
+    min-height: 44px;
+    justify-content: center;
+}
+
 @media (max-width: 960px) {
     .ic-review-grid,
     .ic-policy-grid,

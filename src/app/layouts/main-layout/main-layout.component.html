@@ -3,7 +3,7 @@
     <app-sidebar></app-sidebar>
     <app-header (toggleSidebar)="onToggleSidebar()"></app-header>
 
-    <main class="main-content">
+    <main #mainContent class="main-content">
         @if (teamRoles.activePreviewRole(); as preview) {
         <div class="role-preview-banner" role="status">
             <div class="role-preview-left">
@@ -23,7 +23,42 @@
             </button>
         </div>
         }
-        <router-outlet></router-outlet>
+
+        @if (showDesktopOnlyGuard()) {
+        <section class="desktop-only-guard" aria-live="polite">
+            <div class="dog-card">
+                <div class="dog-icon">
+                    <span class="material-icons-outlined">desktop_windows</span>
+                </div>
+                <span class="dog-badge">Masaüstü Operasyonu Koruması</span>
+                <h1>{{ currentGuide().title }}</h1>
+                <p class="dog-reason">
+                    {{ currentGuide().desktopOnlyReason || 'Bu modül geniş tablo, tasarım veya çok sütunlu analiz yapısı nedeniyle masaüstü ekranda güvenli kullanım için tasarlanmıştır.' }}
+                </p>
+
+                <div class="dog-quick-block">
+                    <span class="dog-quick-label">Mobilde Tam Uyumlu Saha Operasyonları</span>
+                    <div class="dog-quick-grid">
+                        @for (item of mobileQuickLinks; track item.route) {
+                            <a class="dog-quick-link" [routerLink]="item.route">
+                                <span class="material-icons-outlined">{{ item.icon }}</span>
+                                <span>{{ item.label }}</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+
+                <button type="button" class="dog-bypass-btn" (click)="bypassDesktopOnlyForCurrentRoute()">
+                    <span class="material-icons-outlined">open_in_new</span>
+                    Yine de Mobilde Önizle / Devam Et
+                </button>
+            </div>
+        </section>
+        }
+
+        <div [class.desktop-guard-hidden]="showDesktopOnlyGuard()">
+            <router-outlet></router-outlet>
+        </div>
     </main>
 </div>
 
@@ -31,3 +66,4 @@
 <app-toast></app-toast>
 <app-confirm-dialog></app-confirm-dialog>
 <app-ai-copilot></app-ai-copilot>
+<app-operation-info-overlay></app-operation-info-overlay>
