@@ -43,7 +43,7 @@ export class SuppliersComponent implements OnInit {
 
     formData = {
         code: '', name: '', phone: '', email: '', address: '',
-        taxNumber: '', taxOffice: '', city: '', contactPerson: '', notes: '', supplierLeadTimeDays: 0
+        taxNumber: '', taxOffice: '', city: '', contactPerson: '', notes: '', supplierLeadTimeDays: 0, riskLimit: 0, maturityDays: 0
     };
 
     accounts = signal<any[]>([]);
@@ -60,14 +60,15 @@ export class SuppliersComponent implements OnInit {
                 id: a.id,
                 code: a.code || '',
                 name: a.name,
-                phone: '',
-                email: '',
-                address: '',
-                taxNumber: '',
-                taxOffice: '',
-                city: '',
-                contactPerson: '',
+                phone: a.phone ?? '',
+                email: a.email ?? '',
+                address: a.address ?? '',
+                taxNumber: a.taxNumber ?? '',
+                taxOffice: a.taxOffice ?? '',
+                city: a.city ?? '',
+                contactPerson: a.contactPerson ?? '',
                 supplierLeadTimeDays: a.supplierLeadTimeDays ?? 0,
+                type: a.type, riskLimit: a.riskLimit, maturityDays: a.maturityDays, notes: a.notes ?? '',
                 balance: a.currentBalance,
                 totalPurchase: 0,
                 totalPayments: 0,
@@ -119,7 +120,7 @@ export class SuppliersComponent implements OnInit {
     openAddModal(): void {
         this.editingAccount.set(null);
         this.saveError.set('');
-        this.formData = { code: '', name: '', phone: '', email: '', address: '', taxNumber: '', taxOffice: '', city: '', contactPerson: '', notes: '', supplierLeadTimeDays: 0 };
+        this.formData = { code: '', name: '', phone: '', email: '', address: '', taxNumber: '', taxOffice: '', city: '', contactPerson: '', notes: '', supplierLeadTimeDays: 0, riskLimit: 0, maturityDays: 0 };
         this.showModal.set(true);
     }
 
@@ -129,7 +130,8 @@ export class SuppliersComponent implements OnInit {
         this.formData = {
             code: account.code || '', name: account.name, phone: account.phone, email: account.email, address: account.address,
             taxNumber: account.taxNumber, taxOffice: account.taxOffice, city: account.city,
-            contactPerson: account.contactPerson, notes: '', supplierLeadTimeDays: account.supplierLeadTimeDays ?? 0
+            contactPerson: account.contactPerson, notes: account.notes, supplierLeadTimeDays: account.supplierLeadTimeDays ?? 0,
+            riskLimit: account.riskLimit ?? 0, maturityDays: account.maturityDays ?? 0
         };
         this.showModal.set(true);
     }
@@ -142,24 +144,23 @@ export class SuppliersComponent implements OnInit {
 
         const code = this.formData.code.trim() || ('TED-' + Date.now().toString(36).toUpperCase());
 
+        const { riskLimit, maturityDays, supplierLeadTimeDays } = this.formData;
+        if (!Number.isFinite(riskLimit) || riskLimit < 0 || !Number.isInteger(maturityDays) || maturityDays < 0 || maturityDays > 365 ||
+            !Number.isInteger(supplierLeadTimeDays) || supplierLeadTimeDays < 0 || supplierLeadTimeDays > 120) {
+            this.saveError.set('Risk limiti, vade ve teslim süresini kontrol edin.');
+            return;
+        }
+        const payload = { ...this.formData, code, name: this.formData.name.trim() };
         if (this.editingAccount()) {
             this.cariService.update(this.editingAccount().id, {
-                code,
-                name: this.formData.name,
-                type: 2, // Supplier
-                supplierLeadTimeDays: this.formData.supplierLeadTimeDays || 0
+                ...payload, type: this.editingAccount().type ?? 2
             }).subscribe({
                 next: () => { this.loadAccounts(); this.closeModal(); },
                 error: (err) => this.saveError.set(err.error?.detail || 'Güncelleme başarısız.')
             });
         } else {
             this.cariService.create({
-                code,
-                name: this.formData.name,
-                type: 2, // Supplier
-                riskLimit: 0,
-                maturityDays: 0,
-                supplierLeadTimeDays: this.formData.supplierLeadTimeDays || 0
+                ...payload, type: 2
             }).subscribe({
                 next: () => { this.loadAccounts(); this.closeModal(); },
                 error: (err) => this.saveError.set(err.error?.detail || 'Kayıt başarısız.')

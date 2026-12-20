@@ -12,6 +12,10 @@ type BuyerRiskSeverity = 'stable' | 'warning' | 'critical';
 
 interface BuyerAccountView {
     type?: number;
+    supplierLeadTimeDays: number;
+    taxOffice: string;
+    contactPerson: string;
+    notes: string;
     id: string;
     code: string;
     name: string;
@@ -68,7 +72,7 @@ export class BuyersComponent implements OnInit {
 
     formData = {
         code: '', name: '', phone: '', email: '', address: '',
-        taxNumber: '', city: '', notes: ''
+        taxNumber: '', taxOffice: '', city: '', contactPerson: '', notes: '', riskLimit: 0, maturityDays: 0
     };
 
     accounts = signal<BuyerAccountView[]>([]);
@@ -94,7 +98,7 @@ export class BuyersComponent implements OnInit {
                 this.riskSummary.set(summary);
                 this.accounts.set(summary.items.map(item => this.mapAccount({
                     id: item.cariAccountId, code: item.cariAccountCode, name: item.cariAccountName,
-                    phone: item.phone, type: item.type, currentBalance: item.currentBalance
+                    ...item, type: item.type, currentBalance: item.currentBalance
                 }, item)));
                 this.riskLoading.set(false);
             },
@@ -147,7 +151,7 @@ export class BuyersComponent implements OnInit {
 
     openAddModal(): void {
         this.editingAccount.set(null);
-        this.formData = { code: '', name: '', phone: '', email: '', address: '', taxNumber: '', city: '', notes: '' };
+        this.formData = { code: '', name: '', phone: '', email: '', address: '', taxNumber: '', taxOffice: '', city: '', contactPerson: '', notes: '', riskLimit: 0, maturityDays: 0 };
         this.showModal.set(true);
     }
 
@@ -161,7 +165,8 @@ export class BuyersComponent implements OnInit {
             address: account.address,
             taxNumber: account.taxNumber,
             city: account.city,
-            notes: ''
+            taxOffice: account.taxOffice, contactPerson: account.contactPerson, notes: account.notes,
+            riskLimit: account.riskLimit, maturityDays: account.maturityDays
         };
         this.showModal.set(true);
     }
@@ -175,24 +180,24 @@ export class BuyersComponent implements OnInit {
         this.saveError.set('');
 
         const code = this.formData.code.trim() || this.generateCode();
+        const { riskLimit, maturityDays } = this.formData;
+        if (!Number.isFinite(riskLimit) || riskLimit < 0 || !Number.isInteger(maturityDays) || maturityDays < 0 || maturityDays > 365) {
+            this.saveError.set('Risk limiti sıfır veya pozitif, vade 0–365 gün arasında olmalıdır.');
+            return;
+        }
+        const payload = { ...this.formData, code, name: this.formData.name.trim() };
         const editing = this.editingAccount();
 
         if (editing) {
             this.cariService.update(editing.id, {
-                code,
-                name: this.formData.name,
-                type: editing.type ?? 1
+                ...payload, type: editing.type ?? 1, supplierLeadTimeDays: editing.supplierLeadTimeDays
             }).subscribe({
                 next: () => { this.changePage(1); this.closeModal(); },
                 error: (err) => this.saveError.set(err.error?.detail || 'Guncelleme basarisiz.')
             });
         } else {
             this.cariService.create({
-                code,
-                name: this.formData.name,
-                type: 1,
-                riskLimit: 0,
-                maturityDays: 0
+                ...payload, type: 1
             }).subscribe({
                 next: () => { this.changePage(1); this.closeModal(); },
                 error: (err) => this.saveError.set(err.error?.detail || 'Kayit basarisiz.')
@@ -363,11 +368,15 @@ export class BuyersComponent implements OnInit {
             code: account.code || '',
             type: account.type,
             name: account.name,
-            phone: account.phone ?? ex.phone ?? '',
-            email: ex.email ?? '',
-            address: ex.address ?? '',
-            taxNumber: ex.taxNumber ?? '',
-            city: ex.city ?? '',
+            phone: account.phone ?? '',
+            taxOffice: account.taxOffice ?? '',
+            contactPerson: account.contactPerson ?? '',
+            notes: account.notes ?? '',
+            supplierLeadTimeDays: account.supplierLeadTimeDays ?? 0,
+            email: account.email ?? '',
+            address: account.address ?? '',
+            taxNumber: account.taxNumber ?? '',
+            city: account.city ?? '',
             balance: account.currentBalance ?? account.balance ?? 0,
             totalSales: ex.totalSales ?? 0,
             totalPayments: ex.totalPayments ?? 0,

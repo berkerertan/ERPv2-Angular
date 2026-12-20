@@ -231,7 +231,7 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
                     cariAccountId: buyer.id, cariAccountCode: buyer.code || '', cariAccountName: buyer.name,
                     currentBalance: buyer.currentBalance, riskLimit: buyer.riskLimit, maturityDays: buyer.maturityDays,
                     overdueAmount: 0, maxOverdueDays: 0, riskUsageRate: 0, severity: 'stable' as const,
-                    ...risk, phone: DEMO_BUYER_EXTRA[buyer.id]?.phone, type: buyer.type
+                    ...risk, ...DEMO_BUYER_EXTRA[buyer.id], type: buyer.type, supplierLeadTimeDays: 0
                 };
             }).filter(item => (!severity || item.severity === severity) &&
                 [item.cariAccountCode, item.cariAccountName, item.phone || ''].some(value => value.toLocaleLowerCase('tr').includes(q)));

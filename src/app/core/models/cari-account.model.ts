@@ -7,7 +7,18 @@ export enum CariType {
     Both = 3
 }
 
-export interface CariAccount {
+export interface CariAccountContact {
+    email?: string | null;
+    address?: string | null;
+    taxNumber?: string | null;
+    taxOffice?: string | null;
+    city?: string | null;
+    contactPerson?: string | null;
+    notes?: string | null;
+    phone?: string | null;
+}
+
+export interface CariAccount extends CariAccountContact {
     id: string;
     code?: string;
     name: string;
@@ -16,7 +27,6 @@ export interface CariAccount {
     maturityDays: number;
     supplierLeadTimeDays: number;
     currentBalance: number;
-    phone?: string;
 }
 
 export interface SupplierPurchaseOverview {
@@ -30,7 +40,7 @@ export interface SupplierPurchaseOverview {
     }[];
 }
 
-export interface CreateCariAccountRequest {
+export interface CreateCariAccountRequest extends CariAccountContact {
     code?: string;
     name: string;
     type: CariType;
@@ -39,7 +49,7 @@ export interface CreateCariAccountRequest {
     supplierLeadTimeDays?: number;
 }
 
-export interface UpdateCariAccountRequest {
+export interface UpdateCariAccountRequest extends CariAccountContact {
     code?: string;
     name?: string;
     type?: CariType;
@@ -137,7 +147,7 @@ export interface BuyerBatchImportOptions {
     remainingBalanceColumn?: string;
 }
 
-export interface BuyerRiskSummaryItem {
+export interface BuyerRiskSummaryItem extends CariAccountContact {
     cariAccountId: string;
     cariAccountCode: string;
     cariAccountName: string;
@@ -150,6 +160,7 @@ export interface BuyerRiskSummaryItem {
     severity: 'stable' | 'warning' | 'critical';
     phone?: string | null;
     type?: number;
+    supplierLeadTimeDays?: number;
 }
 
 export interface BuyerRiskSummaryResponse {

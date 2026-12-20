@@ -81,7 +81,7 @@
     <div class="toolbar">
         <div class="toolbar-search">
             <span class="material-icons-outlined search-icon">search</span>
-            <input type="text" placeholder="Ad, kod veya telefon ara..." [ngModel]="searchTerm" (ngModelChange)="searchTerm = $event; changePage(1)" />
+            <input type="text" placeholder="Ad, kod, telefon, e-posta, şehir veya vergi no..." [ngModel]="searchTerm" (ngModelChange)="searchTerm = $event; changePage(1)" />
         </div>
         <select class="toolbar-filter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
             <option value="all">Tum Durumlar</option>
@@ -258,6 +258,26 @@
             <div class="form-group">
                 <label class="form-label">Sehir</label>
                 <input class="form-input" [(ngModel)]="formData.city" placeholder="Sehir" />
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Risk limiti (TL)</label>
+                <input class="form-input" type="number" min="0" step="0.01" [(ngModel)]="formData.riskLimit" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Vade (gün)</label>
+                <input class="form-input" type="number" min="0" max="365" step="1" [(ngModel)]="formData.maturityDays" />
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Vergi dairesi</label>
+                <input class="form-input" maxlength="100" [(ngModel)]="formData.taxOffice" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Yetkili kişi</label>
+                <input class="form-input" maxlength="150" [(ngModel)]="formData.contactPerson" />
             </div>
         </div>
         <div class="form-group">
