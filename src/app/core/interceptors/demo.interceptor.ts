@@ -38,6 +38,8 @@ import {
     DEMO_FIXED_ASSET_RECONCILIATION,
 } from '../mock/demo-data';
 import { InvoiceType } from '../models/invoice.model';
+import { InventoryCountSessionStatus, StockMovementReason, StockMovementType } from '../models/stock-movement.model';
+import { JournalEntryStatus } from '../models/accounting.model';
 import { environment } from '../../../environments/environment';
 
 // ── Demo / Yerel Kurulum Önizleme kullanıcı kontrolü ───────────────────────────
@@ -420,28 +422,167 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
             });
         }
         if (path.includes('/inventory-count-sessions')) {
-            if (method === 'POST') return ok(`"${newMockId()}"`);
+            if (method === 'POST') {
+                const body: any = req.body ?? {};
+                const id = newMockId();
+                const wh = DEMO_WAREHOUSES.find(w => w.id === body.warehouseId);
+                DEMO_INVENTORY_COUNT_SESSIONS.unshift({
+                    id,
+                    warehouseId: body.warehouseId || DEMO_WH_ID,
+                    warehouseName: wh?.name || 'Merkez Ana Depo',
+                    status: InventoryCountSessionStatus.Open,
+                    referenceNo: body.referenceNo || `SYM-2026-${String(++_mockSeq).slice(-3)}`,
+                    notes: body.notes || '',
+                    locationCode: body.locationCode || '',
+                    startedByUserId: 'demo-user',
+                    startedByUserName: 'demo',
+                    startedAtUtc: new Date().toISOString(),
+                    completedAtUtc: undefined,
+                    submittedItems: 0,
+                    appliedItems: 0,
+                    skippedItems: 0,
+                    totalIncreaseQuantity: 0,
+                    totalDecreaseQuantity: 0,
+                    items: [],
+                });
+                return ok(id);
+            }
             const seg = path.split('/inventory-count-sessions/')[1]?.split('/')[0];
             if (seg) {
-                const found = DEMO_INVENTORY_COUNT_SESSIONS.find(s => s.id === seg);
+                const cleanSeg = decodeURIComponent(seg).replace(/^"|"$/g, '');
+                const found = DEMO_INVENTORY_COUNT_SESSIONS.find(s => s.id === cleanSeg);
                 return ok(found ?? DEMO_INVENTORY_COUNT_SESSIONS[0]);
             }
             const wh = req.params.get('warehouseId');
-            const list = wh ? DEMO_INVENTORY_COUNT_SESSIONS.filter(s => s.warehouseId === wh) : DEMO_INVENTORY_COUNT_SESSIONS;
+            const includeCompleted = req.params.get('includeCompleted') !== 'false';
+            let list = wh ? DEMO_INVENTORY_COUNT_SESSIONS.filter(s => s.warehouseId === wh) : [...DEMO_INVENTORY_COUNT_SESSIONS];
+            if (!includeCompleted) {
+                list = list.filter(s => s.status === InventoryCountSessionStatus.Open);
+            }
             return ok(list);
         }
         if (path.endsWith('/inventory-count') && method === 'POST') {
             const body: any = req.body ?? {};
-            const count = Array.isArray(body.items) ? body.items.length : 1;
-            return ok({
-                sessionId: body.sessionId || newMockId(),
-                referenceNo: body.referenceNo || `SYM-2026-${String(++_mockSeq).slice(-3)}`,
-                submittedItems: count,
-                appliedItems: count,
-                skippedItems: 0,
-                totalIncreaseQuantity: 2,
-                totalDecreaseQuantity: 1,
-            });
+            const wh = DEMO_WAREHOUSES.find(w => w.id === body.warehouseId);
+            const warehouseId = body.warehouseId || DEMO_WH_ID;
+            const warehouseName = wh?.name || 'Merkez Ana Depo';
+            const rawItems: Array<{ productId: string; countedQuantity: number; reasonCode?: string; note?: string }> = Array.isArray(body.items) ? body.items : [];
+            const nowIso = new Date().toISOString();
+            const referenceNo = body.referenceNo || `SYM-2026-${String(++_mockSeq).slice(-3)}`;
+            let appliedItems = 0;
+            let skippedItems = 0;
+            let totalIncreaseQuantity = 0;
+            let totalDecreaseQuantity = 0;
+            let totalOverValue = 0;
+            let totalShortValue = 0;
+            const sessionItems: any[] = [];
+            for (const reqItem of rawItems) {
+                const stockRow = DEMO_STOCK_REPORT.find(r => r.productId === reqItem.productId && r.warehouseName === warehouseName);
+                if (!stockRow) { skippedItems++; continue; }
+                const prevBalance = stockRow.balance;
+                const counted = Math.max(0, Number(reqItem.countedQuantity) || 0);
+                const diff = Math.round((counted - prevBalance) * 1000) / 1000;
+                const unitCost = prevBalance > 0 ? stockRow.totalValue / prevBalance : (DEMO_PRODUCTS.find(p => p.id === stockRow.productId)?.lastPurchasePrice ?? 0);
+                if (diff !== 0) {
+                    appliedItems++;
+                    const absDiff = Math.abs(diff);
+                    const val = Math.round(absDiff * unitCost * 100) / 100;
+                    if (diff > 0) {
+                        totalIncreaseQuantity = Math.round((totalIncreaseQuantity + diff) * 1000) / 1000;
+                        totalOverValue = Math.round((totalOverValue + val) * 100) / 100;
+                    } else {
+                        totalDecreaseQuantity = Math.round((totalDecreaseQuantity + absDiff) * 1000) / 1000;
+                        totalShortValue = Math.round((totalShortValue + val) * 100) / 100;
+                    }
+                    stockRow.balance = counted;
+                    stockRow.totalValue = Math.round(counted * unitCost * 100) / 100;
+                    (DEMO_STOCK_MOVEMENTS as any[]).unshift({
+                        id: newMockId(),
+                        warehouseId,
+                        productId: stockRow.productId,
+                        type: diff > 0 ? StockMovementType.In : StockMovementType.Out,
+                        reason: StockMovementReason.InventoryAdjustment,
+                        reasonNote: reqItem.note || reqItem.reasonCode || 'Fiziksel stok sayım farkı',
+                        quantity: absDiff,
+                        unitPrice: Math.round(unitCost * 100) / 100,
+                        movementDateUtc: nowIso,
+                        referenceNo,
+                    });
+                }
+                sessionItems.push({
+                    id: newMockId(),
+                    productId: stockRow.productId,
+                    productCode: stockRow.productId.slice(-6).toUpperCase(),
+                    productName: stockRow.productName,
+                    barcode: stockRow.barcode,
+                    unit: stockRow.unit,
+                    locationCode: body.locationCode || '-',
+                    countedByUserName: 'demo',
+                    systemQuantity: prevBalance,
+                    countedQuantity: counted,
+                    differenceQuantity: diff,
+                    countedAtUtc: nowIso,
+                });
+            }
+            if (totalOverValue > 0 || totalShortValue > 0) {
+                const lines: any[] = [];
+                if (totalOverValue > 0) {
+                    lines.push({ id: newMockId(), chartOfAccountId: 'coa-153', chartOfAccountCode: '153', chartOfAccountName: 'Ticari Mallar', debit: totalOverValue, credit: 0, description: `${referenceNo} Sayım Fazlası Girişi` });
+                    lines.push({ id: newMockId(), chartOfAccountId: 'coa-397', chartOfAccountCode: '397', chartOfAccountName: 'Sayım ve Tesellüm Fazlaları', debit: 0, credit: totalOverValue, description: `${referenceNo} Sayım Fazlası` });
+                }
+                if (totalShortValue > 0) {
+                    lines.push({ id: newMockId(), chartOfAccountId: 'coa-197', chartOfAccountCode: '197', chartOfAccountName: 'Sayım ve Tesellüm Noksanları', debit: totalShortValue, credit: 0, description: `${referenceNo} Sayım Noksanı` });
+                    lines.push({ id: newMockId(), chartOfAccountId: 'coa-153', chartOfAccountCode: '153', chartOfAccountName: 'Ticari Mallar', debit: 0, credit: totalShortValue, description: `${referenceNo} Sayım Noksanı Çıkışı` });
+                }
+                const total = Math.round((totalOverValue + totalShortValue) * 100) / 100;
+                (DEMO_JOURNAL_ENTRIES as any[]).unshift({
+                    id: newMockId(),
+                    voucherNo: `YEV-${referenceNo}`,
+                    entryDateUtc: nowIso,
+                    status: JournalEntryStatus.Posted,
+                    description: `${warehouseName} Stok Sayım Farkı Mahsubu (${referenceNo})`,
+                    totalDebit: total,
+                    totalCredit: total,
+                    createdAtUtc: nowIso,
+                    lines,
+                });
+            }
+            const sessionId = body.sessionId || newMockId();
+            const existingSession = DEMO_INVENTORY_COUNT_SESSIONS.find(s => s.id === sessionId);
+            if (existingSession) {
+                existingSession.status = InventoryCountSessionStatus.Applied;
+                existingSession.referenceNo = referenceNo;
+                existingSession.notes = body.notes || existingSession.notes;
+                existingSession.locationCode = body.locationCode || existingSession.locationCode;
+                existingSession.completedAtUtc = nowIso;
+                existingSession.submittedItems = rawItems.length;
+                existingSession.appliedItems = appliedItems;
+                existingSession.skippedItems = skippedItems;
+                existingSession.totalIncreaseQuantity = totalIncreaseQuantity;
+                existingSession.totalDecreaseQuantity = totalDecreaseQuantity;
+                existingSession.items = sessionItems;
+            } else {
+                DEMO_INVENTORY_COUNT_SESSIONS.unshift({
+                    id: sessionId,
+                    warehouseId,
+                    warehouseName,
+                    status: InventoryCountSessionStatus.Applied,
+                    referenceNo,
+                    notes: body.notes || '',
+                    locationCode: body.locationCode || '',
+                    startedByUserId: 'demo-user',
+                    startedByUserName: 'demo',
+                    startedAtUtc: nowIso,
+                    completedAtUtc: nowIso,
+                    submittedItems: rawItems.length,
+                    appliedItems,
+                    skippedItems,
+                    totalIncreaseQuantity,
+                    totalDecreaseQuantity,
+                    items: sessionItems,
+                });
+            }
+            return ok({ sessionId, referenceNo, submittedItems: rawItems.length, appliedItems, skippedItems, totalIncreaseQuantity, totalDecreaseQuantity });
         }
         if (method === 'POST') return ok(`"${newMockId()}"`);
         if (path.includes('/balance')) {

@@ -1,555 +1,1124 @@
-<div class="page-container">
+<div class="page-container ic-page">
+  <!-- Üst Başlık & Ana Aksiyonlar -->
   <div class="page-header">
     <div>
       <h1 class="page-title">
-        <span class="material-icons-outlined page-title-icon" style="color:var(--primary-400)">fact_check</span>
-        Stok Sayimi
+        <span class="material-icons-outlined page-title-icon" style="color:var(--accent-text)">fact_check</span>
+        Stok Sayımı &amp; Mutabakat
       </h1>
-      <p class="page-subtitle">Fiziksel sayimi barkodla hizlandirin, oturum acin ve gecmis farklari takip edin</p>
+      <p class="page-subtitle">
+        Kör sayım, döngüsel (ABC) sayım, el terminali barkod/koli okutma, 2. sayım onayı ve TDHP 197/397 muhasebe önizlemesi
+      </p>
     </div>
-    @if (rows().length > 0 && !countSaved()) {
+
     <div class="page-header-actions">
-      <button class="btn btn-secondary" (click)="fillAllFromSystem()">
-        <span class="material-icons-outlined">content_copy</span>
-        Sistem Miktarini Doldur
+      <button type="button" class="btn btn-secondary btn-sm" (click)="openImportModal()" [disabled]="rows().length === 0">
+        <span class="material-icons-outlined">upload_file</span>
+        El Terminali İçe Aktar
       </button>
-      <button class="btn btn-primary" (click)="saveCount()" [disabled]="isSaving() || isLoadingBalances()">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="printCountSheet()" [disabled]="rows().length === 0">
+        <span class="material-icons-outlined">print</span>
+        Sayım Tutanağı
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="exportCurrentVarianceCsv()" [disabled]="rows().length === 0">
+        <span class="material-icons-outlined">download</span>
+        CSV Rapor
+      </button>
+      @if (rows().length > 0 && !countSaved()) {
+      <button type="button" class="btn btn-primary" (click)="activeTab() === 'review' ? saveCount() : openReviewStep()" [disabled]="isSaving() || isLoadingBalances() || fullSummary().countedRows === 0">
         @if (isSaving()) {
-        <div class="spinner spinner-sm"></div> Kaydediliyor...
+          <div class="spinner spinner-sm"></div> İşleniyor...
+        } @else if (activeTab() === 'review') {
+          <span class="material-icons-outlined">verified</span>
+          Onayla ve Stoğa İşle
         } @else {
-        <span class="material-icons-outlined">save</span>
-        Sayimi Kaydet
+          <span class="material-icons-outlined">fact_check</span>
+          Farkları İncele &amp; Onayla ({{ fullSummary().countedRows }})
         }
       </button>
+      }
     </div>
-    }
   </div>
 
-  <div class="offline-status-banner" [class.offline-status-banner--danger]="!isOnline()" [class.offline-status-banner--warning]="isOnline() && queueCount() > 0">
-    <div class="offline-status-banner__content">
-      <span class="material-icons-outlined">{{ !isOnline() ? 'cloud_off' : queueCount() > 0 ? 'sync_problem' : 'cloud_done' }}</span>
-      <div>
-        @if (!isOnline()) {
-        <strong>Offline mod aktif</strong>
-        <span>Sayim kayitlari cihaza alinacak ve baglanti gelince gonderilecek.</span>
-        } @else if (queueCount() > 0) {
-        <strong>{{ queueCount() }} sayim kuyrukta bekliyor</strong>
-        <span>{{ queueSummary() || 'Baglanti mevcut. Isterseniz hemen senkronlayabilirsiniz.' }}</span>
-        } @else {
-        <strong>Baglanti aktif</strong>
-        <span>Offline kuyrukta bekleyen sayim yok.</span>
-        }
-      </div>
-    </div>
-    <button class="btn btn-secondary btn-sm" (click)="syncOfflineQueue()" [disabled]="!isOnline() || isSyncingQueue() || queueCount() === 0">
-      @if (isSyncingQueue()) {
-      <div class="spinner spinner-sm"></div> Senkronlaniyor...
+  <!-- Bağlantı, Taslak ve Cut-Off Durum Şeridi -->
+  <div class="ic-control-bar">
+    <div class="ic-control-group">
+      <label class="ic-inline-label">
+        <span class="material-icons-outlined">warehouse</span>
+        <span>Depo</span>
+      </label>
+      @if (isLoadingWarehouses()) {
+        <div class="spinner spinner-sm"></div>
       } @else {
-      <span class="material-icons-outlined">sync</span>
-      Simdi Senkronla
-      }
-    </button>
-  </div>
-
-  @if (queueCount() > 0) {
-  <div class="queue-panel">
-    <div class="queue-panel__head">
-      <div>
-        <strong>Offline Kuyruk Detayi</strong>
-        <p>Bekleyen kayitlari, hata nedenlerini ve son deneme durumunu buradan takip edin.</p>
-      </div>
-      <div class="queue-panel__actions">
-        @if (lastQueueSyncAtUtc()) {
-        <span class="queue-panel__sync-time">Son deneme: {{ lastQueueSyncAtUtc() | date:'dd.MM HH:mm' }}</span>
-        }
-        <button class="btn btn-secondary btn-sm" (click)="clearQueuedCounts()">Kuyrugu Temizle</button>
-      </div>
-    </div>
-
-    <div class="queue-list">
-      @for (item of queueItems(); track item.queueId) {
-      <div class="queue-item">
-        <div class="queue-item__main">
-          <strong>{{ item.referenceNo || 'Referanssiz sayim' }}</strong>
-          <span>{{ item.warehouseName || selectedWarehouseName() }} @if (item.locationCode) { - {{ item.locationCode }} }</span>
-          <small>{{ item.queuedAtUtc | date:'dd.MM.yyyy HH:mm' }} - {{ getQueuedItemCount(item) }} kalem</small>
-        </div>
-        <div class="queue-item__meta">
-          <span class="queue-chip">{{ item.syncAttempts || 0 }} deneme</span>
-          @if (item.lastSyncError) {
-          <span class="queue-chip queue-chip--error">{{ item.lastSyncError }}</span>
+        <select class="warehouse-select" [ngModel]="selectedWarehouseId()" (ngModelChange)="onWarehouseChange($event)">
+          @for (w of warehouses(); track w.id) {
+            <option [value]="w.id">{{ w.name }}</option>
           }
-          <button class="btn btn-ghost btn-sm" (click)="removeQueuedCount(item.queueId)">Sil</button>
-        </div>
-      </div>
+        </select>
       }
     </div>
-  </div>
-  }
 
-  <div class="warehouse-select-card">
-    <div class="warehouse-select-label">
-      <span class="material-icons-outlined">warehouse</span>
-      Sayim Yapilacak Depo
-    </div>
-    @if (isLoadingWarehouses()) {
-    <div class="spinner spinner-sm"></div>
-    } @else {
-    <select class="warehouse-select" [ngModel]="selectedWarehouseId()" (ngModelChange)="onWarehouseChange($event)">
-      @for (w of warehouses(); track w.id) {
-      <option [value]="w.id">{{ w.name }}</option>
-      }
-    </select>
-    }
-  </div>
-
-  <div class="session-panel">
-    <div class="session-panel__head">
-      <div>
-        <strong>Sayim Oturumu</strong>
-        <p>Yeni oturum baslatin veya acik oturumlardan devam edin.</p>
-      </div>
-      <button class="btn btn-primary" (click)="startSession()" [disabled]="isStartingSession() || hasActiveSession()">
-        @if (isStartingSession()) {
-        <div class="spinner spinner-sm"></div> Baslatiliyor...
-        } @else {
-        <span class="material-icons-outlined">play_circle</span>
-        Oturum Baslat
-        }
+    <div class="ic-control-group">
+      <button
+        type="button"
+        class="ic-toggle-pill"
+        [class.is-active]="blindCountMode()"
+        (click)="toggleBlindCount()"
+        title="Personelin sistem stokunu görmeden gerçek fiziksel sayım yapmasını sağlar">
+        <span class="material-icons-outlined">{{ blindCountMode() ? 'visibility_off' : 'visibility' }}</span>
+        <span>{{ blindCountMode() ? 'Kör Sayım Açık' : 'Kör Sayım Kapalı' }}</span>
       </button>
-    </div>
 
-    <div class="session-form-grid">
-      <div class="form-group">
-        <label class="form-label">Sayim Referansi</label>
-        <input class="form-input" [ngModel]="referenceNo()" (ngModelChange)="referenceNo.set($event)" placeholder="SAYIM-2026-05-01" />
-      </div>
-      <div class="form-group">
-        <label class="form-label">Raf / Lokasyon</label>
-        <input class="form-input" [ngModel]="locationCode()" (ngModelChange)="locationCode.set($event)" placeholder="A-01 / Raf-3" />
-      </div>
-      <div class="form-group session-form-grid__full">
-        <label class="form-label">Kisa Not</label>
-        <textarea class="form-input notes-area" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="Vardiya, ekip veya sayim notu"></textarea>
-      </div>
-    </div>
-
-    @if (activeSession()) {
-    <div class="active-session-banner">
-      <div>
-        <strong>Aktif Oturum: {{ activeSession()?.referenceNo }}</strong>
-        <span>{{ activeSession()?.warehouseName }} @if (activeSession()?.locationCode) { - {{ activeSession()?.locationCode }} }</span>
-      </div>
-      <button class="btn btn-secondary btn-sm" (click)="leaveSession()">Oturumdan Cik</button>
-    </div>
-    }
-
-    <div class="session-grid">
-      <div class="open-sessions-card">
-        <div class="open-sessions-card__title">Acik Sayimlar</div>
-        @if (isLoadingSessions()) {
-        <div class="loading-inline"><div class="spinner spinner-sm"></div><span>Oturumlar yukleniyor...</span></div>
-        } @else if (!openSessions().length) {
-        <div class="empty-inline">Bu depo icin acik sayim yok.</div>
-        } @else {
-        <div class="session-list">
-          @for (session of openSessions(); track session.id) {
-          <button class="session-list-item" (click)="resumeSession(session.id)">
-            <strong>{{ session.referenceNo }}</strong>
-            <span>{{ session.warehouseName }}</span>
-            @if (session.locationCode) {
-            <em>Lokasyon: {{ session.locationCode }}</em>
-            }
-            @if (session.startedByUserName) {
-            <small>Acan: {{ session.startedByUserName }}</small>
-            }
-            <small>{{ session.startedAtUtc | date:'short' }}</small>
-          </button>
-          }
-        </div>
-        }
-      </div>
-
-      <div class="history-card">
-        <div class="open-sessions-card__title">Fark Ozeti</div>
-        <div class="history-summary-row">
-          <div class="history-summary-tile">
-            <strong>{{ historySummary().totalSessions }}</strong>
-            <span>Kayitli Sayim</span>
-          </div>
-          <div class="history-summary-tile">
-            <strong>{{ historySummary().totalAppliedItems }}</strong>
-            <span>Uygulanan Kalem</span>
-          </div>
-          <div class="history-summary-tile history-summary-tile--up">
-            <strong>+{{ historySummary().totalIncreaseQuantity | number:'1.0-3' }}</strong>
-            <span>Toplam Fazla</span>
-          </div>
-          <div class="history-summary-tile history-summary-tile--down">
-            <strong>-{{ historySummary().totalDecreaseQuantity | number:'1.0-3' }}</strong>
-            <span>Toplam Eksik</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="history-card history-card--full">
-      <div class="open-sessions-card__title">Sayim Gecmisi</div>
-      @if (isLoadingHistory()) {
-      <div class="loading-inline"><div class="spinner spinner-sm"></div><span>Gecmis yukleniyor...</span></div>
-      } @else if (!completedSessions().length) {
-      <div class="empty-inline">Henuz tamamlanmis sayim yok.</div>
-      } @else {
-      <div class="history-list">
-        @for (session of completedSessions(); track session.id) {
-        <button class="history-list-item" (click)="openHistorySession(session.id)">
-          <div>
-            <strong>{{ session.referenceNo }}</strong>
-            <span>{{ session.warehouseName }} @if (session.locationCode) { - {{ session.locationCode }} }</span>
-            @if (session.startedByUserName) {
-            <small>Sayimi acan: {{ session.startedByUserName }}</small>
-            }
-            <small>{{ session.completedAtUtc || session.startedAtUtc | date:'short' }}</small>
-          </div>
-          <div class="history-metrics">
-            <span class="history-chip">{{ session.appliedItems }} kalem</span>
-            <span class="history-chip history-chip--up">+{{ session.totalIncreaseQuantity | number:'1.0-3' }}</span>
-            <span class="history-chip history-chip--down">-{{ session.totalDecreaseQuantity | number:'1.0-3' }}</span>
-          </div>
-        </button>
-        }
-      </div>
-      }
-    </div>
-  </div>
-
-  <div class="scanner-card">
-    <div class="scanner-card__head">
-      <div>
-        <strong>Barkodlu Sayim</strong>
-        <p>Kamera ile okutun veya barkodu manuel girin. Hizli mod acikken barkodlar dogrudan sayima akar.</p>
-      </div>
-      <div class="scanner-actions">
-        @if (!scannerActive()) {
-        <button class="btn btn-primary" (click)="startScanner()">
-          <span class="material-icons-outlined">qr_code_scanner</span>
-          Kamerayi Ac
-        </button>
-        } @else {
-        <button class="btn btn-secondary" (click)="stopScanner()">
-          <span class="material-icons-outlined">stop_circle</span>
-          Kamerayi Kapat
-        </button>
-        }
-      </div>
-    </div>
-
-    <div class="scanner-mode-bar">
-      <button class="mode-pill" [class.mode-pill--active]="quickScanEnabled()" (click)="quickScanEnabled.set(!quickScanEnabled())">
-        <span class="material-icons-outlined">{{ quickScanEnabled() ? 'bolt' : 'tune' }}</span>
-        {{ quickScanEnabled() ? 'Hizli Mod Acik' : 'Adet Onay Modu' }}
-      </button>
-      <div class="mode-pill-group">
-        @for (qty of [1,2,5]; track qty) {
-        <button class="qty-pill" [class.qty-pill--active]="quickScanQuantity() === qty" (click)="setQuickScanQuantity(qty)">+{{ qty }}</button>
-        }
-      </div>
-      <button class="mode-pill mode-pill--ghost" [class.mode-pill--active]="scanFeedbackEnabled()" (click)="scanFeedbackEnabled.set(!scanFeedbackEnabled())">
-        <span class="material-icons-outlined">{{ scanFeedbackEnabled() ? 'vibration' : 'notifications_off' }}</span>
-        {{ scanFeedbackEnabled() ? 'Geri Bildirim Acik' : 'Sessiz Mod' }}
-      </button>
-    </div>
-
-    <div class="scanner-grid">
-      <div class="scanner-preview">
-        <video #scannerVideo playsinline muted></video>
-        @if (scannerActive()) {
-        <div class="scanner-hud">
-          <span class="scanner-hud__status">{{ scannerStatus() }}</span>
-          @if (lastScanLabel()) {
-          <strong class="scanner-hud__last">{{ lastScanLabel() }}</strong>
-          }
-        </div>
-        }
-        @if (!scannerActive()) {
-        <div class="scanner-placeholder">
-          <span class="material-icons-outlined">videocam</span>
-          <span>Kamera acildiginda burada canli tarama gorunur</span>
-        </div>
-        }
-      </div>
-
-      <div class="scanner-side">
-        <div class="manual-barcode">
-          <label class="form-label">Manuel Barkod Girisi</label>
-          <div class="manual-barcode__row">
-            <input class="form-input" [ngModel]="manualBarcode()" (ngModelChange)="manualBarcode.set($event)" placeholder="Barkod yazin" />
-            <button class="btn btn-secondary" (click)="submitManualBarcode()">{{ quickScanEnabled() ? 'Hizli Ekle' : 'Ekle' }}</button>
-          </div>
-        </div>
-
-        @if (scannerError()) {
-        <div class="scanner-error">{{ scannerError() }}</div>
-        }
-
-        <div class="recent-scans">
-          <div class="recent-scans__title">Son Okutulanlar</div>
-          @if (!recentScans().length) {
-          <div class="empty-inline">Henuz okutma yok.</div>
+      <button
+        type="button"
+        class="ic-toggle-pill"
+        [class.is-warn]="fullSummary().cutOffDriftRows > 0"
+        (click)="refreshCutOffCheck()"
+        [disabled]="isCheckingCutOff() || !rows().length"
+        title="Sayım sırasında satış veya mal kabul nedeniyle sistem stoğunun kayıp kaymadığını kontrol eder">
+        <span class="material-icons-outlined">{{ isCheckingCutOff() ? 'hourglass_top' : 'published_with_changes' }}</span>
+        <span>
+          @if (fullSummary().cutOffDriftRows > 0) {
+            Cut-Off Kayması: {{ fullSummary().cutOffDriftRows }} ürün
           } @else {
-          <div class="recent-scan-list">
-            @for (scan of recentScans(); track scan.productId) {
-            <button class="recent-scan-item" (click)="quickAddRecent(scan)">
-              <strong>{{ scan.productName }}</strong>
-              <span>{{ scan.barcode }}</span>
-              <em>Son eklenen: +{{ scan.quantity }}</em>
-            </button>
+            Cut-Off Kontrolü
+          }
+        </span>
+      </button>
+    </div>
+
+    <div class="ic-status-pills">
+      @if (lastDraftSavedAtUtc()) {
+        <span class="ic-chip ic-chip--ok" title="Tarayıcı yenilense bile sayım veriniz cihazda saklanır">
+          <span class="material-icons-outlined">save</span>
+          Taslak {{ lastDraftSavedAtUtc() | date:'HH:mm' }}
+        </span>
+      }
+      <span class="ic-chip" [class.ic-chip--danger]="!isOnline()" [class.ic-chip--warn]="isOnline() && queueCount() > 0" [class.ic-chip--ok]="isOnline() && queueCount() === 0">
+        <span class="material-icons-outlined">{{ !isOnline() ? 'cloud_off' : queueCount() > 0 ? 'sync_problem' : 'cloud_done' }}</span>
+        @if (!isOnline()) {
+          Offline Mod
+        } @else if (queueCount() > 0) {
+          {{ queueCount() }} Kuyrukta
+        } @else {
+          Çevrimiçi
+        }
+      </span>
+      @if (queueCount() > 0 && isOnline()) {
+        <button type="button" class="btn btn-secondary btn-sm" (click)="syncOfflineQueue()" [disabled]="isSyncingQueue()">
+          <span class="material-icons-outlined">sync</span>
+          Senkronla
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Ana Çalışma Sekmeleri -->
+  <div class="ic-tabs">
+    <button type="button" class="ic-tab" [class.active]="activeTab() === 'count'" (click)="activeTab.set('count')">
+      <span class="material-icons-outlined">qr_code_scanner</span>
+      <span>1. Sayım &amp; El Terminali</span>
+      <span class="ic-tab-badge">{{ fullSummary().countedRows }}/{{ fullSummary().totalRows }}</span>
+    </button>
+    <button type="button" class="ic-tab" [class.active]="activeTab() === 'review'" (click)="openReviewStep()">
+      <span class="material-icons-outlined">balance</span>
+      <span>2. Fark İnceleme &amp; Muhasebe (197/397)</span>
+      @if (fullSummary().diffRows > 0) {
+        <span class="ic-tab-badge ic-tab-badge--warn">{{ fullSummary().diffRows }} fark</span>
+      }
+    </button>
+    <button type="button" class="ic-tab" [class.active]="activeTab() === 'sessions'" (click)="activeTab.set('sessions')">
+      <span class="material-icons-outlined">history</span>
+      <span>3. Oturumlar, Geçmiş &amp; Kuyruk</span>
+      <span class="ic-tab-badge">{{ openSessions().length + completedSessions().length }}</span>
+    </button>
+  </div>
+
+  @if (countSaved() && lastSaveSummary(); as saved) {
+    <div class="count-saved-banner">
+      <span class="material-icons-outlined">check_circle</span>
+      <div>
+        <strong>{{ saved.referenceNo }} sayımı stoğa işlendi!</strong>
+        <span>{{ saved.appliedItems }} kalemde stok farkı uygulandı (+{{ saved.increase }} fazla / -{{ saved.decrease }} eksik) ve TDHP yevmiye kaydı oluşturuldu.</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="countSaved.set(false); lastSaveSummary.set(null)">Yeni Sayım</button>
+    </div>
+  }
+
+  @if (fullSummary().cutOffDriftRows > 0) {
+    <div class="ic-alert-banner ic-alert-banner--warn">
+      <span class="material-icons-outlined">sync_problem</span>
+      <div>
+        <strong>Cut-Off Uyarısı: Sayım sırasında {{ fullSummary().cutOffDriftRows }} üründe stok hareketi oluştu!</strong>
+        <span>Satış, POS veya mal kabul nedeniyle sistem bakiyesi güncellendi. Hatalı fark yazmamak için hareketleri kontrol edip bazı güncelleyebilirsiniz.</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="syncSystemSnapshotToLive()">Sistem Bazını Güncelle</button>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       SEKME 1: SAYIM & EL TERMİNALİ
+  ════════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'count') {
+    <!-- Oturum & Döngüsel Sayım Kapsamı Şeridi -->
+    <div class="ic-session-strip">
+      <div class="ic-session-inputs">
+        <div class="ic-mini-field">
+          <label>Sayım Referansı</label>
+          <input class="form-input" [ngModel]="referenceNo()" (ngModelChange)="referenceNo.set($event)" placeholder="SAYIM-2026-12-20" />
+        </div>
+        <div class="ic-mini-field">
+          <label>Raf / Koridor</label>
+          <input class="form-input" [ngModel]="locationCode()" (ngModelChange)="locationCode.set($event)" placeholder="Örn: A-01" />
+        </div>
+        <div class="ic-mini-field">
+          <label>Döngüsel Sayım Kapsamı</label>
+          <select class="form-input" [ngModel]="scopeMode()" (ngModelChange)="scopeMode.set($event)">
+            <option value="full">Tam Depo Sayımı ({{ rows().length }})</option>
+            <option value="abc-a">ABC-A Sınıfı (Yüksek Değerli Ürünler)</option>
+            <option value="low-stock">Kritik / Düşük Stok (1–5 Adet)</option>
+            <option value="zero-stock">Sıfır Stok Kontrolü (Boş Raf)</option>
+            <option value="location">Girilen Raf / Koridor Bazlı</option>
+          </select>
+        </div>
+        <div class="ic-mini-field ic-mini-field--wide">
+          <label>Vardiya / Sayım Notu</label>
+          <input class="form-input" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="Ekip, vardiya veya özel not..." />
+        </div>
+      </div>
+
+      <div class="ic-session-cta">
+        @if (activeSession(); as act) {
+          <div class="ic-active-tag">
+            <span class="material-icons-outlined">radio_button_checked</span>
+            <div>
+              <strong>{{ act.referenceNo }}</strong>
+              <small>Açık Oturum</small>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="leaveSession()">Çık</button>
+          </div>
+        } @else {
+          <button type="button" class="btn btn-secondary" (click)="startSession()" [disabled]="isStartingSession() || !selectedWarehouseId()">
+            @if (isStartingSession()) {
+              <div class="spinner spinner-sm"></div> Başlatılıyor...
+            } @else {
+              <span class="material-icons-outlined">play_circle</span>
+              Oturum Aç
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- El Terminali / Barkod Okutma Paneli -->
+    <div class="scanner-card">
+      <div class="scanner-card__head">
+        <div>
+          <strong>El Terminali &amp; Hızlı Barkod Okutma</strong>
+          <p>USB/Bluetooth okuyucuyla okutup Enter’a basın. Koli için <code>12*BARKOD</code> formatını kullanabilirsiniz.</p>
+        </div>
+        <div class="scanner-actions">
+          <button type="button" class="mode-pill" [class.mode-pill--active]="quickScanEnabled()" (click)="quickScanEnabled.set(!quickScanEnabled())">
+            <span class="material-icons-outlined">{{ quickScanEnabled() ? 'bolt' : 'tune' }}</span>
+            {{ quickScanEnabled() ? 'Hızlı Ekleme' : 'Adet Onaylı' }}
+          </button>
+          <button type="button" class="mode-pill mode-pill--ghost" [class.mode-pill--active]="scanFeedbackEnabled()" (click)="scanFeedbackEnabled.set(!scanFeedbackEnabled())">
+            <span class="material-icons-outlined">{{ scanFeedbackEnabled() ? 'volume_up' : 'volume_off' }}</span>
+            {{ scanFeedbackEnabled() ? 'Ses/Titreşim' : 'Sessiz' }}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="toggleCameraPanel()">
+            <span class="material-icons-outlined">qr_code_scanner</span>
+            {{ cameraPanelOpen() ? 'Kamerayı Gizle' : 'Kamera Tarayıcı' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="ic-barcode-bar">
+        <div class="ic-barcode-input-wrap">
+          <span class="material-icons-outlined">qr_code_2</span>
+          <input
+            #barcodeInput
+            class="form-input ic-barcode-input"
+            [ngModel]="manualBarcode()"
+            (ngModelChange)="manualBarcode.set($event)"
+            (keydown.enter)="submitManualBarcode()"
+            placeholder="Barkod okutun veya 12*869000... yazıp Enter'a basın"
+            autocomplete="off" />
+          <button type="button" class="btn btn-primary" (click)="submitManualBarcode()">
+            <span class="material-icons-outlined">add</span>
+            Ekle (+{{ quickScanQuantity() }})
+          </button>
+        </div>
+
+        <div class="mode-pill-group">
+          <span class="ic-mult-label">Çarpan:</span>
+          @for (qty of quickQtyChoices; track qty) {
+            <button type="button" class="qty-pill" [class.qty-pill--active]="quickScanQuantity() === qty" (click)="setQuickScanQuantity(qty)">+{{ qty }}</button>
+          }
+        </div>
+
+        @if (scanHistory().length > 0) {
+          <button type="button" class="btn btn-secondary btn-sm ic-undo-btn" (click)="undoLastScan()" title="Yanlış çift okutmayı anında geri al">
+            <span class="material-icons-outlined">undo</span>
+            Son Okutmayı Geri Al
+          </button>
+        }
+      </div>
+
+      @if (lastScanLabel()) {
+        <div class="ic-last-scan-strip">
+          <span class="material-icons-outlined">check_circle</span>
+          <span>Son işlem: <strong>{{ lastScanLabel() }}</strong></span>
+          @if (scanHistory().length > 1) {
+            <div class="ic-recent-chips">
+              @for (scan of scanHistory().slice(0, 4); track scan.id) {
+                <button type="button" class="ic-recent-chip" (click)="quickAddRecent(scan)">
+                  {{ scan.productName }} <em>+{{ scan.addedQty }}</em>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (cameraPanelOpen()) {
+        <div class="ic-camera-drawer">
+          <div class="scanner-preview">
+            <video #scannerVideo playsinline muted></video>
+            @if (scannerActive()) {
+              <div class="scanner-hud">
+                <span class="scanner-hud__status">{{ scannerStatus() }}</span>
+                @if (lastScanLabel()) {
+                  <strong class="scanner-hud__last">{{ lastScanLabel() }}</strong>
+                }
+              </div>
+            } @else {
+              <div class="scanner-placeholder">
+                <span class="material-icons-outlined">videocam</span>
+                <span>Kamerayı açarak barkod veya QR kod okutabilirsiniz</span>
+                <button type="button" class="btn btn-primary btn-sm" (click)="startScanner()">
+                  <span class="material-icons-outlined">play_arrow</span>
+                  Kamerayı Başlat
+                </button>
+              </div>
             }
           </div>
+          @if (scannerActive()) {
+            <div class="ic-camera-controls">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="stopScanner()">
+                <span class="material-icons-outlined">stop_circle</span>
+                Kamerayı Durdur
+              </button>
+            </div>
+          }
+          @if (scannerError()) {
+            <div class="scanner-error">{{ scannerError() }}</div>
+          }
+        </div>
+      }
+
+      <!-- Tanımsız Barkodlar Karantina Kutusu (Backend'i bozmaz!) -->
+      @if (unmatchedScans().length > 0) {
+        <div class="ic-unmatched-box">
+          <div class="ic-unmatched-head">
+            <div>
+              <span class="material-icons-outlined">report_problem</span>
+              <strong>Tanımsız Barkodlar ({{ unmatchedScans().length }})</strong>
+              <span>Bu barkodlar sistemde bulunamadığı için ana sayım gönderiminden ayrıldı. Mevcut bir ürüne eşleyebilir veya raporlayabilirsiniz.</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="exportUnmatchedCsv()">
+              <span class="material-icons-outlined">download</span>
+              Tanımsız CSV
+            </button>
+          </div>
+          <div class="ic-unmatched-list">
+            @for (u of unmatchedScans(); track u.barcode) {
+              <div class="ic-unmatched-item">
+                <div>
+                  <code class="barcode-badge">{{ u.barcode }}</code>
+                  <strong>+{{ u.qty }} adet</strong>
+                  <small>{{ u.scannedAtUtc | date:'HH:mm:ss' }}</small>
+                </div>
+                <div class="ic-unmatched-actions">
+                  <select class="form-input ic-map-select" #mapSel (change)="mapUnmatchedToProduct(u, mapSel.value)">
+                    <option value="">Mevcut ürüne eşle...</option>
+                    @for (p of rows(); track p.productId) {
+                      <option [value]="p.productId">{{ p.productName }} ({{ p.barcode }})</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="dismissUnmatched(u.barcode)">Kaldır</button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- İlerleme & KPI Kartları -->
+    @if (rows().length > 0) {
+      <div class="ic-progress-card">
+        <div class="ic-progress-top">
+          <div>
+            <strong>Sayım İlerlemesi (%{{ summary().progressPct }})</strong>
+            <span>{{ summary().countedRows }} / {{ summary().totalRows }} kalem sayıldı · {{ summary().pendingRows }} bekliyor</span>
+          </div>
+          @if (!blindCountMode()) {
+            <div class="ic-progress-money" [class.is-pos]="summary().netValueVarianceTry > 0" [class.is-neg]="summary().netValueVarianceTry < 0">
+              Net Finansal Fark:
+              <strong>{{ formatSignedTry(summary().netValueVarianceTry) }}</strong>
+            </div>
+          } @else {
+            <span class="ic-chip ic-chip--info">Kör Sayım — Finansal fark onay adımında açılır</span>
+          }
+        </div>
+        <div class="ic-progress-track">
+          <div class="ic-progress-fill" [style.width.%]="summary().progressPct"></div>
+        </div>
+      </div>
+
+      <div class="stats-row ic-stats-5">
+        <div class="stat-card">
+          <div class="stat-icon ic-ico--neutral"><span class="material-icons-outlined">inventory_2</span></div>
+          <div class="stat-info"><span class="stat-value">{{ summary().totalRows }}</span><span class="stat-label">Kapsamdaki Ürün</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon ic-ico--info"><span class="material-icons-outlined">edit_note</span></div>
+          <div class="stat-info"><span class="stat-value">{{ summary().countedRows }}</span><span class="stat-label">Sayım Girilen</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon ic-ico--ok"><span class="material-icons-outlined">check_circle</span></div>
+          <div class="stat-info"><span class="stat-value">{{ blindCountMode() ? '—' : summary().matchedRows }}</span><span class="stat-label">Tam Eşleşen</span></div>
+        </div>
+        <div class="stat-card" [class.stat-card--warning]="!blindCountMode() && summary().diffRows > 0">
+          <div class="stat-icon ic-ico--warn"><span class="material-icons-outlined">warning_amber</span></div>
+          <div class="stat-info">
+            <span class="stat-value">{{ blindCountMode() ? '—' : summary().diffRows }}</span>
+            <span class="stat-label">Farklı Kalem</span>
+          </div>
+        </div>
+        <div class="stat-card" [class.stat-card--danger]="!blindCountMode() && summary().recountPendingRows > 0">
+          <div class="stat-icon ic-ico--danger"><span class="material-icons-outlined">rule</span></div>
+          <div class="stat-info">
+            <span class="stat-value">{{ blindCountMode() ? '—' : summary().recountPendingRows }}</span>
+            <span class="stat-label">2. Sayım Gerekli</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arama, Akıllı Filtreler ve Güvenli Toplu İşlemler -->
+      <div class="count-toolbar">
+        <div class="toolbar-search">
+          <span class="material-icons-outlined search-icon">search</span>
+          <input type="text" placeholder="Ürün adı, barkod veya raf ara..." [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+        </div>
+
+        <div class="ic-filter-pills">
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'all'" (click)="rowFilter.set('all')">Tümü</button>
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'pending'" (click)="rowFilter.set('pending')">Sayılmayan ({{ summary().pendingRows }})</button>
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'counted'" (click)="rowFilter.set('counted')">Sayılan ({{ summary().countedRows }})</button>
+          @if (!blindCountMode()) {
+            <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'diff'" (click)="rowFilter.set('diff')">Farklı ({{ summary().diffRows }})</button>
+            <button type="button" class="ic-fpill ic-fpill--danger" [class.active]="rowFilter() === 'recount'" (click)="rowFilter.set('recount')">2. Sayım ({{ summary().recountPendingRows }})</button>
+          }
+          <button type="button" class="ic-fpill" [class.active]="rowFilter() === 'abc-a'" (click)="rowFilter.set('abc-a')">ABC-A</button>
+        </div>
+
+        <div class="ic-toolbar-actions">
+          @if (!blindCountMode()) {
+            <button type="button" class="btn btn-secondary btn-sm" (click)="fillPendingFromSystem()" [disabled]="summary().pendingRows === 0">
+              <span class="material-icons-outlined">content_copy</span>
+              Sayılmayanı Eşitle
+            </button>
+          }
+          <button type="button" class="btn btn-secondary btn-sm" (click)="clearAllCounts()" [disabled]="fullSummary().countedRows === 0 && unmatchedScans().length === 0">
+            <span class="material-icons-outlined">clear_all</span>
+            Temizle
+          </button>
+        </div>
+      </div>
+
+      <!-- Ana Sayım Tablosu -->
+      <div class="table-container">
+        @if (isLoadingBalances()) {
+          <div class="loading-panel"><div class="spinner"></div><span>Stok bakiyeleri yükleniyor...</span></div>
+        } @else if (filteredRows().length === 0) {
+          <div class="empty-state" style="padding:48px 0">
+            <span class="material-icons-outlined">filter_alt_off</span>
+            <h3>Bu filtrede ürün bulunamadı</h3>
+            <p>Kapsamı veya arama filtresini temizleyerek tüm depo ürünlerini görebilirsiniz.</p>
+          </div>
+        } @else {
+          <table class="data-table count-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ürün &amp; Raf</th>
+                <th>Barkod</th>
+                @if (!blindCountMode()) {
+                  <th class="col-num">Birim Maliyet</th>
+                  <th class="col-num">Sistem</th>
+                }
+                <th class="col-num col-count">Sayılan Miktar</th>
+                @if (!blindCountMode()) {
+                  <th class="col-num">Fark (Adet / ₺)</th>
+                  <th>Fark Nedeni</th>
+                  <th>Durum / 2. Sayım</th>
+                } @else {
+                  <th>Sayım Durumu</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of filteredRows(); track row.productId; let i = $index) {
+                @let ev = getEval(row);
+                <tr
+                  [class.row-diff]="!blindCountMode() && ev.effectiveCountedQty !== null && ev.diffQty !== 0"
+                  [class.row-recount]="!blindCountMode() && ev.needsRecount"
+                  [class.row-match]="!blindCountMode() && ev.status === 'matched'"
+                  [class.row-scan-flash]="lastHighlightedProductId() === row.productId">
+                  <td class="col-idx">{{ i + 1 }}</td>
+                  <td class="col-name">
+                    <div class="ic-prod-cell">
+                      <span class="ic-abc-tag" [attr.data-abc]="row.abcClass">{{ row.abcClass }}</span>
+                      <div>
+                        <div class="ic-prod-title">{{ row.productName }}</div>
+                        <div class="ic-prod-sub">
+                          <span>Raf: {{ row.binLocation }}</span>
+                          <span>· {{ row.unit }}</span>
+                          @if (ev.cutOffDelta !== 0) {
+                            <span class="ic-cutoff-tag">Cut-Off {{ ev.cutOffDelta > 0 ? '+' : '' }}{{ ev.cutOffDelta }}</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><code class="barcode-badge">{{ row.barcode }}</code></td>
+
+                  @if (!blindCountMode()) {
+                    <td class="col-num text-muted">₺{{ row.unitCost | number:'1.0-2' }}</td>
+                    <td class="col-num"><span class="system-qty">{{ row.systemQty | number:'1.0-3' }}</span></td>
+                  }
+
+                  <td class="col-num col-count">
+                    <div class="ic-stepper">
+                      <button type="button" class="ic-step-btn" (click)="stepCountedQty(row, -1)" [disabled]="countSaved()" title="-1">−</button>
+                      <input
+                        class="count-input"
+                        type="number"
+                        min="0"
+                        step="any"
+                        [ngModel]="row.countedQty"
+                        (ngModelChange)="setCountedQty(row, $event)"
+                        placeholder="—"
+                        [disabled]="countSaved()" />
+                      <button type="button" class="ic-step-btn" (click)="stepCountedQty(row, 1)" [disabled]="countSaved()" title="+1">+</button>
+                    </div>
+                    @if (row.recountCompleted && row.recountQty !== null) {
+                      <small class="ic-recount-verified">2. Sayım: {{ row.recountQty }}</small>
+                    }
+                  </td>
+
+                  @if (!blindCountMode()) {
+                    <td class="col-num">
+                      @if (ev.effectiveCountedQty !== null) {
+                        <div class="ic-diff-stack">
+                          <span class="diff-badge" [class.diff-positive]="ev.diffQty > 0" [class.diff-negative]="ev.diffQty < 0" [class.diff-zero]="ev.diffQty === 0">
+                            {{ ev.diffQty > 0 ? '+' : '' }}{{ ev.diffQty | number:'1.0-3' }}
+                          </span>
+                          @if (ev.diffQty !== 0) {
+                            <small class="ic-diff-money" [class.diff-positive]="ev.diffValueTry > 0" [class.diff-negative]="ev.diffValueTry < 0">
+                              {{ formatSignedTry(ev.diffValueTry, 0) }} (%{{ ev.diffPct }})
+                            </small>
+                          }
+                        </div>
+                      } @else {
+                        <span class="text-muted">—</span>
+                      }
+                    </td>
+
+                    <td>
+                      @if (ev.effectiveCountedQty !== null && ev.diffQty !== 0) {
+                        <select
+                          class="ic-reason-select"
+                          [class.is-missing]="ev.needsReason"
+                          [ngModel]="row.reasonCode"
+                          (ngModelChange)="setReasonCode(row, $event)">
+                          @for (opt of reasonOptions; track opt.code) {
+                            <option [value]="opt.code">{{ opt.shortLabel }}</option>
+                          }
+                        </select>
+                      } @else {
+                        <span class="text-muted">—</span>
+                      }
+                    </td>
+
+                    <td>
+                      <div class="ic-status-cell">
+                        @if (ev.status === 'pending') {
+                          <span class="status-badge status-pending">Bekliyor</span>
+                        } @else if (ev.status === 'recount-required') {
+                          <span class="status-badge status-recount">
+                            <span class="material-icons-outlined">rule</span> 2. Sayım Gerekli
+                          </span>
+                        } @else if (ev.status === 'matched') {
+                          <span class="status-badge status-ok">
+                            <span class="material-icons-outlined">check</span> Eşleşti
+                          </span>
+                        } @else if (ev.status === 'over') {
+                          <span class="status-badge status-over">
+                            <span class="material-icons-outlined">arrow_upward</span> Fazla
+                          </span>
+                        } @else {
+                          <span class="status-badge status-short">
+                            <span class="material-icons-outlined">arrow_downward</span> Eksik
+                          </span>
+                        }
+
+                        @if (ev.needsRecount) {
+                          <div class="ic-inline-recount">
+                            <input
+                              type="number"
+                              min="0"
+                              class="ic-recount-input"
+                              [ngModel]="row.recountQty ?? row.countedQty"
+                              (ngModelChange)="setRecountQty(row, $event)"
+                              placeholder="2. sayım" />
+                            <button type="button" class="ic-recount-ok" (click)="confirmRecount(row)" title="2. Sayımı Onayla">
+                              <span class="material-icons-outlined">done</span>
+                            </button>
+                          </div>
+                        } @else if (ev.effectiveCountedQty !== null && ev.diffQty !== 0 && !row.recountCompleted) {
+                          <button type="button" class="ic-mini-link" (click)="requestRecount(row)">2. Sayım İste</button>
+                        }
+                      </div>
+                    </td>
+                  } @else {
+                    <td>
+                      @if (row.countedQty === null) {
+                        <span class="status-badge status-pending">Sayılmadı</span>
+                      } @else {
+                        <span class="status-badge status-ok"><span class="material-icons-outlined">check</span> Kaydedildi</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <!-- Yapışkan Alt Aksiyon Çubuğu -->
+      <div class="mobile-action-bar">
+        <div class="mobile-action-bar__summary">
+          <strong>{{ fullSummary().countedRows }} / {{ fullSummary().totalRows }} kalem sayıldı</strong>
+          <span>
+            @if (blindCountMode()) {
+              Kör sayım modu aktif · Farklar inceleme aşamasında açılır
+            } @else {
+              {{ fullSummary().diffRows }} farklı · Net {{ formatSignedTry(fullSummary().netValueVarianceTry, 0) }}
+              @if (fullSummary().recountPendingRows > 0) {
+                · {{ fullSummary().recountPendingRows }} adet 2. sayım bekliyor
+              }
+            }
+          </span>
+        </div>
+        <div class="mobile-action-bar__btns">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openReviewStep()" [disabled]="fullSummary().countedRows === 0">
+            <span class="material-icons-outlined">balance</span>
+            Fark &amp; Muhasebe
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="saveCount()" [disabled]="isSaving() || isLoadingBalances() || fullSummary().countedRows === 0">
+            <span class="material-icons-outlined">save</span>
+            Stoğa Uygula
+          </button>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       SEKME 2: FARK İNCELEME, TOLERANS & MUHASEBE (197 / 397)
+  ════════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'review') {
+    <div class="ic-review-grid">
+      <!-- Sol: Tolerans Politikası & Onay Kriterleri -->
+      <div class="ic-card">
+        <div class="ic-card-head">
+          <div>
+            <h3><span class="material-icons-outlined">policy</span> Tolerans Eşiği &amp; Onay Kuralları</h3>
+            <p>Eşiği aşan kalemler otomatik olarak “2. Sayım Gerekli” işaretlenir (Logo / NetSuite kontrol standardı).</p>
+          </div>
+        </div>
+
+        <div class="ic-policy-grid">
+          <div class="ic-mini-field">
+            <label>Maks. Adet Farkı</label>
+            <input type="number" min="1" class="form-input" [ngModel]="tolerancePolicy().maxQtyDiff" (ngModelChange)="updatePolicyField('maxQtyDiff', +$event || 1)" />
+          </div>
+          <div class="ic-mini-field">
+            <label>Maks. Yüzde Farkı (%)</label>
+            <input type="number" min="1" class="form-input" [ngModel]="tolerancePolicy().maxPctDiff" (ngModelChange)="updatePolicyField('maxPctDiff', +$event || 1)" />
+          </div>
+          <div class="ic-mini-field">
+            <label>Maks. Tutar Farkı (₺)</label>
+            <input type="number" min="100" step="500" class="form-input" [ngModel]="tolerancePolicy().maxValueDiffTry" (ngModelChange)="updatePolicyField('maxValueDiffTry', +$event || 100)" />
+          </div>
+        </div>
+
+        <div class="ic-policy-checks">
+          <label class="diff-toggle">
+            <input type="checkbox" [ngModel]="tolerancePolicy().requireRecountAboveThreshold" (ngModelChange)="updatePolicyField('requireRecountAboveThreshold', $event)" />
+            <span>Tolerans üstü farklarda 2. sayım zorunlu olsun</span>
+          </label>
+          <label class="diff-toggle">
+            <input type="checkbox" [ngModel]="tolerancePolicy().requireReasonOnDiff" (ngModelChange)="updatePolicyField('requireReasonOnDiff', $event)" />
+            <span>Farklı kalemlerde neden kodu (Fire, İrsaliye vb.) zorunlu olsun</span>
+          </label>
+        </div>
+
+        <div class="ic-gate-box" [class.is-ready]="canPostDirectly()">
+          <div class="ic-gate-row">
+            <span class="material-icons-outlined">{{ fullSummary().countedRows > 0 ? 'check_circle' : 'radio_button_unchecked' }}</span>
+            <span>Sayım girilen kalem: <strong>{{ fullSummary().countedRows }}</strong></span>
+          </div>
+          <div class="ic-gate-row" [class.is-block]="fullSummary().recountPendingRows > 0">
+            <span class="material-icons-outlined">{{ fullSummary().recountPendingRows === 0 ? 'check_circle' : 'error_outline' }}</span>
+            <span>2. Sayım bekleyen: <strong>{{ fullSummary().recountPendingRows }} kalem</strong></span>
+          </div>
+          <div class="ic-gate-row" [class.is-block]="fullSummary().missingReasonRows > 0">
+            <span class="material-icons-outlined">{{ fullSummary().missingReasonRows === 0 ? 'check_circle' : 'error_outline' }}</span>
+            <span>Fark nedeni eksik: <strong>{{ fullSummary().missingReasonRows }} kalem</strong></span>
+          </div>
+
+          @if (fullSummary().recountPendingRows > 0 || fullSummary().missingReasonRows > 0) {
+            <label class="diff-toggle ic-override-check">
+              <input type="checkbox" [ngModel]="supervisorOverride()" (ngModelChange)="supervisorOverride.set($event)" />
+              <span>Yönetici sorumluluğuyla eksik kontrollere rağmen stoğa işle</span>
+            </label>
           }
         </div>
       </div>
-    </div>
 
-    <div class="scanner-tips">
-      <div class="tip-chip">
-        <span class="material-icons-outlined">touch_app</span>
-        Hızlı modda her okutma doğrudan +{{ quickScanQuantity() }} ekler
+      <!-- Sağ: TDHP 153 / 197 / 397 Otomatik Muhasebe Fişi Önizlemesi -->
+      <div class="ic-card">
+        <div class="ic-card-head">
+          <div>
+            <h3><span class="material-icons-outlined">account_balance</span> TDHP Muhasebe Yevmiye Önizlemesi</h3>
+            <p>Onaylandığında 153 Ticari Mallar, 197 Sayım Noksanları ve 397 Sayım Fazlaları dengeli işlenir.</p>
+          </div>
+          <span class="ic-chip ic-chip--ok">Borç = Alacak</span>
+        </div>
+
+        <div class="ic-fin-summary">
+          <div class="ic-fin-box ic-fin-box--up">
+            <span>Sayım Fazlası (397)</span>
+            <strong>+₺{{ fullSummary().totalOverValueTry | number:'1.2-2' }}</strong>
+            <small>{{ fullSummary().overRows }} kalem (+{{ fullSummary().totalOverQty }} birim)</small>
+          </div>
+          <div class="ic-fin-box ic-fin-box--down">
+            <span>Sayım Noksanı (197)</span>
+            <strong>-₺{{ fullSummary().totalShortValueTry | number:'1.2-2' }}</strong>
+            <small>{{ fullSummary().shortRows }} kalem (-{{ fullSummary().totalShortQty }} birim)</small>
+          </div>
+          <div class="ic-fin-box">
+            <span>Net Envanter Etkisi</span>
+            <strong>{{ formatSignedTry(fullSummary().netValueVarianceTry) }}</strong>
+            <small>Maliyet bazlı değerleme</small>
+          </div>
+        </div>
+
+        @if (fullSummary().journalLines.length > 0) {
+          <table class="data-table ic-journal-table">
+            <thead>
+              <tr>
+                <th>Hesap Kodu</th>
+                <th>Hesap Adı</th>
+                <th class="col-num">Borç (₺)</th>
+                <th class="col-num">Alacak (₺)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of fullSummary().journalLines; track line.accountCode + line.description) {
+                <tr>
+                  <td><code class="barcode-badge">{{ line.accountCode }}</code></td>
+                  <td>
+                    <strong>{{ line.accountName }}</strong>
+                    <div class="ic-prod-sub">{{ line.description }}</div>
+                  </td>
+                  <td class="col-num">{{ line.debit > 0 ? ('₺' + (line.debit | number:'1.2-2')) : '—' }}</td>
+                  <td class="col-num">{{ line.credit > 0 ? ('₺' + (line.credit | number:'1.2-2')) : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2"><strong>Yevmiye Toplamı (Dengeli)</strong></td>
+                <td class="col-num"><strong>₺{{ fullSummary().journalTotalDebit | number:'1.2-2' }}</strong></td>
+                <td class="col-num"><strong>₺{{ fullSummary().journalTotalCredit | number:'1.2-2' }}</strong></td>
+              </tr>
+            </tfoot>
+          </table>
+        } @else {
+          <div class="empty-inline">Henüz finansal fark oluşturan kalem yok. Farklı sayım girildiğinde TDHP fiş satırları otomatik oluşur.</div>
+        }
       </div>
-      <div class="tip-chip">
-        <span class="material-icons-outlined">replay</span>
-        Aynı ürünü art arda okutarak seri sayım yapabilirsiniz
+    </div>
+
+    <!-- Farklı Kalemler ve Hızlı 2. Sayım / Neden Tamamlama Tablosu -->
+    <div class="ic-card">
+      <div class="ic-card-head">
+        <div>
+          <h3><span class="material-icons-outlined">fact_check</span> Farklı Kalemler &amp; 2. Sayım Mutabakatı ({{ varianceRows().length }})</h3>
+          <p>Eksik fark nedenlerini ve 2. sayım onaylarını bu tablodan tek ekranda tamamlayıp stoğa işleyin.</p>
+        </div>
+        <button type="button" class="btn btn-primary" (click)="saveCount()" [disabled]="isSaving() || !canPostDirectly()">
+          <span class="material-icons-outlined">verified</span>
+          Mutabakatı Onayla ve Stoğa İşle
+        </button>
       </div>
-    </div>
-  </div>
 
-  @if (rows().length > 0) {
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="stat-icon" style="background:rgba(var(--primary-rgb), 0.14);color:var(--primary-400)"><span class="material-icons-outlined">inventory_2</span></div>
-      <div class="stat-info"><span class="stat-value">{{ totalRows() }}</span><span class="stat-label">Toplam Ürün</span></div>
+      @if (varianceRows().length === 0) {
+        <div class="empty-inline">Fark oluşan kalem bulunmuyor. Sayım sekmesinden ürün sayımı girin veya tüm kalemler eşleştiyse doğrudan onaylayın.</div>
+      } @else {
+        <div class="table-container">
+          <table class="data-table count-table">
+            <thead>
+              <tr>
+                <th>Ürün</th>
+                <th class="col-num">Sistem</th>
+                <th class="col-num">1. Sayım</th>
+                <th class="col-num">2. Sayım Doğrulama</th>
+                <th class="col-num">Fark (Adet / ₺)</th>
+                <th>Fark Nedeni (Zorunlu)</th>
+                <th>Açıklama Notu</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of varianceRows(); track row.productId) {
+                @let ev = getEval(row);
+                <tr [class.row-recount]="ev.needsRecount">
+                  <td>
+                    <div class="ic-prod-title">{{ row.productName }}</div>
+                    <div class="ic-prod-sub">{{ row.barcode }} · ABC-{{ row.abcClass }} · Raf {{ row.binLocation }}</div>
+                  </td>
+                  <td class="col-num">{{ row.systemQty | number:'1.0-3' }}</td>
+                  <td class="col-num">{{ row.countedQty | number:'1.0-3' }}</td>
+                  <td class="col-num">
+                    @if (ev.needsRecount) {
+                      <div class="ic-inline-recount">
+                        <input type="number" min="0" class="ic-recount-input" [ngModel]="row.recountQty ?? row.countedQty" (ngModelChange)="setRecountQty(row, $event)" />
+                        <button type="button" class="ic-recount-ok" (click)="confirmRecount(row)" title="2. Sayımı Onayla">
+                          <span class="material-icons-outlined">done</span>
+                        </button>
+                      </div>
+                    } @else if (row.recountCompleted) {
+                      <span class="status-badge status-ok"><span class="material-icons-outlined">verified</span> {{ row.recountQty }}</span>
+                    } @else {
+                      <span class="text-muted">Tolerans içi</span>
+                    }
+                  </td>
+                  <td class="col-num">
+                    <span class="diff-badge" [class.diff-positive]="ev.diffQty > 0" [class.diff-negative]="ev.diffQty < 0">
+                      {{ ev.diffQty > 0 ? '+' : '' }}{{ ev.diffQty | number:'1.0-3' }}
+                    </span>
+                    <div class="ic-diff-money">{{ formatSignedTry(ev.diffValueTry, 0) }}</div>
+                  </td>
+                  <td>
+                    <select class="ic-reason-select" [class.is-missing]="ev.needsReason" [ngModel]="row.reasonCode" (ngModelChange)="setReasonCode(row, $event)">
+                      @for (opt of reasonOptions; track opt.code) {
+                        <option [value]="opt.code">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <input class="form-input ic-note-input" [ngModel]="row.rowNote" (ngModelChange)="setRowNote(row, $event)" placeholder="Kısa gerekçe..." />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </div>
-    <div class="stat-card">
-      <div class="stat-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6"><span class="material-icons-outlined">edit</span></div>
-      <div class="stat-info"><span class="stat-value">{{ enteredCount() }}</span><span class="stat-label">Sayım Girilen</span></div>
-    </div>
-    <div class="stat-card" [class.stat-card--warning]="diffCount() > 0">
-      <div class="stat-icon" style="background:rgba(234,179,8,0.12);color:#eab308"><span class="material-icons-outlined">warning_amber</span></div>
-      <div class="stat-info"><span class="stat-value" [style.color]="diffCount() > 0 ? '#eab308' : ''">{{ diffCount() }}</span><span class="stat-label">Fark Var</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon" style="background:var(--success-bg);color:var(--success)"><span class="material-icons-outlined">check_circle</span></div>
-      <div class="stat-info"><span class="stat-value">{{ enteredCount() - diffCount() }}</span><span class="stat-label">Eşleşen</span></div>
-    </div>
-  </div>
-
-  @if (countSaved()) {
-  <div class="count-saved-banner">
-    <span class="material-icons-outlined">check_circle</span>
-    <div>
-      <strong>Sayım kaydedildi!</strong>
-      <span>Stok farklari toplu sayim akisiyla sisteme islendi.</span>
-    </div>
-    <button class="btn btn-secondary btn-sm" (click)="countSaved.set(false); clearAllCounts()">Yeni Sayim Baslat</button>
-  </div>
   }
 
-  <div class="count-toolbar">
-    <div class="toolbar-search">
-      <span class="material-icons-outlined search-icon">search</span>
-      <input type="text" placeholder="Urun adi veya barkod ara..." [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
-    </div>
-    <label class="diff-toggle">
-      <input type="checkbox" [ngModel]="showOnlyDiffs()" (ngModelChange)="showOnlyDiffs.set($event)" />
-      <span>Sadece farkli olanlari goster</span>
-    </label>
-    <button class="btn btn-secondary btn-sm" (click)="clearAllCounts()">
-      <span class="material-icons-outlined">clear_all</span>
-      Temizle
-    </button>
-  </div>
-
-  <div class="mobile-action-bar">
-    <div class="mobile-action-bar__summary">
-      <strong>{{ enteredCount() }} kalem</strong>
-      <span>{{ diffCount() }} farkli</span>
-    </div>
-    <button class="btn btn-secondary btn-sm" (click)="clearAllCounts()">
-      <span class="material-icons-outlined">clear_all</span>
-      Temizle
-    </button>
-    <button class="btn btn-primary btn-sm" (click)="saveCount()" [disabled]="isSaving() || isLoadingBalances()">
-      @if (isSaving()) {
-      <div class="spinner spinner-sm"></div>
-      } @else {
-      <span class="material-icons-outlined">save</span>
-      }
-      Kaydet
-    </button>
-  </div>
-
-  <div class="table-container">
-    @if (isLoadingBalances()) {
-    <div class="loading-panel"><div class="spinner"></div><span>Stok bakiyeleri yukleniyor...</span></div>
-    } @else {
-    <table class="data-table count-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Urun Adi</th>
-          <th>Barkod</th>
-          <th>Birim</th>
-          <th class="col-num">Sistem<br>Miktari</th>
-          <th class="col-num col-count">Sayilan<br>Miktar</th>
-          <th class="col-num">Fark</th>
-          <th>Durum</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of filteredRows(); track row.productId; let i = $index) {
-        <tr [class.row-diff]="row.countedQty !== null && row.countedQty !== row.systemQty" [class.row-match]="row.countedQty !== null && row.countedQty === row.systemQty">
-          <td class="col-idx">{{ i + 1 }}</td>
-          <td class="col-name">{{ row.productName }}</td>
-          <td><code class="barcode-badge">{{ row.barcode }}</code></td>
-          <td class="text-muted">{{ row.unit }}</td>
-          <td class="col-num"><span class="system-qty">{{ row.systemQty | number }}</span></td>
-          <td class="col-num col-count">
-            <input class="count-input" type="number" min="0" [ngModel]="row.countedQty" (ngModelChange)="setCountedQty(row, $event?.toString() ?? '')" placeholder="-" [disabled]="countSaved()" />
-          </td>
-          <td class="col-num">
-            @if (row.countedQty !== null) {
-            <span class="diff-badge" [ngClass]="getDiffClass(row)">{{ getDiff(row) > 0 ? '+' : '' }}{{ getDiff(row) | number }}</span>
-            } @else {
-            <span class="text-muted">-</span>
+  <!-- ═══════════════════════════════════════════════════════════════════════════
+       SEKME 3: OTURUMLAR, GEÇMİŞ & OFFLINE KUYRUK
+  ════════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'sessions') {
+    @if (queueCount() > 0) {
+      <div class="queue-panel">
+        <div class="queue-panel__head">
+          <div>
+            <strong>Offline Kuyruk Detayı ({{ queueCount() }})</strong>
+            <p>Bekleyen kayıtları, hata nedenlerini ve son deneme durumunu buradan takip edin.</p>
+          </div>
+          <div class="queue-panel__actions">
+            @if (lastQueueSyncAtUtc()) {
+              <span class="queue-panel__sync-time">Son deneme: {{ lastQueueSyncAtUtc() | date:'dd.MM HH:mm' }}</span>
             }
-          </td>
-          <td>
-            @if (row.countedQty === null) {
-            <span class="status-badge status-pending">Bekleniyor</span>
-            } @else if (getDiff(row) === 0) {
-            <span class="status-badge status-ok"><span class="material-icons-outlined" style="font-size:12px">check</span> Eslesti</span>
-            } @else if (getDiff(row) > 0) {
-            <span class="status-badge status-over"><span class="material-icons-outlined" style="font-size:12px">arrow_upward</span> Fazla</span>
-            } @else {
-            <span class="status-badge status-short"><span class="material-icons-outlined" style="font-size:12px">arrow_downward</span> Eksik</span>
-            }
-          </td>
-        </tr>
-        }
-      </tbody>
-    </table>
+            <button type="button" class="btn btn-primary btn-sm" (click)="syncOfflineQueue()" [disabled]="!isOnline() || isSyncingQueue()">
+              <span class="material-icons-outlined">sync</span>
+              Şimdi Senkronla
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="clearQueuedCounts()">Kuyruğu Temizle</button>
+          </div>
+        </div>
+        <div class="queue-list">
+          @for (item of queueItems(); track item.queueId) {
+            <div class="queue-item">
+              <div class="queue-item__main">
+                <strong>{{ item.referenceNo || 'Referanssız sayım' }}</strong>
+                <span>{{ item.warehouseName || selectedWarehouseName() }} @if (item.locationCode) { · {{ item.locationCode }} }</span>
+                <small>{{ item.queuedAtUtc | date:'dd.MM.yyyy HH:mm' }} · {{ getQueuedItemCount(item) }} kalem</small>
+              </div>
+              <div class="queue-item__meta">
+                <span class="queue-chip">{{ item.syncAttempts || 0 }} deneme</span>
+                @if (item.lastSyncError) {
+                  <span class="queue-chip queue-chip--error">{{ item.lastSyncError }}</span>
+                }
+                <button type="button" class="btn btn-ghost btn-sm" (click)="removeQueuedCount(item.queueId)">Sil</button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
     }
-  </div>
+
+    <div class="session-panel">
+      <div class="session-grid">
+        <div class="open-sessions-card">
+          <div class="open-sessions-card__title">Açık Sayım Oturumları ({{ openSessions().length }})</div>
+          @if (isLoadingSessions()) {
+            <div class="loading-inline"><div class="spinner spinner-sm"></div><span>Oturumlar yükleniyor...</span></div>
+          } @else if (!openSessions().length) {
+            <div class="empty-inline">Bu depo için açık sayım oturumu yok.</div>
+          } @else {
+            <div class="session-list">
+              @for (session of openSessions(); track session.id) {
+                <button type="button" class="session-list-item" (click)="resumeSession(session.id)">
+                  <strong>{{ session.referenceNo }}</strong>
+                  <span>{{ session.warehouseName }} @if (session.locationCode) { · Raf {{ session.locationCode }} }</span>
+                  @if (session.startedByUserName) {
+                    <small>Açan: {{ session.startedByUserName }}</small>
+                  }
+                  <small>{{ session.startedAtUtc | date:'dd.MM.yyyy HH:mm' }}</small>
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="history-card">
+          <div class="open-sessions-card__title">Depo Fark Özeti</div>
+          <div class="history-summary-row">
+            <div class="history-summary-tile">
+              <strong>{{ historySummary().totalSessions }}</strong>
+              <span>Tamamlanan Sayım</span>
+            </div>
+            <div class="history-summary-tile">
+              <strong>{{ historySummary().totalAppliedItems }}</strong>
+              <span>Uygulanan Kalem</span>
+            </div>
+            <div class="history-summary-tile history-summary-tile--up">
+              <strong>+{{ historySummary().totalIncreaseQuantity | number:'1.0-3' }}</strong>
+              <span>Toplam Fazla</span>
+            </div>
+            <div class="history-summary-tile history-summary-tile--down">
+              <strong>-{{ historySummary().totalDecreaseQuantity | number:'1.0-3' }}</strong>
+              <span>Toplam Eksik</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-card history-card--full">
+        <div class="open-sessions-card__title">Tamamlanan Sayım Geçmişi ({{ completedSessions().length }})</div>
+        @if (isLoadingHistory()) {
+          <div class="loading-inline"><div class="spinner spinner-sm"></div><span>Geçmiş yükleniyor...</span></div>
+        } @else if (!completedSessions().length) {
+          <div class="empty-inline">Bu depo için henüz tamamlanmış sayım bulunmuyor.</div>
+        } @else {
+          <div class="history-list">
+            @for (session of completedSessions(); track session.id) {
+              <button type="button" class="history-list-item" (click)="openHistorySession(session.id)">
+                <div>
+                  <strong>{{ session.referenceNo }}</strong>
+                  <span>{{ session.warehouseName }} @if (session.locationCode) { · {{ session.locationCode }} }</span>
+                  @if (session.startedByUserName) {
+                    <small>Sayımı açan: {{ session.startedByUserName }}</small>
+                  }
+                  <small>{{ session.completedAtUtc || session.startedAtUtc | date:'dd.MM.yyyy HH:mm' }}</small>
+                </div>
+                <div class="history-metrics">
+                  <span class="history-chip">{{ session.appliedItems }} kalem</span>
+                  <span class="history-chip history-chip--up">+{{ session.totalIncreaseQuantity | number:'1.0-3' }}</span>
+                  <span class="history-chip history-chip--down">-{{ session.totalDecreaseQuantity | number:'1.0-3' }}</span>
+                </div>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
   }
 
   @if (!isLoadingWarehouses() && warehouses().length === 0) {
-  <div class="empty-state" style="padding:80px 0">
-    <span class="material-icons-outlined">warehouse</span>
-    <h3>Depo Bulunamadi</h3>
-    <p>Stok sayimi yapabilmek icin once bir depo tanimlayin.</p>
-  </div>
+    <div class="empty-state" style="padding:80px 0">
+      <span class="material-icons-outlined">warehouse</span>
+      <h3>Depo Bulunamadı</h3>
+      <p>Stok sayımı yapabilmek için önce bir depo tanımlayın.</p>
+    </div>
   }
 </div>
 
+<!-- Adet Onay Modalı -->
 @if (barcodeModalOpen()) {
-<div class="overlay" (click)="cancelPendingBarcode()"></div>
-<div class="modal barcode-modal">
-  <div class="modal-header">
-    <h2><span class="material-icons-outlined">qr_code_2</span> Barkod Ekle</h2>
-    <button class="modal-close" (click)="cancelPendingBarcode()"><span class="material-icons-outlined">close</span></button>
-  </div>
-  <div class="modal-form">
-    <div class="barcode-modal__meta">
-      <strong>{{ pendingRow()?.productName }}</strong>
-      <span>{{ pendingBarcode() }}</span>
+  <div class="overlay" (click)="cancelPendingBarcode()"></div>
+  <div class="modal barcode-modal">
+    <div class="modal-header">
+      <h2><span class="material-icons-outlined">qr_code_2</span> Barkod Adedi Gir</h2>
+      <button type="button" class="modal-close" (click)="cancelPendingBarcode()"><span class="material-icons-outlined">close</span></button>
     </div>
-    <div class="barcode-modal__choices">
-      @for (qty of [1, 2, 5, 10]; track qty) {
-      <button class="qty-chip" [class.qty-chip--active]="pendingQuantity() === qty" (click)="pendingQuantity.set(qty)">{{ qty }}</button>
-      }
-      <input class="form-input qty-input" type="number" min="1" [ngModel]="pendingQuantity()" (ngModelChange)="pendingQuantity.set(+$event || 1)" />
+    <div class="modal-form">
+      <div class="barcode-modal__meta">
+        <strong>{{ pendingRow()?.productName }}</strong>
+        <span>{{ pendingBarcode() }}</span>
+      </div>
+      <div class="barcode-modal__choices">
+        @for (qty of [1, 2, 5, 10, 12, 24]; track qty) {
+          <button type="button" class="qty-chip" [class.qty-chip--active]="pendingQuantity() === qty" (click)="pendingQuantity.set(qty)">{{ qty }}</button>
+        }
+        <input class="form-input qty-input" type="number" min="1" [ngModel]="pendingQuantity()" (ngModelChange)="pendingQuantity.set(+$event || 1)" (keydown.enter)="confirmPendingBarcode()" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="cancelPendingBarcode()">Vazgeç</button>
+      <button type="button" class="btn btn-primary" (click)="confirmPendingBarcode()">
+        <span class="material-icons-outlined">add_task</span>
+        Sayıma Ekle
+      </button>
     </div>
   </div>
-  <div class="modal-footer">
-    <button class="btn btn-secondary" (click)="cancelPendingBarcode()">Vazgec</button>
-    <button class="btn btn-primary" (click)="confirmPendingBarcode()">
-      <span class="material-icons-outlined">add_task</span>
-      Sayima Ekle
-    </button>
-  </div>
-</div>
 }
 
-@if (historyModalOpen()) {
-<div class="overlay" (click)="closeHistoryModal()"></div>
-<div class="modal history-modal">
-  <div class="modal-header">
-    <h2><span class="material-icons-outlined">history</span> Sayim Detayi</h2>
-    <button class="modal-close" (click)="closeHistoryModal()"><span class="material-icons-outlined">close</span></button>
-  </div>
-  <div class="modal-form">
-    <div class="history-detail-summary">
-      <div class="history-detail-meta">
-        <strong>{{ selectedHistorySession()?.referenceNo }}</strong>
-        <span>{{ selectedHistorySession()?.warehouseName }} @if (selectedHistorySession()?.locationCode) { - {{ selectedHistorySession()?.locationCode }} }</span>
-        @if (selectedHistorySession()?.startedByUserName) {
-        <small>Sayimi acan: {{ selectedHistorySession()?.startedByUserName }}</small>
-        }
-        <small>{{ selectedHistorySession()?.completedAtUtc || selectedHistorySession()?.startedAtUtc | date:'full' }}</small>
-      </div>
-      <div class="history-detail-stats">
-        <span class="history-chip">{{ selectedHistorySession()?.appliedItems }} kalem</span>
-        <span class="history-chip history-chip--up">+{{ selectedHistorySession()?.totalIncreaseQuantity | number:'1.0-3' }}</span>
-        <span class="history-chip history-chip--down">-{{ selectedHistorySession()?.totalDecreaseQuantity | number:'1.0-3' }}</span>
-      </div>
+<!-- El Terminali CSV / Metin İçe Aktar Modalı -->
+@if (importModalOpen()) {
+  <div class="overlay" (click)="closeImportModal()"></div>
+  <div class="modal import-modal">
+    <div class="modal-header">
+      <h2><span class="material-icons-outlined">upload_file</span> El Terminali / CSV Sayım İçe Aktar</h2>
+      <button type="button" class="modal-close" (click)="closeImportModal()"><span class="material-icons-outlined">close</span></button>
     </div>
+    <div class="modal-form">
+      <p class="ic-modal-desc">
+        El terminalinden aldığınız <code>barkod,miktar</code> veya <code>barkod;miktar</code> listesini aşağıya yapıştırın ya da <code>.csv/.txt</code> dosyası yükleyin. Aynı barkodlar otomatik toplanır.
+      </p>
+      <div class="ic-import-file-row">
+        <input type="file" accept=".csv,.txt" (change)="onImportFileSelected($event)" />
+      </div>
+      <textarea
+        class="form-input notes-area"
+        rows="7"
+        [ngModel]="importRawText()"
+        (ngModelChange)="importRawText.set($event)"
+        placeholder="Örnek:&#10;1901995205005;10&#10;8806094206006,7&#10;2*1901995512012"></textarea>
 
-    <div class="history-detail-table-wrap">
-      <table class="data-table history-detail-table">
-        <thead>
-          <tr>
-            <th>Urun</th>
-            <th>Barkod</th>
-            <th>Lokasyon</th>
-            <th>Sayan</th>
-            <th>Zaman</th>
-            <th class="col-num">Sistem</th>
-            <th class="col-num">Sayilan</th>
-            <th class="col-num">Fark</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of selectedHistorySession()?.items || []; track item.id) {
-          <tr>
-            <td>
-              <strong>{{ item.productName }}</strong>
-              <div class="text-muted">{{ item.productCode }}</div>
-            </td>
-            <td><code class="barcode-badge">{{ item.barcode || '-' }}</code></td>
-            <td>
-              <span class="trace-chip">{{ item.locationCode || selectedHistorySession()?.locationCode || '-' }}</span>
-            </td>
-            <td>
-              <span class="trace-chip">{{ item.countedByUserName || selectedHistorySession()?.startedByUserName || '-' }}</span>
-            </td>
-            <td>
-              <small class="trace-time">{{ item.countedAtUtc | date:'short' }}</small>
-            </td>
-            <td class="col-num">{{ item.systemQuantity | number:'1.0-3' }}</td>
-            <td class="col-num">{{ item.countedQuantity | number:'1.0-3' }}</td>
-            <td class="col-num">
-              <span class="diff-badge" [ngClass]="item.differenceQuantity > 0 ? 'diff-positive' : item.differenceQuantity < 0 ? 'diff-negative' : 'diff-zero'">
-                {{ item.differenceQuantity > 0 ? '+' : '' }}{{ item.differenceQuantity | number:'1.0-3' }}
-              </span>
-            </td>
-          </tr>
+      @if (importPreview().entries.length > 0) {
+        <div class="ic-import-preview">
+          <span class="ic-chip ic-chip--ok">{{ importPreview().entries.length }} benzersiz barkod</span>
+          <span class="ic-chip ic-chip--info">Toplam {{ importPreview().totalQuantity }} birim</span>
+          @if (importPreview().skippedLines > 0) {
+            <span class="ic-chip ic-chip--warn">{{ importPreview().skippedLines }} başlık/hatalı satır atlandı</span>
           }
-        </tbody>
-      </table>
+        </div>
+      }
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeImportModal()">Vazgeç</button>
+      <button type="button" class="btn btn-primary" (click)="applyTerminalImport()" [disabled]="importPreview().entries.length === 0">
+        <span class="material-icons-outlined">publish</span>
+        Sayıma Aktar ({{ importPreview().entries.length }})
+      </button>
     </div>
   </div>
-  <div class="modal-footer">
-    <button class="btn btn-secondary" (click)="closeHistoryModal()">Kapat</button>
+}
+
+<!-- Geçmiş Sayım Detay Modalı -->
+@if (historyModalOpen()) {
+  <div class="overlay" (click)="closeHistoryModal()"></div>
+  <div class="modal history-modal">
+    <div class="modal-header">
+      <h2><span class="material-icons-outlined">history</span> Sayım Detayı</h2>
+      <button type="button" class="modal-close" (click)="closeHistoryModal()"><span class="material-icons-outlined">close</span></button>
+    </div>
+    <div class="modal-form">
+      <div class="history-detail-summary">
+        <div class="history-detail-meta">
+          <strong>{{ selectedHistorySession()?.referenceNo }}</strong>
+          <span>{{ selectedHistorySession()?.warehouseName }} @if (selectedHistorySession()?.locationCode) { · {{ selectedHistorySession()?.locationCode }} }</span>
+          @if (selectedHistorySession()?.startedByUserName) {
+            <small>Sayımı açan: {{ selectedHistorySession()?.startedByUserName }}</small>
+          }
+          <small>{{ selectedHistorySession()?.completedAtUtc || selectedHistorySession()?.startedAtUtc | date:'dd.MM.yyyy HH:mm' }}</small>
+        </div>
+        <div class="history-detail-stats">
+          <span class="history-chip">{{ selectedHistorySession()?.appliedItems }} kalem</span>
+          <span class="history-chip history-chip--up">+{{ selectedHistorySession()?.totalIncreaseQuantity | number:'1.0-3' }}</span>
+          <span class="history-chip history-chip--down">-{{ selectedHistorySession()?.totalDecreaseQuantity | number:'1.0-3' }}</span>
+        </div>
+      </div>
+
+      <div class="history-detail-table-wrap">
+        <table class="data-table history-detail-table">
+          <thead>
+            <tr>
+              <th>Ürün</th>
+              <th>Barkod</th>
+              <th>Lokasyon</th>
+              <th>Sayan</th>
+              <th>Zaman</th>
+              <th class="col-num">Sistem</th>
+              <th class="col-num">Sayılan</th>
+              <th class="col-num">Fark</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of selectedHistorySession()?.items || []; track item.id) {
+              <tr>
+                <td>
+                  <strong>{{ item.productName }}</strong>
+                  <div class="text-muted">{{ item.productCode }}</div>
+                </td>
+                <td><code class="barcode-badge">{{ item.barcode || '-' }}</code></td>
+                <td><span class="trace-chip">{{ item.locationCode || selectedHistorySession()?.locationCode || '-' }}</span></td>
+                <td><span class="trace-chip">{{ item.countedByUserName || selectedHistorySession()?.startedByUserName || '-' }}</span></td>
+                <td><small class="trace-time">{{ item.countedAtUtc | date:'dd.MM HH:mm' }}</small></td>
+                <td class="col-num">{{ item.systemQuantity | number:'1.0-3' }}</td>
+                <td class="col-num">{{ item.countedQuantity | number:'1.0-3' }}</td>
+                <td class="col-num">
+                  <span class="diff-badge" [ngClass]="item.differenceQuantity > 0 ? 'diff-positive' : item.differenceQuantity < 0 ? 'diff-negative' : 'diff-zero'">
+                    {{ item.differenceQuantity > 0 ? '+' : '' }}{{ item.differenceQuantity | number:'1.0-3' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="exportHistorySessionCsv(selectedHistorySession())">
+        <span class="material-icons-outlined">download</span>
+        CSV İndir
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="printCountSheet(selectedHistorySession())">
+        <span class="material-icons-outlined">print</span>
+        Tutanak Yazdır
+      </button>
+      <button type="button" class="btn btn-primary" (click)="closeHistoryModal()">Kapat</button>
+    </div>
   </div>
-</div>
 }
