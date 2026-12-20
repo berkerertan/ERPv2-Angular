@@ -8,6 +8,7 @@ import {
     UpsertChartOfAccountRequest,
     JournalEntryDto,
     TrialBalanceRow,
+    AccountingPeriod,
     AccountLedgerPage,
     JournalEntryStatus,
     UpsertJournalEntryRequest,
@@ -28,6 +29,14 @@ export class AccountingService {
     private readonly apiUrl = `${environment.apiUrl}/api/accounting`;
 
     constructor(private http: HttpClient) {}
+
+    getAccountingPeriods(): Observable<AccountingPeriod[]> {
+        return this.http.get<AccountingPeriod[]>(`${this.apiUrl}/periods`);
+    }
+
+    setAccountingPeriod(year: number, month: number, isClosed: boolean, reason: string): Observable<void> {
+        return this.http.put<void>(`${this.apiUrl}/periods/${year}/${month}`, { isClosed, reason });
+    }
 
     getTrialBalance(from?: string, to?: string): Observable<TrialBalanceRow[]> {
         let params = new HttpParams();

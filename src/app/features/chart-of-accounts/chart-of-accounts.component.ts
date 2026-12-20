@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AccountingService } from '../../core/services/accounting.service';
-import { ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType, AccountLedgerPage, TrialBalanceRow } from '../../core/models/accounting.model';
+import { AccountingPeriod, ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType, AccountLedgerPage, TrialBalanceRow } from '../../core/models/accounting.model';
 import { InvoiceType } from '../../core/models/invoice.model';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
@@ -23,6 +23,16 @@ export class ChartOfAccountsComponent implements OnInit {
 
     items = signal<ChartOfAccountDto[]>([]);
     showTrialBalance = signal(false);
+    showPeriods = signal(false);
+    accountingPeriods = signal<AccountingPeriod[]>([]);
+    periodBusy = signal(false);
+    periodError = signal('');
+    periodMonth = signal(new Date().toISOString().slice(0, 7));
+    periodReason = '';
+    selectedPeriod = computed(() => {
+        const [year, month] = this.periodMonth().split('-').map(Number);
+        return this.accountingPeriods().find(period => period.year === year && period.month === month);
+    });
     reportMode = signal<'trial' | 'income' | 'position'>('trial');
     trialRows = signal<TrialBalanceRow[]>([]);
     incomeExpenseRows = computed(() => this.trialRows().filter(row =>
@@ -97,9 +107,58 @@ export class ChartOfAccountsComponent implements OnInit {
     ngOnInit(): void { this.loadItems(); }
 
     openTrialBalance(mode: 'trial' | 'income' | 'position' = 'trial'): void {
+        this.showPeriods.set(false);
         this.showTrialBalance.set(true);
         this.reportMode.set(mode);
         if (!this.trialLoading()) this.loadTrialBalance();
+    }
+
+    openAccountPlan(): void {
+        this.showPeriods.set(false);
+        this.showTrialBalance.set(false);
+    }
+
+    openPeriods(): void {
+        this.showTrialBalance.set(false);
+        this.showPeriods.set(true);
+        this.loadPeriods();
+    }
+
+    loadPeriods(): void {
+        this.periodBusy.set(true);
+        this.periodError.set('');
+        this.accountingService.getAccountingPeriods().subscribe({
+            next: periods => {
+                this.accountingPeriods.set(periods);
+                this.periodBusy.set(false);
+            },
+            error: () => {
+                this.periodBusy.set(false);
+                this.periodError.set('Muhasebe dönemleri yüklenemedi.');
+            }
+        });
+    }
+
+    changePeriod(isClosed: boolean): void {
+        if (this.periodBusy()) return;
+        const [year, month] = this.periodMonth().split('-').map(Number);
+        const reason = this.periodReason.trim();
+        if (!year || year > 9999 || !month || month > 12 || !reason || reason.length > 350) {
+            this.periodError.set('Geçerli bir ay ve işlem gerekçesi girin.');
+            return;
+        }
+        this.periodBusy.set(true);
+        this.periodError.set('');
+        this.accountingService.setAccountingPeriod(year, month, isClosed, reason).subscribe({
+            next: () => {
+                this.periodReason = '';
+                this.loadPeriods();
+            },
+            error: err => {
+                this.periodBusy.set(false);
+                this.periodError.set(err.error?.detail || (typeof err.error === 'string' ? err.error : 'Dönem güncellenemedi.'));
+            }
+        });
     }
 
     normalClosingBalance(row: TrialBalanceRow): number {

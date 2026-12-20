@@ -7,7 +7,7 @@
             </h1>
             <p class="page-subtitle">Muhasebe hesap planınızı yönetin</p>
         </div>
-        @if (!showTrialBalance()) {
+        @if (!showTrialBalance() && !showPeriods()) {
         <button class="btn btn-primary" (click)="openAddModal()">
             <span class="material-icons-outlined">add</span> Yeni Hesap
         </button>
@@ -15,13 +15,46 @@
     </div>
 
     <div class="tabs">
-        <button class="tab" [class.active]="!showTrialBalance()" (click)="showTrialBalance.set(false)">Hesap Planı</button>
+        <button class="tab" [class.active]="!showTrialBalance() && !showPeriods()" (click)="openAccountPlan()">Hesap Planı</button>
         <button class="tab" [class.active]="showTrialBalance() && reportMode() === 'trial'" (click)="openTrialBalance()">Mizan</button>
         <button class="tab" [class.active]="showTrialBalance() && reportMode() === 'income'" (click)="openTrialBalance('income')">Dönem Gelir/Gider</button>
         <button class="tab" [class.active]="showTrialBalance() && reportMode() === 'position'" (click)="openTrialBalance('position')">Kapanış Bakiye Özeti</button>
+        <button class="tab" [class.active]="showPeriods()" (click)="openPeriods()">Dönem Kilidi</button>
     </div>
 
-    @if (showTrialBalance()) {
+    @if (showPeriods()) {
+        <p>Kapalı aylara yevmiye fişi işlenemez. Taslaklar açık dönemde işlenebilir.</p>
+        <div class="toolbar">
+            <label>Muhasebe ayı
+                <input class="form-input" type="month" [ngModel]="periodMonth()" (ngModelChange)="periodMonth.set($event)" [disabled]="periodBusy()" />
+            </label>
+            <label>Gerekçe
+                <input class="form-input" maxlength="350" [(ngModel)]="periodReason" [disabled]="periodBusy()" />
+            </label>
+            @if (selectedPeriod()?.isClosed) {
+                <button type="button" class="btn btn-secondary" (click)="changePeriod(false)" [disabled]="periodBusy() || !periodReason.trim()">Dönemi yeniden aç</button>
+            } @else {
+                <button type="button" class="btn btn-primary" (click)="changePeriod(true)" [disabled]="periodBusy() || !periodReason.trim()">Dönemi kapat</button>
+            }
+            <button type="button" class="btn btn-secondary" (click)="loadPeriods()" [disabled]="periodBusy()">Yenile</button>
+        </div>
+        @if (periodBusy()) { <p role="status">Dönem kaydı işleniyor…</p> }
+        @if (periodError()) { <p class="form-error" role="alert">{{ periodError() }}</p> }
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Dönem</th><th>Durum</th><th>Son işlem</th><th>Kullanıcı</th><th>Gerekçe</th></tr></thead>
+                <tbody>
+                    @for (period of accountingPeriods(); track period.year * 100 + period.month) {
+                        <tr>
+                            <td>{{ period.year }}-{{ period.month | number:'2.0-0' }}</td>
+                            <td>{{ period.isClosed ? 'Kapalı' : 'Açık' }}</td>
+                            <td>{{ period.changedAtUtc | date:'medium' }}</td><td>{{ period.changedByUserName || '—' }}</td><td>{{ period.reason }}</td>
+                        </tr>
+                    } @empty { <tr><td colspan="5">Henüz dönem kilidi kaydı bulunmuyor.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    } @else if (showTrialBalance()) {
         <form class="toolbar" (ngSubmit)="loadTrialBalance()">
             <label>Başlangıç <input class="form-input" type="date" name="trialFrom" [(ngModel)]="trialFrom" /></label>
             <label>Bitiş <input class="form-input" type="date" name="trialTo" [(ngModel)]="trialTo" /></label>

@@ -91,6 +91,15 @@ export interface TrialBalanceRow {
     closingBalance: number;
 }
 
+export interface AccountingPeriod {
+    year: number;
+    month: number;
+    isClosed: boolean;
+    changedAtUtc: string;
+    changedByUserName?: string;
+    reason: string;
+}
+
 export interface AccountLedgerPage {
     openingBalance: number;
     page: number;
