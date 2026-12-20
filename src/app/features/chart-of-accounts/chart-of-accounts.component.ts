@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AccountingService } from '../../core/services/accounting.service';
-import { AccountingPeriod, ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType, AccountLedgerPage, TrialBalanceRow } from '../../core/models/accounting.model';
+import { AccountingPeriod, ChartOfAccountDto, UpsertChartOfAccountRequest, AccountType, AccountLedgerPage,
+    JournalEntryDto, JournalEntryStatus, PeriodChecklist, TrialBalanceRow } from '../../core/models/accounting.model';
 import { InvoiceType } from '../../core/models/invoice.model';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
@@ -29,6 +30,14 @@ export class ChartOfAccountsComponent implements OnInit {
     periodError = signal('');
     periodMonth = signal(new Date().toISOString().slice(0, 7));
     periodReason = '';
+    checklist = signal<PeriodChecklist | null>(null);
+    checklistLoading = signal(false);
+    checklistError = signal('');
+    private checklistRequest?: Subscription;
+    checklistJournal = signal<JournalEntryDto | null>(null);
+    checklistJournalBusy = signal(false);
+    private checklistJournalRequest?: Subscription;
+    readonly journalStatuses = JournalEntryStatus;
     selectedPeriod = computed(() => {
         const [year, month] = this.periodMonth().split('-').map(Number);
         return this.accountingPeriods().find(period => period.year === year && period.month === month);
@@ -122,6 +131,72 @@ export class ChartOfAccountsComponent implements OnInit {
         this.showTrialBalance.set(false);
         this.showPeriods.set(true);
         this.loadPeriods();
+        this.loadChecklist();
+    }
+
+    selectPeriodMonth(value: string): void {
+        this.periodMonth.set(value);
+        this.loadChecklist();
+    }
+
+    loadChecklist(): void {
+        this.checklistRequest?.unsubscribe();
+        this.checklistJournalRequest?.unsubscribe();
+        this.checklistJournal.set(null);
+        this.checklistJournalBusy.set(false);
+        this.checklist.set(null);
+        this.checklistError.set('');
+        this.checklistLoading.set(false);
+        const [year, month] = this.periodMonth().split('-').map(Number);
+        if (!year || year > 9999 || !month || month > 12) return;
+        this.checklistLoading.set(true);
+        this.checklistRequest = this.accountingService.getPeriodChecklist(year, month).subscribe({
+            next: result => {
+                this.checklist.set(result);
+                this.checklistLoading.set(false);
+            },
+            error: () => {
+                this.checklistLoading.set(false);
+                this.checklistError.set('Dönem kontrol listesi yüklenemedi.');
+            }
+        });
+    }
+
+    viewChecklistJournal(id: string): void {
+        this.checklistJournalRequest?.unsubscribe();
+        this.checklistJournal.set(null);
+        this.checklistJournalBusy.set(true);
+        this.checklistJournalRequest = this.accountingService.getJournalEntry(id).subscribe({
+            next: entry => {
+                this.checklistJournal.set(entry);
+                this.checklistJournalBusy.set(false);
+            },
+            error: () => {
+                this.checklistJournalBusy.set(false);
+                this.toastService.error('Hata', 'Fiş detayı yüklenemedi.');
+            }
+        });
+    }
+
+    async postChecklistJournal(): Promise<void> {
+        const entry = this.checklistJournal();
+        if (!entry || this.checklistJournalBusy() || entry.status !== JournalEntryStatus.Draft) return;
+        const confirmed = await this.confirmService.confirm({
+            title: 'Muhasebe fişini işle', message: 'Seçili taslak fiş yevmiye kayıtlarına işlenecek.',
+            confirmText: 'İşle', type: 'primary'
+        });
+        if (!confirmed || this.checklistJournal()?.id !== entry.id) return;
+        this.checklistJournalBusy.set(true);
+        this.accountingService.postJournalEntry(entry.id).subscribe({
+            next: () => {
+                this.toastService.success('Başarılı', 'Muhasebe fişi işlendi.');
+                this.loadChecklist();
+            },
+            error: err => {
+                this.checklistJournalBusy.set(false);
+                this.toastService.error('Hata', err.error?.detail || (typeof err.error === 'string' ? err.error : 'Muhasebe fişi işlenemedi.'));
+            }
+        });
     }
 
     loadPeriods(): void {
@@ -153,6 +228,7 @@ export class ChartOfAccountsComponent implements OnInit {
             next: () => {
                 this.periodReason = '';
                 this.loadPeriods();
+                this.loadChecklist();
             },
             error: err => {
                 this.periodBusy.set(false);

@@ -100,6 +100,16 @@ export interface AccountingPeriod {
     reason: string;
 }
 
+export interface PeriodChecklist {
+    draftJournalCount: number;
+    pendingInvoiceCount: number;
+    draftJournals: { id: string; voucherNo: string; entryDateUtc: string; description?: string }[];
+    pendingInvoices: {
+        id: string; invoiceNumber: string; supplierName: string; invoiceType: number;
+        issueDateUtc: string; grandTotal: number; currency: string; journalStatus?: JournalEntryStatus | null;
+    }[];
+}
+
 export interface AccountLedgerPage {
     openingBalance: number;
     page: number;

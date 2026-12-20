@@ -9,6 +9,7 @@ import {
     JournalEntryDto,
     TrialBalanceRow,
     AccountingPeriod,
+    PeriodChecklist,
     AccountLedgerPage,
     JournalEntryStatus,
     UpsertJournalEntryRequest,
@@ -32,6 +33,10 @@ export class AccountingService {
 
     getAccountingPeriods(): Observable<AccountingPeriod[]> {
         return this.http.get<AccountingPeriod[]>(`${this.apiUrl}/periods`);
+    }
+
+    getPeriodChecklist(year: number, month: number): Observable<PeriodChecklist> {
+        return this.http.get<PeriodChecklist>(`${this.apiUrl}/periods/${year}/${month}/checklist`);
     }
 
     setAccountingPeriod(year: number, month: number, isClosed: boolean, reason: string): Observable<void> {

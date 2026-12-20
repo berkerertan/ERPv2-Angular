@@ -26,7 +26,7 @@
         <p>Kapalı aylara yevmiye fişi işlenemez. Taslaklar açık dönemde işlenebilir.</p>
         <div class="toolbar">
             <label>Muhasebe ayı
-                <input class="form-input" type="month" [ngModel]="periodMonth()" (ngModelChange)="periodMonth.set($event)" [disabled]="periodBusy()" />
+                <input class="form-input" type="month" [ngModel]="periodMonth()" (ngModelChange)="selectPeriodMonth($event)" [disabled]="periodBusy()" />
             </label>
             <label>Gerekçe
                 <input class="form-input" maxlength="350" [(ngModel)]="periodReason" [disabled]="periodBusy()" />
@@ -36,10 +36,70 @@
             } @else {
                 <button type="button" class="btn btn-primary" (click)="changePeriod(true)" [disabled]="periodBusy() || !periodReason.trim()">Dönemi kapat</button>
             }
-            <button type="button" class="btn btn-secondary" (click)="loadPeriods()" [disabled]="periodBusy()">Yenile</button>
+            <button type="button" class="btn btn-secondary" (click)="loadPeriods(); loadChecklist()" [disabled]="periodBusy()">Yenile</button>
         </div>
         @if (periodBusy()) { <p role="status">Dönem kaydı işleniyor…</p> }
         @if (periodError()) { <p class="form-error" role="alert">{{ periodError() }}</p> }
+        <h2>Dönem kontrol listesi</h2>
+        @if (checklistLoading()) {
+            <p role="status">Bekleyen muhasebe kayıtları yükleniyor…</p>
+        } @else if (checklistError()) {
+            <p class="form-error" role="alert">{{ checklistError() }}</p>
+            <button type="button" class="btn btn-secondary" (click)="loadChecklist()">Yeniden dene</button>
+        } @else if (checklist(); as pending) {
+            <p>{{ pending.draftJournalCount }} taslak fiş · {{ pending.pendingInvoiceCount }} işlenmiş fişi olmayan kesinleşmiş alış faturası</p>
+            @if (pending.draftJournalCount > pending.draftJournals.length || pending.pendingInvoiceCount > pending.pendingInvoices.length) {
+                <p>Her listede ilk 50 kayıt gösteriliyor.</p>
+            }
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>Taslak fiş</th><th>Tarih</th><th>Açıklama</th></tr></thead>
+                    <tbody>
+                        @for (journal of pending.draftJournals; track journal.id) {
+                            <tr>
+                                <td><button type="button" class="btn btn-secondary" (click)="viewChecklistJournal(journal.id)" [disabled]="checklistJournalBusy()">{{ journal.voucherNo }}</button></td>
+                                <td>{{ journal.entryDateUtc | date:'mediumDate' }}</td>
+                                <td>{{ journal.description || '—' }}</td>
+                            </tr>
+                        } @empty { <tr><td colspan="3">Bekleyen taslak fiş yok.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            @if (checklistJournalBusy()) { <p role="status">Fiş yükleniyor…</p> }
+            @if (checklistJournal(); as entry) {
+                <div class="table-container">
+                    <p>{{ entry.voucherNo }} · {{ entry.totalDebit | number:'1.2-2' }} borç / {{ entry.totalCredit | number:'1.2-2' }} alacak</p>
+                    <table class="data-table">
+                        <thead><tr><th>Hesap</th><th>Borç</th><th>Alacak</th></tr></thead>
+                        <tbody>
+                            @for (line of entry.lines; track line.id) {
+                                <tr><td>{{ line.chartOfAccountCode }} {{ line.chartOfAccountName }}</td>
+                                    <td>{{ line.debit | number:'1.2-2' }}</td><td>{{ line.credit | number:'1.2-2' }}</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                    <button type="button" class="btn btn-secondary" (click)="checklistJournal.set(null)" [disabled]="checklistJournalBusy()">Kapat</button>
+                    <button type="button" class="btn btn-primary" (click)="postChecklistJournal()"
+                        [disabled]="checklistJournalBusy() || selectedPeriod()?.isClosed || entry.status !== journalStatuses.Draft">Fişi işle</button>
+                </div>
+            }
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>Alış faturası</th><th>Tedarikçi</th><th>Tutar</th><th>Fiş durumu</th></tr></thead>
+                    <tbody>
+                        @for (invoice of pending.pendingInvoices; track invoice.id) {
+                            <tr>
+                                <td><a class="row-link" [routerLink]="['/invoices', invoice.invoiceType === archiveInvoiceType ? 'earsiv' : 'efatura']"
+                                    [queryParams]="{ invoiceId: invoice.id }">{{ invoice.invoiceNumber || 'Fatura detayı' }}</a></td>
+                                <td>{{ invoice.supplierName }}</td><td>{{ invoice.grandTotal | currency:invoice.currency }}</td>
+                                <td>{{ invoice.journalStatus === journalStatuses.Draft ? 'Taslak' : invoice.journalStatus === journalStatuses.Reversed ? 'Ters kayıt' : 'Fiş yok' }}</td>
+                            </tr>
+                        } @empty { <tr><td colspan="4">Bekleyen alış faturası yok.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <h2>Dönem kilidi geçmişi</h2>
         <div class="table-container">
             <table class="data-table">
                 <thead><tr><th>Dönem</th><th>Durum</th><th>Son işlem</th><th>Kullanıcı</th><th>Gerekçe</th></tr></thead>
