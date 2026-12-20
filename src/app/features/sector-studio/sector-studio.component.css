@@ -147,8 +147,8 @@
 }
 
 .mode-tab:not(.active) .mode-count {
-  background: rgba(185, 255, 102, 0.16);
-  color: #B9FF66;
+  background: var(--tone-ok-bg);
+  color: var(--accent-text);
 }
 
 .btn-lime {
@@ -305,7 +305,7 @@
 }
 
 .card-head h2 .material-icons-outlined {
-  color: var(--accent-color, #b9ff66);
+  color: var(--accent-text);
   font-size: 20px;
 }
 
@@ -320,13 +320,13 @@
   border-radius: 10px;
   font-size: 0.84rem;
   font-weight: 700;
-  background: rgba(185, 255, 102, 0.14);
-  color: var(--primary-400);
+  background: var(--tone-ok-bg);
+  color: var(--accent-text);
 }
 
 .kpi-chip--warn {
-  background: rgba(220, 111, 49, 0.16);
-  color: #f59e0b;
+  background: var(--tone-warn-bg);
+  color: var(--tone-warn-fg);
 }
 
 .inline-form {
@@ -415,7 +415,7 @@
 }
 
 .txt-danger {
-  color: #ef4444;
+  color: var(--danger);
 }
 
 .list-right {
@@ -448,24 +448,24 @@
 }
 
 .mini-btn--ok {
-  background: rgba(78, 149, 106, 0.2);
-  border-color: rgba(78, 149, 106, 0.5);
-  color: #86efac;
+  background: var(--tone-ok-bg);
+  border-color: color-mix(in srgb, var(--tone-ok-fg) 45%, var(--border-color));
+  color: var(--tone-ok-fg);
 }
 
 .mini-btn--add {
-  background: rgba(185, 255, 102, 0.16);
-  border-color: rgba(185, 255, 102, 0.42);
-  color: var(--primary-400);
+  background: var(--tone-ok-bg);
+  border-color: color-mix(in srgb, var(--primary-500) 45%, var(--border-color));
+  color: var(--accent-text);
 }
 
 .plate-badge {
   display: inline-block;
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(61, 85, 182, 0.25);
-  border: 1px solid rgba(61, 85, 182, 0.5);
-  color: #93c5fd;
+  background: var(--tone-info-bg);
+  border: 1px solid color-mix(in srgb, var(--tone-info-fg) 45%, var(--border-color));
+  color: var(--tone-info-fg);
   font-size: 0.76rem;
   font-weight: 700;
   margin-right: 4px;
@@ -476,13 +476,13 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  background: rgba(220, 111, 49, 0.18);
-  color: #fdba74;
+  background: var(--tone-warn-bg);
+  color: var(--tone-warn-fg);
 }
 
 .status-tag.done {
-  background: rgba(78, 149, 106, 0.2);
-  color: #86efac;
+  background: var(--tone-ok-bg);
+  color: var(--tone-ok-fg);
 }
 
 .calc-grid {
@@ -676,7 +676,7 @@
   height: 20px;
   border-radius: 6px;
   border: none;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--border-color);
   color: var(--text-primary);
   cursor: pointer;
   font-weight: 700;
@@ -685,7 +685,7 @@
 .progress-bar {
   height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--border-color);
   overflow: hidden;
 }
 
@@ -721,28 +721,28 @@
 }
 
 .kpi-chip--danger {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
 }
 
 .card-alert {
-  border-color: rgba(239, 68, 68, 0.55) !important;
-  background: rgba(239, 68, 68, 0.06) !important;
+  border-color: color-mix(in srgb, var(--tone-danger-fg) 55%, var(--border-color)) !important;
+  background: var(--tone-danger-bg) !important;
 }
 
 .card-selected {
-  box-shadow: 0 0 0 2px #b9ff66;
+  box-shadow: 0 0 0 2px var(--primary-500);
 }
 
 .status-tag.danger {
-  background: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
 }
 
 .mini-btn--danger {
-  background: rgba(239, 68, 68, 0.16);
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #fca5a5;
+  background: var(--tone-danger-bg);
+  border-color: color-mix(in srgb, var(--tone-danger-fg) 45%, var(--border-color));
+  color: var(--tone-danger-fg);
 }
 
 .dual-input {
@@ -775,18 +775,18 @@
 .check-pill {
   padding: 4px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  background: rgba(239, 68, 68, 0.14);
-  color: #fca5a5;
+  border: 1px solid color-mix(in srgb, var(--tone-danger-fg) 45%, var(--border-color));
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .check-pill.ok {
-  border-color: rgba(78, 149, 106, 0.5);
-  background: rgba(78, 149, 106, 0.18);
-  color: #86efac;
+  border-color: color-mix(in srgb, var(--tone-ok-fg) 45%, var(--border-color));
+  background: var(--tone-ok-bg);
+  color: var(--tone-ok-fg);
 }
 
 .split-transfer-bar {

@@ -93,7 +93,7 @@ import { buildSafeCsv } from '../../core/security/security.util';
                     }
                   </td>
                   <td>
-                    <div class="strong-txt" style="color: #B9FF66">₺{{ inv.totalAmount.toLocaleString('tr-TR') }}</div>
+                    <div class="strong-txt" style="color: var(--accent-text)">₺{{ inv.totalAmount.toLocaleString('tr-TR') }}</div>
                     <div class="muted-txt">KDV: ₺{{ inv.vatAmount.toLocaleString('tr-TR') }}</div>
                   </td>
                   <td>
@@ -101,7 +101,7 @@ import { buildSafeCsv } from '../../core/security/security.util';
                       {{ inv.status }}
                     </span>
                     @if (inv.postedToStock) { <div class="muted-txt">✓ Alış &amp; Stoğa İşlendi</div> }
-                    @if (inv.rejectReason) { <div class="muted-txt" style="color:#fca5a5">Gerekçe: {{ inv.rejectReason }}</div> }
+                    @if (inv.rejectReason) { <div class="muted-txt" style="color: var(--tone-danger-fg)">Gerekçe: {{ inv.rejectReason }}</div> }
                   </td>
                   <td style="text-align:right">
                     @if (inv.status === 'Yanıt Bekliyor') {
@@ -144,10 +144,10 @@ import { buildSafeCsv } from '../../core/security/security.util';
     .erp-page { display: flex; flex-direction: column; gap: 18px; }
     .erp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
     .erp-title { margin: 0 0 4px; font-size: 1.45rem; font-weight: 800; }
-    .curly { color: #B9FF66; margin-left: 6px; }
+    .curly { color: var(--accent-text); margin-left: 6px; }
     .erp-sub { margin: 0; font-size: 0.86rem; color: var(--text-secondary); }
     .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-    .kpi-box { padding: 14px 16px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-left: 3px solid var(--accent, #B9FF66); }
+    .kpi-box { padding: 14px 16px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-left: 3px solid var(--accent, var(--primary-500)); }
     .kpi-lbl { display: block; font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 4px; }
     .kpi-num { display: block; font-size: 1.25rem; font-weight: 800; }
     .kpi-box small { font-size: 0.72rem; color: var(--text-secondary); }
@@ -156,7 +156,7 @@ import { buildSafeCsv } from '../../core/security/security.util';
     .search-wrap input { background: transparent; border: none; color: var(--text-primary); outline: none; width: 100%; font-size: 0.85rem; }
     .pill-filters { display: flex; gap: 8px; flex-wrap: wrap; }
     .filter-pill { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-    .filter-pill.active { background: rgba(185,255,102,0.16); border-color: #B9FF66; color: #B9FF66; }
+    .filter-pill.active { background: color-mix(in srgb, var(--primary-500) 14%, var(--bg-card)); border-color: var(--primary-500); color: var(--accent-text); }
     .table-card { border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-color); overflow: hidden; }
     .table-responsive { overflow-x: auto; }
     .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -164,18 +164,18 @@ import { buildSafeCsv } from '../../core/security/security.util';
     .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
     .strong-txt { font-weight: 700; }
     .muted-txt { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
-    .scen-chip { display: inline-block; margin-top: 3px; font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; background: rgba(148,163,184,0.16); color: #cbd5e1; font-weight: 700; }
-    .scen-chip.ticari { background: rgba(69,155,190,0.18); color: #7dd3fc; }
-    .day-chip { display: inline-block; margin-top: 3px; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; background: rgba(245,158,11,0.18); color: #fcd34d; font-weight: 700; }
-    .day-chip.urgent { background: rgba(239,68,68,0.22); color: #fca5a5; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(245,158,11,0.16); color: #fcd34d; }
-    .badge.ok { background: rgba(34,197,94,0.16); color: #86efac; }
-    .badge.rej { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .scen-chip { display: inline-block; margin-top: 3px; font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; background: var(--bg-elevated); color: var(--text-secondary); font-weight: 700; }
+    .scen-chip.ticari { background: var(--tone-info-bg); color: var(--tone-info-fg); }
+    .day-chip { display: inline-block; margin-top: 3px; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; background: var(--tone-warn-bg); color: var(--tone-warn-fg); font-weight: 700; }
+    .day-chip.urgent { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--tone-warn-bg); color: var(--tone-warn-fg); }
+    .badge.ok { background: var(--tone-ok-bg); color: var(--tone-ok-fg); }
+    .badge.rej { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
     .row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; }
     .act-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 9px; background: var(--bg-elevated); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 0.76rem; font-weight: 700; cursor: pointer; }
     .act-btn .material-icons-outlined { font-size: 15px; }
     .act-lime { background: #B9FF66; border-color: #B9FF66; color: #0b0f17; }
-    .act-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    .act-danger { background: var(--tone-danger-bg); border-color: color-mix(in srgb, var(--tone-danger-fg) 42%, var(--border-color)); color: var(--tone-danger-fg); }
     .reject-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4); }
     .reject-bar input { margin-left: 10px; padding: 7px 10px; border-radius: 9px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); min-width: 260px; }
   `]

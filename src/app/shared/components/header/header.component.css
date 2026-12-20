@@ -698,9 +698,10 @@
     font-size: 0.65rem;
     padding: 1px 5px;
     border-radius: 5px;
-    background: rgba(0, 0, 0, 0.25);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
     color: inherit;
-    opacity: 0.85;
+    opacity: 0.9;
 }
 @media (max-width: 1120px) {
     .ai-copilot-txt, .ai-copilot-kbd { display: none; }
@@ -807,7 +808,7 @@
 }
 
 .sector-dd-all > .material-icons-outlined:first-child {
-    color: #b9ff66;
+    color: var(--accent-text);
 }
 
 .sector-dd-copy {
@@ -826,7 +827,7 @@
 }
 
 .sector-dd-check {
-    color: #b9ff66;
+    color: var(--accent-text);
     font-size: 18px;
 }
 
