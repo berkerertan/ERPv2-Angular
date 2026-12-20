@@ -23,6 +23,7 @@ export interface Invoice {
     salesOrderId?: string;
     purchaseOrderId?: string;
     purchaseReceiptId?: string;
+    purchasePayableReconciled?: boolean;
 
     // Tarihler
     issueDate: string;
@@ -147,4 +148,5 @@ export interface InvoiceDetailDto {
     supplierName?: string;
     canReopenPurchase?: boolean;
     purchaseJournalEntryId?: string | null;
+    canReconcilePurchasePayable?: boolean;
 }

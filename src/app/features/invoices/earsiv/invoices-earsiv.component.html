@@ -433,6 +433,12 @@
         @if (selectedInvoice()!.invoice.notes) {
         <div class="inv-notes"><strong>Not:</strong> {{ selectedInvoice()!.invoice.notes }}</div>
         }
+        @if (selectedInvoice()!.invoice.purchasePayableReconciled) {
+            <p>Cari borç, alış faturasıyla uzlaştırıldı.</p>
+        } @else if (selectedInvoice()!.canReconcilePurchasePayable) {
+            <button type="button" class="btn btn-secondary" [disabled]="!!recordingPurchaseId()"
+                (click)="reconcilePurchasePayable(selectedInvoice()!.invoice.id)">Cari borcu uzlaştır</button>
+        }
         @if (selectedInvoice()!.invoice.invoiceCategory === invoiceCategories.Alis &&
             selectedInvoice()!.invoice.status === invoiceStatuses.Approved && selectedInvoice()!.invoice.currency === 'TRY') {
             <app-purchase-journal [detail]="selectedInvoice()!" (journalCreated)="linkPurchaseJournal($event)" />

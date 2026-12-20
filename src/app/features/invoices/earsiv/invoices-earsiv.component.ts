@@ -308,7 +308,7 @@ export class InvoicesEArsivComponent implements OnInit {
         if (this.recordingPurchaseId()) return;
         const confirmed = await this.confirmService.confirm({
             title: 'Alış faturasını kesinleştir',
-            message: 'Tedarikçi faturası iç kayda alınacak. Taslak daha sonra silinemez.',
+            message: 'Tedarikçi faturası iç kayda alınacak. Siparişe bağlı TL faturalarında cari borç, fatura tutarıyla uzlaştırılacak.',
             confirmText: 'Kesinleştir',
             type: 'primary'
         });
@@ -317,7 +317,8 @@ export class InvoicesEArsivComponent implements OnInit {
         this.invoiceService.recordPurchase(id).subscribe({
             next: invoice => {
                 this.recordingPurchaseId.set(null);
-                this.selectedInvoice.update(detail => detail?.invoice.id === id ? { ...detail, invoice, canReopenPurchase: true } : detail);
+                this.selectedInvoice.update(detail => detail?.invoice.id === id ?
+                    { ...detail, invoice, canReopenPurchase: true, canReconcilePurchasePayable: false } : detail);
                 this.loadInvoices();
                 this.toastService.success('Başarılı', 'Alış faturası kesinleştirildi.');
             },
@@ -334,6 +335,30 @@ export class InvoicesEArsivComponent implements OnInit {
         this.showReopenPurchase.set(false);
     }
 
+    async reconcilePurchasePayable(id: string): Promise<void> {
+        if (this.recordingPurchaseId()) return;
+        const confirmed = await this.confirmService.confirm({
+            title: 'Cari borcu uzlaştır',
+            message: 'Siparişe bağlı alış faturası ile mal kabulü borcu arasındaki fark cari hesaba işlenecek.',
+            confirmText: 'Uzlaştır',
+            type: 'primary'
+        });
+        if (!confirmed || this.recordingPurchaseId()) return;
+        this.recordingPurchaseId.set(id);
+        this.invoiceService.reconcilePurchasePayable(id).subscribe({
+            next: invoice => {
+                this.recordingPurchaseId.set(null);
+                this.selectedInvoice.update(detail => detail?.invoice.id === id ?
+                    { ...detail, invoice, canReconcilePurchasePayable: false } : detail);
+                this.toastService.success('Başarılı', 'Fatura cari hesapla uzlaştırıldı.');
+            },
+            error: err => {
+                this.recordingPurchaseId.set(null);
+                this.toastService.error('Hata', err.error?.detail || (typeof err.error === 'string' ? err.error : 'Cari borç uzlaştırılamadı.'));
+            }
+        });
+    }
+
     reopenPurchase(id: string): void {
         const reason = this.reopenReason.trim();
         if (!reason || reason.length > 350 || this.recordingPurchaseId()) return;
@@ -343,7 +368,8 @@ export class InvoicesEArsivComponent implements OnInit {
                 this.recordingPurchaseId.set(null);
                 this.showReopenPurchase.set(false);
                 this.reopenReason = '';
-                this.selectedInvoice.update(detail => detail?.invoice.id === id ? { ...detail, invoice, canReopenPurchase: false } : detail);
+                this.selectedInvoice.update(detail => detail?.invoice.id === id ?
+                    { ...detail, invoice, canReopenPurchase: false, canReconcilePurchasePayable: false } : detail);
                 this.loadInvoices();
                 this.toastService.success('Başarılı', 'Alış faturası taslağa döndürüldü.');
             },

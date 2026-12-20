@@ -115,6 +115,10 @@ export class InvoiceService {
         return this.http.post<Invoice>(`${this.apiUrl}/${id}/record-purchase`, {});
     }
 
+    reconcilePurchasePayable(id: string): Observable<Invoice> {
+        return this.http.post<Invoice>(`${this.apiUrl}/${id}/reconcile-purchase-payable`, {});
+    }
+
     reopenPurchase(id: string, reason: string): Observable<Invoice> {
         return this.http.post<Invoice>(`${this.apiUrl}/${id}/reopen-purchase`, { reason });
     }
