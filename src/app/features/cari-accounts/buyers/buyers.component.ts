@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CariAccountService } from '../../../core/services/cari-account.service';
-import { BuyerDebtItemsBatchImportResult, BuyerRiskSummaryItem } from '../../../core/models/cari-account.model';
+import { BuyerDebtItemsBatchImportResult, BuyerRiskSummaryItem, BuyerRiskSummaryResponse } from '../../../core/models/cari-account.model';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../core/services/toast.service';
 import { DEMO_BUYER_EXTRA } from '../../../core/mock/demo-data';
@@ -53,6 +53,7 @@ export class BuyersComponent implements OnInit {
     showModal = signal(false);
     editingAccount = signal<BuyerAccountView | null>(null);
     riskLoading = signal(false);
+    riskSummary = signal<BuyerRiskSummaryResponse | null>(null);
 
     exportingId = signal<string | null>(null);
 
@@ -91,6 +92,7 @@ export class BuyersComponent implements OnInit {
         this.riskLoading.set(true);
         this.cariService.getBuyerRiskSummary(100).subscribe({
             next: (summary) => {
+                this.riskSummary.set(summary);
                 const map = new Map(summary.items.map(item => [item.cariAccountId, item]));
                 this.riskMap.set(map);
                 this.accounts.update(items => items.map(item => this.mapAccount(item, map.get(item.id))));
@@ -147,9 +149,9 @@ export class BuyersComponent implements OnInit {
     get totalSalesSum() { return this.accounts().reduce((s, a) => s + a.totalSales, 0); }
     get totalPaymentsSum() { return this.accounts().reduce((s, a) => s + a.totalPayments, 0); }
     get totalDebtSum() { return this.accounts().reduce((s, a) => s + a.remainingDebt, 0); }
-    get riskyCount() { return this.accounts().filter(a => a.severity !== 'stable').length; }
-    get criticalCount() { return this.accounts().filter(a => a.severity === 'critical').length; }
-    get totalOverdueAmount() { return this.accounts().reduce((s, a) => s + a.overdueAmount, 0); }
+    get riskyCount() { return this.riskSummary()?.riskyBuyerCount ?? 0; }
+    get criticalCount() { return this.riskSummary()?.criticalBuyerCount ?? 0; }
+    get totalOverdueAmount() { return this.riskSummary()?.totalOverdueAmount ?? 0; }
 
     openAddModal(): void {
         this.editingAccount.set(null);

@@ -25,7 +25,7 @@
                 <span class="material-icons-outlined">shopping_bag</span>
             </div>
             <div class="stat-info">
-                <span class="stat-value">{{ accounts().length }}</span>
+                <span class="stat-value">{{ riskSummary()?.totalBuyerCount ?? accounts().length }}</span>
                 <span class="stat-label">Toplam Alici</span>
             </div>
         </div>
@@ -43,7 +43,7 @@
                 <span class="material-icons-outlined">warning_amber</span>
             </div>
             <div class="stat-info">
-                <span class="stat-value">{{ riskyCount }}</span>
+                <span class="stat-value">{{ riskSummary() ? riskyCount : "—" }}</span>
                 <span class="stat-label">Riskli</span>
             </div>
         </div>
@@ -52,7 +52,7 @@
                 <span class="material-icons-outlined">error</span>
             </div>
             <div class="stat-info">
-                <span class="stat-value">{{ criticalCount }}</span>
+                <span class="stat-value">{{ riskSummary() ? criticalCount : "—" }}</span>
                 <span class="stat-label">Kritik</span>
             </div>
         </div>
@@ -61,7 +61,7 @@
                 <span class="material-icons-outlined">account_balance_wallet</span>
             </div>
             <div class="stat-info">
-                <span class="stat-value">?{{ totalOverdueAmount.toLocaleString('tr-TR') }}</span>
+                <span class="stat-value">{{ riskSummary() ? totalOverdueAmount.toLocaleString('tr-TR') + ' TL' : '—' }}</span>
                 <span class="stat-label">Toplam Geciken</span>
             </div>
         </div>
@@ -74,7 +74,7 @@
             <strong>{{ criticalCount }} kritik alici tespit edildi</strong>
             <span>Geciken borcu veya limit kullanimi yuksek olan musterileri once takip edin.</span>
         </div>
-        <div class="risk-alert-amount">?{{ totalOverdueAmount.toLocaleString('tr-TR') }}</div>
+        <div class="risk-alert-amount">{{ riskSummary() ? totalOverdueAmount.toLocaleString('tr-TR') + ' TL' : '—' }}</div>
     </div>
     }
 
