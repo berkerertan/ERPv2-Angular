@@ -41,6 +41,8 @@ import { InvoiceType } from '../models/invoice.model';
 import { environment } from '../../../environments/environment';
 
 // ── Demo / Yerel Kurulum Önizleme kullanıcı kontrolü ───────────────────────────
+const demoCariStatus = new Map<string, boolean>();
+
 function isDemoUser(): boolean {
     try {
         const token = localStorage.getItem('multifo_token');
@@ -219,6 +221,22 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
 
     // ── CARİ HESAPLAR ─────────────────────────────────────────────────────────
     if (path.startsWith('/api/cari-accounts')) {
+        const statusParam = req.params.get('isActive');
+        if (method === 'PUT' && path.endsWith('/status')) {
+            const id = path.split('/').slice(-2)[0];
+            demoCariStatus.set(id, (req.body as {isActive: boolean}).isActive);
+            return ok(null);
+        }
+        const list = (accounts: typeof DEMO_CARIS) => {
+            const q = (req.params.get('q') || '').toLocaleLowerCase('tr');
+            const page = Number(req.params.get('page') || 1);
+            const pageSize = Number(req.params.get('pageSize') || 50);
+            return accounts.map(account => ({
+                ...account, isActive: demoCariStatus.get(account.id) ?? true
+            })).filter(account => (!statusParam || String(account.isActive) === statusParam) &&
+                [account.name, account.code].some(value => value.toLocaleLowerCase('tr').includes(q)))
+                .slice((page - 1) * pageSize, page * pageSize);
+        };
         // Buyer Risk Summary (Bildirimler & Alıcı Risk Paneli)
         if (path.includes('/buyers/risk-summary')) {
             const limit = parseInt(req.params.get('limit') || '20', 10) || 20;
@@ -231,9 +249,9 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
                     cariAccountId: buyer.id, cariAccountCode: buyer.code || '', cariAccountName: buyer.name,
                     currentBalance: buyer.currentBalance, riskLimit: buyer.riskLimit, maturityDays: buyer.maturityDays,
                     overdueAmount: 0, maxOverdueDays: 0, riskUsageRate: 0, severity: 'stable' as const,
-                    ...risk, ...DEMO_BUYER_EXTRA[buyer.id], type: buyer.type, supplierLeadTimeDays: 0
+                    ...risk, ...DEMO_BUYER_EXTRA[buyer.id], type: buyer.type, supplierLeadTimeDays: 0, isActive: demoCariStatus.get(buyer.id) ?? true
                 };
-            }).filter(item => (!severity || item.severity === severity) &&
+            }).filter(item => (!statusParam || String(item.isActive) === statusParam) && (!severity || item.severity === severity) &&
                 [item.cariAccountCode, item.cariAccountName, item.phone || ''].some(value => value.toLocaleLowerCase('tr').includes(q)));
             return ok({
                 ...DEMO_BUYER_RISK_SUMMARY,
@@ -246,8 +264,8 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
         if (path.includes('/suppliers/suggest')) { return ok(suggestCari(DEMO_SUPPLIERS, req.params.get('q'))); }
         if (path.includes('/suggest'))           { return ok(suggestCari(DEMO_CARIS,     req.params.get('q'))); }
 
-        if (path.endsWith('/buyers'))    return ok(DEMO_BUYERS);
-        if (path.endsWith('/suppliers')) return ok(DEMO_SUPPLIERS);
+        if (path.endsWith('/buyers'))    return ok(list(DEMO_BUYERS));
+        if (path.endsWith('/suppliers')) return ok(list(DEMO_SUPPLIERS));
 
         if (method === 'POST') return ok(`"${newMockId()}"`);
 

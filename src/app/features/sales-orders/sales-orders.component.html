@@ -188,7 +188,7 @@
                     <select class="form-input" [(ngModel)]="formData.customerCariAccountId">
                         <option value="">-- Musteri Secin --</option>
                         @for (b of buyers(); track b.id) {
-                        <option [value]="b.id">{{ b.name }}{{ b.code ? ' (' + b.code + ')' : '' }}</option>
+                        <option [value]="b.id" [disabled]="b.isActive === false">{{ b.name }}{{ b.code ? ' (' + b.code + ')' : '' }}{{ b.isActive === false ? ' (Pasif)' : '' }}</option>
                         }
                     </select>
                 </div>

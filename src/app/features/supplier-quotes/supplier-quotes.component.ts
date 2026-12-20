@@ -77,7 +77,7 @@ export class SupplierQuotesComponent implements OnInit {
     }
 
     private loadLookups(): void {
-        this.cariService.getSuppliers().subscribe(data => this.suppliers.set(data));
+        this.cariService.getSuppliers({ isActive: true }).subscribe(data => this.suppliers.set(data));
         this.warehouseService.getAll().subscribe(data => {
             const mapped = data.map(x => ({ id: x.id, name: x.name }));
             this.warehouses.set(mapped);

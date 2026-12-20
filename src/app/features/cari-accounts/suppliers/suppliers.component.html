@@ -26,7 +26,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value">{{ accounts().length }}</span>
-                <span class="stat-label">Toplam Tedarikci</span>
+                <span class="stat-label">Sayfadaki tedarikçi</span>
             </div>
         </div>
         <div class="stat-card">
@@ -35,7 +35,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value">{{ activeCount }}</span>
-                <span class="stat-label">Aktif</span>
+                <span class="stat-label">Sayfadaki aktif</span>
             </div>
         </div>
         <div class="stat-card">
@@ -53,7 +53,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value">?{{ (totalBalance * -1).toLocaleString('tr-TR') }}</span>
-                <span class="stat-label">Toplam Borc</span>
+                <span class="stat-label">Sayfadaki borç</span>
             </div>
         </div>
     </div>
@@ -61,15 +61,16 @@
     <div class="toolbar">
         <div class="toolbar-search">
             <span class="material-icons-outlined search-icon">search</span>
-            <input type="text" placeholder="Firma, yetkili, telefon veya sehir ara..." [(ngModel)]="searchTerm" />
+            <input type="text" placeholder="Firma, yetkili, telefon veya sehir ara..." [ngModel]="searchTerm" (ngModelChange)="searchTerm = $event; changePage(1)" />
         </div>
-        <select class="toolbar-filter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <select class="toolbar-filter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); changePage(1)">
             <option value="all">Tum Durumlar</option>
             <option value="active">Aktif</option>
             <option value="inactive">Pasif</option>
         </select>
     </div>
 
+    @if (loading()) { <p role="status">Tedarikçiler yükleniyor...</p> }
     <div class="table-container">
         <table class="data-table">
             <thead>
@@ -112,13 +113,23 @@
                         <div class="actions-cell" (click)="$event.stopPropagation()">
                             <button class="action-btn view" title="Detay" (click)="viewDetail(a)"><span class="material-icons-outlined">visibility</span></button>
                             <button class="action-btn edit" title="Duzenle" (click)="openEditModal(a)"><span class="material-icons-outlined">edit</span></button>
+                            <button class="action-btn" [title]="a.isActive ? 'Pasife al' : 'Aktife al'" (click)="toggleStatus(a.id)" [disabled]="!!statusUpdating()">
+                                <span class="material-icons-outlined">{{ a.isActive ? 'block' : 'check_circle' }}</span>
+                            </button>
                             <button class="action-btn delete" title="Sil" (click)="deleteAccount(a.id)"><span class="material-icons-outlined">delete</span></button>
                         </div>
                     </td>
                 </tr>
+                } @empty {
+                    @if (!loading()) { <tr><td colspan="9">Tedarikçi bulunamadı.</td></tr> }
                 }
             </tbody>
         </table>
+    </div>
+    <div class="toolbar" aria-label="Tedarikçi sayfaları">
+        <button class="btn btn-secondary" [disabled]="page() === 1 || loading()" (click)="changePage(page() - 1)">Önceki</button>
+        <span>Sayfa {{ page() }}</span>
+        <button class="btn btn-secondary" [disabled]="!hasMore() || loading()" (click)="changePage(page() + 1)">Sonraki</button>
     </div>
 </div>
 

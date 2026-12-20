@@ -1,4 +1,4 @@
-﻿<div class="page-container">
+<div class="page-container">
     <div class="page-header">
         <div>
             <h1 class="page-title">Satın Alma Siparişleri</h1>
@@ -638,7 +638,7 @@
                     <select class="form-input" [(ngModel)]="formData.supplierCariAccountId">
                         <option value="">-- Tedarikçi Seçin --</option>
                         @for (s of suppliers(); track s.id) {
-                        <option [value]="s.id">{{ s.name }}{{ s.code ? ' (' + s.code + ')' : '' }}</option>
+                        <option [value]="s.id" [disabled]="s.isActive === false && s.id !== formData.supplierCariAccountId">{{ s.name }}{{ s.code ? ' (' + s.code + ')' : '' }}{{ s.isActive === false ? ' (Pasif)' : '' }}</option>
                         }
                     </select>
                 </div>

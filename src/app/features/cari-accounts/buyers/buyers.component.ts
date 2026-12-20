@@ -53,6 +53,7 @@ export class BuyersComponent implements OnInit {
     searchTerm = '';
     sortColumn = '';
     sortDir: 'asc' | 'desc' = 'asc';
+    statusUpdating = signal<string | null>(null);
     statusFilter = signal<'all' | 'active' | 'inactive'>('all');
     riskFilter = signal<'all' | BuyerRiskSeverity>('all');
     showModal = signal(false);
@@ -92,7 +93,7 @@ export class BuyersComponent implements OnInit {
         const version = ++this.loadVersion;
         const severity = this.riskFilter();
         this.riskLoading.set(true);
-        this.cariService.getBuyerRiskSummary(50, this.page(), this.searchTerm, severity === 'all' ? '' : severity).subscribe({
+        this.cariService.getBuyerRiskSummary(50, this.page(), this.searchTerm, severity === 'all' ? '' : severity, this.statusFilter() === 'all' ? undefined : this.statusFilter() === 'active').subscribe({
             next: (summary) => {
                 if (version !== this.loadVersion) return;
                 this.riskSummary.set(summary);
@@ -214,7 +215,21 @@ export class BuyersComponent implements OnInit {
     }
 
     toggleStatus(id: string): void {
-        this.accounts.update(items => items.map(a => a.id === id ? { ...a, isActive: !a.isActive } : a));
+        const account = this.accounts().find(item => item.id === id);
+        if (!account || this.statusUpdating()) return;
+        const nextStatus = !account.isActive;
+        this.statusUpdating.set(id);
+        this.cariService.setStatus(id, nextStatus).subscribe({
+            next: () => {
+                this.statusUpdating.set(null);
+                this.changePage(1);
+                this.toastService.success('Cari durumu', nextStatus ? 'Cari aktif hale getirildi.' : 'Cari pasife alındı.');
+            },
+            error: () => {
+                this.statusUpdating.set(null);
+                this.toastService.error('Hata', 'Cari durumu güncellenemedi.');
+            }
+        });
     }
 
     async deleteAccount(id: string): Promise<void> {

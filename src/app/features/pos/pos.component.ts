@@ -179,7 +179,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     private loadBuyers(): void {
-        this.cariAccountService.getBuyers().subscribe({
+        this.cariAccountService.getBuyers({ isActive: true }).subscribe({
             next: (data) => {
                 this.buyers = data.map(b => ({
                     id: b.id,

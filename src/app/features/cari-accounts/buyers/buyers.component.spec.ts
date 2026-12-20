@@ -14,17 +14,18 @@ describe('Alıcı risk listesi', () => {
         const second = new Subject<BuyerRiskSummaryResponse>();
         const getBuyerRiskSummary = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(second).mockReturnValue(of());
         const update = vi.fn(() => of(undefined));
+        const setStatus = vi.fn(() => of(undefined));
         TestBed.configureTestingModule({ providers: [
             { provide: ConfirmService, useValue: {} },
-            { provide: ToastService, useValue: {} }
+            { provide: ToastService, useValue: { success: vi.fn() } }
         ] });
         const component = TestBed.runInInjectionContext(() => new BuyersComponent(
-            {} as Router, { getBuyerRiskSummary, update } as unknown as CariAccountService));
+            {} as Router, { getBuyerRiskSummary, update, setStatus } as unknown as CariAccountService));
         component.ngOnInit();
         component.searchTerm = 'RISK';
         component.riskFilter.set('critical');
         component.changePage(2);
-        expect(getBuyerRiskSummary).toHaveBeenLastCalledWith(50, 2, 'RISK', 'critical');
+        expect(getBuyerRiskSummary).toHaveBeenLastCalledWith(50, 2, 'RISK', 'critical', undefined);
         const summary: BuyerRiskSummaryResponse = {
             totalBuyerCount: 100, riskyBuyerCount: 70, criticalBuyerCount: 60,
             totalCurrentBalance: 5000, totalOverdueAmount: 3000, filteredBuyerCount: 60,
@@ -47,5 +48,9 @@ describe('Alıcı risk listesi', () => {
             name: 'Yeni isim', phone: '123', riskLimit: 50, maturityDays: 10,
             type: 3, supplierLeadTimeDays: 12, email: 'test@example.com', notes: 'Mevcut not'
         }));
+        component.statusFilter.set('active');
+        component.toggleStatus('buyer-51');
+        expect(setStatus).toHaveBeenCalledWith('buyer-51', false);
+        expect(getBuyerRiskSummary).toHaveBeenLastCalledWith(50, 1, 'RISK', 'critical', true);
     });
 });

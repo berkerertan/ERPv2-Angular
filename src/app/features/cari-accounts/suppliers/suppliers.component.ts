@@ -27,6 +27,7 @@ export class SuppliersComponent implements OnInit {
     searchTerm = '';
     sortColumn = '';
     sortDir: 'asc' | 'desc' = 'asc';
+    statusUpdating = signal<string | null>(null);
     statusFilter = signal<'all' | 'active' | 'inactive'>('all');
     showModal = signal(false);
     showDetailModal = signal(false);
@@ -47,6 +48,10 @@ export class SuppliersComponent implements OnInit {
     };
 
     accounts = signal<any[]>([]);
+    page = signal(1);
+    hasMore = signal(false);
+    loading = signal(false);
+    private loadVersion = 0;
 
     constructor(private cariService: CariAccountService, private router: Router) {}
 
@@ -54,31 +59,50 @@ export class SuppliersComponent implements OnInit {
         this.loadAccounts();
     }
 
+    changePage(page: number): void {
+        this.page.set(page);
+        this.loadAccounts();
+    }
+
     loadAccounts(): void {
-        this.cariService.getSuppliers().subscribe({
-            next: (data) => this.accounts.set(data.map(a => ({
-                id: a.id,
-                code: a.code || '',
-                name: a.name,
-                phone: a.phone ?? '',
-                email: a.email ?? '',
-                address: a.address ?? '',
-                taxNumber: a.taxNumber ?? '',
-                taxOffice: a.taxOffice ?? '',
-                city: a.city ?? '',
-                contactPerson: a.contactPerson ?? '',
-                supplierLeadTimeDays: a.supplierLeadTimeDays ?? 0,
-                type: a.type, riskLimit: a.riskLimit, maturityDays: a.maturityDays, notes: a.notes ?? '',
-                balance: a.currentBalance,
-                totalPurchase: 0,
-                totalPayments: 0,
-                remainingDebt: Math.abs(a.currentBalance),
-                orderCount: 0,
-                lastOrder: '-',
-                isActive: true,
-                rating: 0
-            }))),
-            error: () => this.toastService.error('Hata', 'Tedarikçiler yüklenemedi.')
+        const version = ++this.loadVersion;
+        const isActive = this.statusFilter() === 'all' ? undefined : this.statusFilter() === 'active';
+        this.loading.set(true);
+        this.cariService.getSuppliers({ page: this.page(), pageSize: 50, q: this.searchTerm, isActive }).subscribe({
+            next: (data) => {
+                if (version !== this.loadVersion) return;
+                this.loading.set(false);
+                this.hasMore.set(data.length === 50);
+                this.accounts.set(data.map(a => ({
+                    id: a.id,
+                    code: a.code || '',
+                    name: a.name,
+                    phone: a.phone ?? '',
+                    email: a.email ?? '',
+                    address: a.address ?? '',
+                    taxNumber: a.taxNumber ?? '',
+                    taxOffice: a.taxOffice ?? '',
+                    city: a.city ?? '',
+                    contactPerson: a.contactPerson ?? '',
+                    supplierLeadTimeDays: a.supplierLeadTimeDays ?? 0,
+                    type: a.type, riskLimit: a.riskLimit, maturityDays: a.maturityDays, notes: a.notes ?? '',
+                    balance: a.currentBalance,
+                    totalPurchase: 0,
+                    totalPayments: 0,
+                    remainingDebt: Math.abs(a.currentBalance),
+                    orderCount: 0,
+                    lastOrder: '-',
+                    isActive: a.isActive ?? true,
+                    rating: 0
+                })));
+            },
+            error: () => {
+                if (version !== this.loadVersion) return;
+                this.loading.set(false);
+                this.hasMore.set(false);
+                this.accounts.set([]);
+                this.toastService.error('Hata', 'Tedarikçiler yüklenemedi.');
+            }
         });
     }
 
@@ -91,14 +115,6 @@ export class SuppliersComponent implements OnInit {
         let items = this.accounts();
         if (this.statusFilter() === 'active') items = items.filter(a => a.isActive);
         if (this.statusFilter() === 'inactive') items = items.filter(a => !a.isActive);
-        const term = this.searchTerm.toLowerCase();
-        if (term) items = items.filter(a =>
-            a.name.toLowerCase().includes(term) ||
-            a.phone.includes(term) ||
-            a.email.toLowerCase().includes(term) ||
-            a.contactPerson.toLowerCase().includes(term) ||
-            a.city.toLowerCase().includes(term)
-        );
         if (this.sortColumn) {
             const dir = this.sortDir === 'asc' ? 1 : -1;
             const col = this.sortColumn;
@@ -175,7 +191,21 @@ export class SuppliersComponent implements OnInit {
     closeDetailModal(): void { this.showDetailModal.set(false); }
 
     toggleStatus(id: string): void {
-        this.accounts.update(items => items.map(a => a.id === id ? { ...a, isActive: !a.isActive } : a));
+        const account = this.accounts().find(item => item.id === id);
+        if (!account || this.statusUpdating()) return;
+        const nextStatus = !account.isActive;
+        this.statusUpdating.set(id);
+        this.cariService.setStatus(id, nextStatus).subscribe({
+            next: () => {
+                this.statusUpdating.set(null);
+                this.changePage(1);
+                this.toastService.success('Cari durumu', nextStatus ? 'Cari aktif hale getirildi.' : 'Cari pasife alındı.');
+            },
+            error: () => {
+                this.statusUpdating.set(null);
+                this.toastService.error('Hata', 'Cari durumu güncellenemedi.');
+            }
+        });
     }
 
     async deleteAccount(id: string): Promise<void> {

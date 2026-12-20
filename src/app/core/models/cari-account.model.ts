@@ -19,6 +19,7 @@ export interface CariAccountContact {
 }
 
 export interface CariAccount extends CariAccountContact {
+    isActive?: boolean;
     id: string;
     code?: string;
     name: string;
@@ -148,6 +149,7 @@ export interface BuyerBatchImportOptions {
 }
 
 export interface BuyerRiskSummaryItem extends CariAccountContact {
+    isActive?: boolean;
     cariAccountId: string;
     cariAccountCode: string;
     cariAccountName: string;

@@ -25,29 +25,29 @@ export class CariAccountService {
     constructor(private http: HttpClient) { }
 
     /** Tüm cari hesaplar — arama, sayfalama, sıralama */
-    getAll(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string }): Observable<CariAccount[]> {
+    getAll(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string; isActive?: boolean }): Observable<CariAccount[]> {
         return this.http.get<CariAccount[]>(this.apiUrl, {
             params: this.buildParams(params)
         });
     }
 
     /** Sadece tedarikçiler */
-    getSuppliers(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string }): Observable<CariAccount[]> {
+    getSuppliers(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string; isActive?: boolean }): Observable<CariAccount[]> {
         return this.http.get<CariAccount[]>(`${this.apiUrl}/suppliers`, {
             params: this.buildParams(params)
         });
     }
 
     /** Sadece alıcılar */
-    getBuyers(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string }): Observable<CariAccount[]> {
+    getBuyers(params?: { q?: string; page?: number; pageSize?: number; sortBy?: string; sortDir?: string; isActive?: boolean }): Observable<CariAccount[]> {
         return this.http.get<CariAccount[]>(`${this.apiUrl}/buyers`, {
             params: this.buildParams(params)
         });
     }
 
-    getBuyerRiskSummary(limit: number = 20, page = 1, q = '', severity = ''): Observable<BuyerRiskSummaryResponse> {
+    getBuyerRiskSummary(limit: number = 20, page = 1, q = '', severity = '', isActive?: boolean): Observable<BuyerRiskSummaryResponse> {
         return this.http.get<BuyerRiskSummaryResponse>(`${this.apiUrl}/buyers/risk-summary`, {
-            params: { limit, page, q, ...(severity ? { severity } : {}) }
+            params: this.buildParams({ limit, page, q, severity, isActive })
         });
     }
 
@@ -94,6 +94,10 @@ export class CariAccountService {
     /** Cari hesap güncelle — 204 No Content */
     update(id: string, account: UpdateCariAccountRequest): Observable<void> {
         return this.http.put<void>(`${this.apiUrl}/${id}`, account);
+    }
+
+    setStatus(id: string, isActive: boolean): Observable<void> {
+        return this.http.put<void>(`${this.apiUrl}/${id}/status`, { isActive });
     }
 
     /** Cari hesap sil — 204 No Content */
