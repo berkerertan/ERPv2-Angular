@@ -1,4 +1,4 @@
-import { Component, signal, Injectable } from '@angular/core';
+import { Component, HostListener, signal, Injectable } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Injectable({ providedIn: 'root' })
@@ -52,7 +52,7 @@ export class ConfirmService {
             @switch (confirmService.confirmType()) {
               @case ('danger') { warning_amber }
               @case ('warning') { help_outline }
-              @case ('primary') { info_outline }
+              @case ('primary') { info }
             }
           </span>
         </div>
@@ -167,4 +167,11 @@ export class ConfirmService {
 })
 export class ConfirmDialogComponent {
     constructor(public confirmService: ConfirmService) { }
+
+    @HostListener('window:keydown.escape')
+    onEscape(): void {
+        if (this.confirmService.isOpen()) {
+            this.confirmService.handleResult(false);
+        }
+    }
 }
