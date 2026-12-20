@@ -1,0 +1,47 @@
+<div class="overlay" (click)="close()"></div>
+<section class="modal card-import" role="dialog" aria-modal="true" aria-labelledby="cari-import-title">
+    <div class="modal-header">
+        <h2 id="cari-import-title">Cari kart aktarımı</h2>
+        <button class="modal-close" type="button" aria-label="Kapat" [disabled]="busy()" (click)="close()"><span class="material-icons-outlined">close</span></button>
+    </div>
+    <div class="modal-form">
+        <p class="import-description">Excel dosyanızdaki cari kodu ve unvanı zorunludur. İletişim bilgileri, risk limiti, vade, teslim süresi ve durum sütunları isteğe bağlıdır.</p>
+        <button class="btn btn-secondary" type="button" [disabled]="downloading()" (click)="downloadTemplate()">
+            <span class="material-icons-outlined">download</span> Şablonu indir
+        </button>
+        <label class="form-label file-label" for="cari-import-file">Excel dosyası (.xlsx, en fazla 10 MB)</label>
+        <input class="form-input" id="cari-import-file" type="file" accept=".xlsx" [disabled]="busy()" (change)="selectFile($event)" />
+        <p class="import-description">
+            Varsayılan cari türü {{ defaultType() === 'Supplier' ? 'Tedarikçi' : 'Alıcı' }}. Dosyadaki açık tip sütunu varsa o kullanılır.
+        </p>
+        <label class="import-checkbox">
+            <input type="checkbox" [ngModel]="upsertExisting" [disabled]="busy()" (ngModelChange)="upsertExisting = $event; resetResults()" />
+            Aynı cari koduna sahip kayıtları güncelle
+        </label>
+
+        @if (result() ?? preview(); as summary) {
+        <section class="import-summary" aria-live="polite">
+            <h3>{{ result() ? 'Aktarım sonucu' : 'Önizleme' }}</h3>
+            <dl>
+                <div><dt>Toplam</dt><dd>{{ summary.totalRows }}</dd></div>
+                <div><dt>{{ result() ? 'Oluşturuldu' : 'Oluşturulacak' }}</dt><dd>{{ summary.createdCount }}</dd></div>
+                <div><dt>{{ result() ? 'Güncellendi' : 'Güncellenecek' }}</dt><dd>{{ summary.updatedCount }}</dd></div>
+                <div><dt>{{ result() ? 'Atlandı' : 'Atlanacak' }}</dt><dd>{{ summary.skippedCount }}</dd></div>
+                <div><dt>Hatalı</dt><dd>{{ summary.failedCount }}</dd></div>
+            </dl>
+            @if (summary.errors.length) {
+            <ul class="import-errors">
+                @for (error of summary.errors; track $index) { <li>{{ error }}</li> }
+            </ul>
+            <button class="btn btn-secondary" type="button" (click)="downloadErrors(summary.errors)">Hataları indir</button>
+            }
+        </section>
+        }
+        @if (busy()) { <p role="status">Dosya işleniyor...</p> }
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="close()">Kapat</button>
+        <button class="btn btn-secondary" type="button" [disabled]="!file() || busy()" (click)="submit(true)">Önizle</button>
+        <button class="btn btn-primary" type="button" [disabled]="!preview() || busy() || !!result() || (preview()!.createdCount + preview()!.updatedCount === 0)" (click)="submit(false)">Geçerli satırları aktar</button>
+    </div>
+</section>

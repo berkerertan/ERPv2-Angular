@@ -176,3 +176,12 @@ export interface BuyerRiskSummaryResponse {
     page: number;
     hasMore: boolean;
 }
+
+export interface CariCardImportResult {
+    totalRows: number;
+    createdCount: number;
+    updatedCount: number;
+    skippedCount: number;
+    failedCount: number;
+    errors: string[];
+}

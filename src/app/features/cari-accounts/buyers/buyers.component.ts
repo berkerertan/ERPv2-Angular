@@ -6,6 +6,7 @@ import { CariAccountService } from '../../../core/services/cari-account.service'
 import { BuyerDebtItemsBatchImportResult, BuyerRiskSummaryItem, BuyerRiskSummaryResponse } from '../../../core/models/cari-account.model';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../core/services/toast.service';
+import { CariCardImportComponent } from '../../../shared/components/cari-card-import/cari-card-import.component';
 import { DEMO_BUYER_EXTRA } from '../../../core/mock/demo-data';
 
 type BuyerRiskSeverity = 'stable' | 'warning' | 'critical';
@@ -42,7 +43,7 @@ interface BuyerAccountView {
 @Component({
     selector: 'app-buyers',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, CariCardImportComponent],
     templateUrl: './buyers.component.html',
     styleUrls: ['./buyers.component.css', '../../../shared/styles/crud-page.css']
 })
@@ -64,6 +65,7 @@ export class BuyersComponent implements OnInit {
     exportingId = signal<string | null>(null);
 
     showExcelModal = signal(false);
+    showCardImport = signal(false);
     excelFiles = signal<File[]>([]);
     excelUploading = signal(false);
     excelResult = signal<BuyerDebtItemsBatchImportResult | null>(null);

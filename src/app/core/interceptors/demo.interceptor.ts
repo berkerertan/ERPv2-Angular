@@ -220,6 +220,8 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
     }
 
     // ── CARİ HESAPLAR ─────────────────────────────────────────────────────────
+    if (path.startsWith('/api/cari-accounts/import-cards')) return next(req);
+
     if (path.startsWith('/api/cari-accounts')) {
         const statusParam = req.params.get('isActive');
         if (method === 'PUT' && path.endsWith('/status')) {

@@ -1,0 +1,10 @@
+.card-import { width: min(640px, 95vw); max-height: 90vh; overflow: auto; }
+.import-description { color: var(--text-muted); line-height: 1.5; margin: 0 0 12px; }
+.file-label { display: block; margin-top: 16px; }
+.import-checkbox { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.import-summary { margin-top: 16px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+.import-summary h3 { font-size: 1rem; margin: 0 0 12px; }
+.import-summary dl { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; }
+.import-summary dt { font-size: .8rem; color: var(--text-muted); }
+.import-summary dd { font-size: 1.25rem; font-weight: 600; margin: 4px 0 0; }
+.import-errors { color: var(--danger); padding-left: 20px; max-height: 150px; overflow: auto; font-size: .875rem; }

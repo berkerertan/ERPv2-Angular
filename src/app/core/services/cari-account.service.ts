@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
     CariAccount,
+    CariCardImportResult,
     SupplierPurchaseOverview,
     CreateCariAccountRequest,
     UpdateCariAccountRequest,
@@ -130,6 +131,19 @@ export class CariAccountService {
     /** Borç kalemi sil — 204 No Content */
     deleteDebtItem(cariAccountId: string, debtItemId: string): Observable<void> {
         return this.http.delete<void>(`${this.apiUrl}/${cariAccountId}/debt-items/${debtItemId}`);
+    }
+
+    downloadCariCardTemplate(): Observable<Blob> {
+        return this.http.get(`${this.apiUrl}/import-cards/template`, { responseType: 'blob' });
+    }
+
+    importCariCards(file: File, defaultType: 'BuyerBch' | 'Supplier', upsertExisting: boolean, previewOnly: boolean): Observable<CariCardImportResult> {
+        const form = new FormData();
+        form.append('File', file);
+        form.append('DefaultType', defaultType);
+        form.append('UpsertExisting', String(upsertExisting));
+        form.append('PreviewOnly', String(previewOnly));
+        return this.http.post<CariCardImportResult>(`${this.apiUrl}/import-cards`, form);
     }
 
     /** Excel'den toplu borç kalemi import */
