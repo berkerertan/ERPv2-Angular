@@ -971,3 +971,16 @@ body.multifo-modal-open {
 .multifo-action-hint {
   animation: multifoActionHintPulse 2.4s ease-in-out !important;
 }
+
+/* Pop-up çevresi yumuşak odak parıltısı — animation'a dokunmadan yalnızca transition ile çalışır (sıfır sıçrama/kapanma!) */
+.multifo-dialog-glow-ready {
+  transition: box-shadow 0.9s ease-in-out, border-color 0.9s ease-in-out !important;
+}
+
+.multifo-dialog-glow {
+  border-color: rgba(185, 255, 102, 0.52) !important;
+  box-shadow:
+    0 0 0 2px rgba(185, 255, 102, 0.28),
+    0 0 28px rgba(185, 255, 102, 0.18),
+    var(--shadow-xl) !important;
+}

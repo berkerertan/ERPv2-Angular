@@ -180,6 +180,16 @@ export class ModalGuardService implements OnDestroy {
       this.pulseTimers.set(btn, timer);
     }
 
+    // Pop-up çevresine animation'ı bozmadan (yalnızca transition ile) yumuşak ve yavaş parıltı
+    dialog.classList.add('multifo-dialog-glow-ready');
+    const prevDlgTimer = this.pulseTimers.get(dialog);
+    if (prevDlgTimer) clearTimeout(prevDlgTimer);
+    dialog.classList.add('multifo-dialog-glow');
+    this.pulseTimers.set(
+      dialog,
+      setTimeout(() => dialog.classList.remove('multifo-dialog-glow'), 1200)
+    );
+
     return targets;
   }
 
