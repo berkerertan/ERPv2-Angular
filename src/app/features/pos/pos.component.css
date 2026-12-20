@@ -477,9 +477,28 @@
     font-size: 16px;
 }
 
+.desktop-cart-scroll {
+    max-height: 440px;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+}
+
 /* Cart row animation */
 .cart-row {
     animation: rowSlideIn 0.2s ease;
+}
+
+.cart-row.cart-row-selected td {
+    background: rgba(185, 255, 102, 0.06);
+}
+
+.cart-row.just-changed td {
+    animation: desktopCartPulse 1.3s ease-out;
+}
+
+@keyframes desktopCartPulse {
+    0%   { background: rgba(185, 255, 102, 0.24); }
+    100% { background: rgba(185, 255, 102, 0.06); }
 }
 
 @keyframes rowSlideIn {

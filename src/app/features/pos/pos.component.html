@@ -229,7 +229,7 @@
       </div>
 
       <!-- Sepet Kalemleri -->
-      <div class="touch-cart-items">
+      <div #touchCartItems class="touch-cart-items">
         @if (cart().length === 0) {
           <div class="touch-cart-empty">
             <span class="material-icons-outlined">point_of_sale</span>
@@ -238,7 +238,10 @@
           </div>
         }
         @for (item of cart(); track item.productId; let i = $index) {
-          <div class="touch-cart-row" [class.selected]="selectedCartProductId() === item.productId"
+          <div class="touch-cart-row"
+               [attr.data-cart-pid]="item.productId"
+               [class.selected]="selectedCartProductId() === item.productId"
+               [class.just-changed]="highlightedCartProductId() === item.productId"
                (click)="selectCartRow(item)">
             <div class="touch-cart-info">
               <span class="touch-cart-idx">{{ i + 1 }}</span>
@@ -567,7 +570,7 @@
       </div>
 
       @if (cart().length > 0) {
-      <div class="table-container">
+      <div #desktopCartContainer class="table-container desktop-cart-scroll">
         <table class="data-table pos-table">
           <thead>
             <tr>
@@ -581,8 +584,11 @@
             </tr>
           </thead>
           <tbody>
-            @for (item of cart(); track item.barcode; let idx = $index) {
-            <tr class="cart-row">
+            @for (item of cart(); track item.productId; let idx = $index) {
+            <tr class="cart-row"
+                [attr.data-cart-pid]="item.productId"
+                [class.cart-row-selected]="selectedCartProductId() === item.productId"
+                [class.just-changed]="highlightedCartProductId() === item.productId">
               <td class="row-num">{{ idx + 1 }}</td>
               <td class="product-name">{{ item.name }}</td>
               <td><code class="barcode-text">{{ item.barcode }}</code></td>

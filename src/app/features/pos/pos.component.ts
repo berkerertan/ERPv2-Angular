@@ -1,4 +1,4 @@
-import { Component, signal, OnDestroy, OnInit, AfterViewInit, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, signal, OnDestroy, OnInit, AfterViewInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -130,6 +130,12 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
     // Notification
     notification = signal<{ message: string, type: string } | null>(null);
     private _notifTimer: any = null;
+
+    // Adisyon otomatik kaydırma & son değişen satır vurgusu
+    @ViewChild('touchCartItems') touchCartItemsRef?: ElementRef<HTMLDivElement>;
+    @ViewChild('desktopCartContainer') desktopCartContainerRef?: ElementRef<HTMLDivElement>;
+    highlightedCartProductId = signal<string | null>(null);
+    private _highlightTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Data from API
     warehouses: { id: string; name: string }[] = [];
@@ -439,7 +445,53 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         }
         this.selectedCartProductId.set(productId);
         this.lastAddedProductId.set(productId);
+        this.focusCartItem(productId);
         if (this.touchMode()) this.playBeep('tap');
+    }
+
+    /** Adisyon / sepet listesini son eklenen veya değiştirilen ürüne kaydırır ve kısa süre vurgular */
+    focusCartItem(productId: string): void {
+        this.selectedCartProductId.set(productId);
+        this.highlightedCartProductId.set(null);
+        if (this._highlightTimer) clearTimeout(this._highlightTimer);
+
+        const trigger = () => {
+            this.highlightedCartProductId.set(productId);
+            this._highlightTimer = setTimeout(() => {
+                if (this.highlightedCartProductId() === productId) {
+                    this.highlightedCartProductId.set(null);
+                }
+            }, 1400);
+
+            const container = this.touchMode()
+                ? this.touchCartItemsRef?.nativeElement
+                : this.desktopCartContainerRef?.nativeElement;
+            if (!container) return;
+
+            const rows = container.querySelectorAll<HTMLElement>('[data-cart-pid]');
+            let targetRow: HTMLElement | null = null;
+            for (let i = 0; i < rows.length; i++) {
+                if (rows[i].getAttribute('data-cart-pid') === productId) {
+                    targetRow = rows[i];
+                    break;
+                }
+            }
+            if (!targetRow) return;
+
+            const cRect = container.getBoundingClientRect();
+            const rRect = targetRow.getBoundingClientRect();
+            const targetTop = container.scrollTop + (rRect.top - cRect.top) - (container.clientHeight / 2) + (rRect.height / 2);
+            container.scrollTo({
+                top: Math.max(0, targetTop),
+                behavior: 'smooth'
+            });
+        };
+
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => requestAnimationFrame(trigger));
+        } else {
+            setTimeout(trigger, 0);
+        }
     }
 
     onSearchKeydown(e: KeyboardEvent): void {
@@ -469,6 +521,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
                 : i
             )
         );
+        this.focusCartItem(item.productId);
         if (this.touchMode()) this.playBeep('tap');
     }
 
@@ -481,6 +534,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
                 : i
             )
         );
+        this.focusCartItem(item.productId);
     }
 
     removeItem(item: CartItem): void {
@@ -1107,6 +1161,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
                 this.cart.update(items => items.map(i =>
                     i.productId === targetId ? { ...i, quantity: nextQty, total: Math.round(nextQty * i.unitPrice * 100) / 100 } : i
                 ));
+                this.focusCartItem(targetId);
                 this.showNotification(`Adet ${nextQty} olarak güncellendi`, 'success');
             }
         } else if (mode === 'price') {
@@ -1115,6 +1170,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
                 this.cart.update(items => items.map(i =>
                     i.productId === targetId ? { ...i, unitPrice: val, total: Math.round(i.quantity * val * 100) / 100 } : i
                 ));
+                this.focusCartItem(targetId);
                 this.showNotification(`Birim fiyat ₺${val.toFixed(2)} olarak güncellendi`, 'success');
             }
         } else if (mode === 'cash') {
@@ -1335,5 +1391,6 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit {
         if (this._buyerSearchTimer) clearTimeout(this._buyerSearchTimer);
         if (this._clockTimer) clearInterval(this._clockTimer);
         if (this._bannerTimer) clearTimeout(this._bannerTimer);
+        if (this._highlightTimer) clearTimeout(this._highlightTimer);
     }
 }
