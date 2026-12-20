@@ -10,6 +10,7 @@ import { VersionBadgeComponent } from '../../shared/components/version-badge/ver
 import { AiCopilotComponent } from '../../shared/components/ai-copilot/ai-copilot.component';
 import { OperationInfoOverlayComponent } from '../../shared/components/operation-info/operation-info-overlay.component';
 import { OperationInfoService } from '../../shared/components/operation-info/operation-info.service';
+import { MobileScrollTopComponent } from '../../shared/components/mobile-scroll-top/mobile-scroll-top.component';
 import { SectorTeamRolesService } from '../../core/services/sector-team-roles.service';
 import { resolveOperationGuide } from '../../core/data/operation-guides.data';
 
@@ -26,7 +27,8 @@ import { resolveOperationGuide } from '../../core/data/operation-guides.data';
         ConfirmDialogComponent,
         VersionBadgeComponent,
         AiCopilotComponent,
-        OperationInfoOverlayComponent
+        OperationInfoOverlayComponent,
+        MobileScrollTopComponent
     ],
     templateUrl: './main-layout.component.html',
     styleUrl: './main-layout.component.css'
