@@ -16,7 +16,8 @@
 
     <div class="tabs">
         <button class="tab" [class.active]="!showTrialBalance()" (click)="showTrialBalance.set(false)">Hesap Planı</button>
-        <button class="tab" [class.active]="showTrialBalance()" (click)="openTrialBalance()">Mizan</button>
+        <button class="tab" [class.active]="showTrialBalance() && !showIncomeExpense()" (click)="openTrialBalance()">Mizan</button>
+        <button class="tab" [class.active]="showTrialBalance() && showIncomeExpense()" (click)="openTrialBalance(true)">Dönem Gelir/Gider</button>
     </div>
 
     @if (showTrialBalance()) {
@@ -26,9 +27,33 @@
             <button type="submit" class="btn btn-primary" [disabled]="trialLoading()">Raporla</button>
         </form>
         @if (trialLoading()) {
-            <p role="status">Mizan yükleniyor…</p>
+            <p role="status">Muhasebe raporu yükleniyor…</p>
         } @else if (trialError()) {
             <p class="form-error" role="alert">{{ trialError() }}</p>
+        } @else if (showIncomeExpense()) {
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-info"><span class="stat-value">{{ incomeExpenseTotals().revenue | currency:'TRY' }}</span><span class="stat-label">Dönem geliri</span></div></div>
+                <div class="stat-card"><div class="stat-info"><span class="stat-value">{{ incomeExpenseTotals().expense | currency:'TRY' }}</span><span class="stat-label">Dönem gideri</span></div></div>
+                <div class="stat-card"><div class="stat-info"><span class="stat-value">{{ incomeExpenseTotals().result | currency:'TRY' }}</span><span class="stat-label">Dönem sonucu</span></div></div>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>Hesap</th><th>Tür</th><th>Dönem borç</th><th>Dönem alacak</th><th>Net tutar</th></tr></thead>
+                    <tbody>
+                        @for (row of incomeExpenseRows(); track row.accountId) {
+                            <tr>
+                                <td><button type="button" class="btn btn-secondary" (click)="openLedger(row)">{{ row.code }} {{ row.name }}</button></td>
+                                <td>{{ typeLabel(row.accountType) }}</td>
+                                <td>{{ row.debit | number:'1.2-2' }}</td>
+                                <td>{{ row.credit | number:'1.2-2' }}</td>
+                                <td>{{ (row.accountType === AccountType.Revenue ? row.credit - row.debit : row.debit - row.credit) | number:'1.2-2' }}</td>
+                            </tr>
+                        } @empty {
+                            <tr><td colspan="5">Bu dönemde gelir veya gider hesabı hareketi bulunmuyor.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         } @else {
             <div class="table-container">
                 <table class="data-table">

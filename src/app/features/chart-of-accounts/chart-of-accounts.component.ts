@@ -23,7 +23,23 @@ export class ChartOfAccountsComponent implements OnInit {
 
     items = signal<ChartOfAccountDto[]>([]);
     showTrialBalance = signal(false);
+    showIncomeExpense = signal(false);
     trialRows = signal<TrialBalanceRow[]>([]);
+    incomeExpenseRows = computed(() => this.trialRows().filter(row =>
+        (row.accountType === AccountType.Revenue || row.accountType === AccountType.Expense) &&
+        (row.debit !== 0 || row.credit !== 0)));
+    incomeExpenseTotals = computed(() => {
+        let revenueCents = 0;
+        let expenseCents = 0;
+        for (const row of this.incomeExpenseRows()) {
+            if (row.accountType === AccountType.Revenue) revenueCents += Math.round(row.credit * 100) - Math.round(row.debit * 100);
+            else expenseCents += Math.round(row.debit * 100) - Math.round(row.credit * 100);
+        }
+        return {
+            revenue: revenueCents / 100, expense: expenseCents / 100,
+            result: (revenueCents - expenseCents) / 100
+        };
+    });
     trialLoading = signal(false);
     trialError = signal('');
     trialFrom = '';
@@ -58,8 +74,9 @@ export class ChartOfAccountsComponent implements OnInit {
 
     ngOnInit(): void { this.loadItems(); }
 
-    openTrialBalance(): void {
+    openTrialBalance(incomeExpense = false): void {
         this.showTrialBalance.set(true);
+        this.showIncomeExpense.set(incomeExpense);
         if (!this.trialLoading()) this.loadTrialBalance();
     }
 

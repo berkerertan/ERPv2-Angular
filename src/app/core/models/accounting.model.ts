@@ -82,6 +82,7 @@ export interface JournalEntryDto {
 
 export interface TrialBalanceRow {
     accountId: string;
+    accountType: AccountType;
     code: string;
     name: string;
     openingBalance: number;
