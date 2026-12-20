@@ -1,4 +1,4 @@
-﻿/**
+/**
  * demo.interceptor.ts
  * Demo kullanıcısı (userName === 'demo') için tüm API isteklerini keser
  * ve backend'e istek atmadan mock veri döner.
@@ -222,9 +222,23 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
         // Buyer Risk Summary (Bildirimler & Alıcı Risk Paneli)
         if (path.includes('/buyers/risk-summary')) {
             const limit = parseInt(req.params.get('limit') || '20', 10) || 20;
+            const page = parseInt(req.params.get('page') || '1', 10) || 1;
+            const q = (req.params.get('q') || '').toLocaleLowerCase('tr');
+            const severity = req.params.get('severity');
+            const items = DEMO_BUYERS.map(buyer => {
+                const risk = DEMO_BUYER_RISK_SUMMARY.items.find(item => item.cariAccountId === buyer.id);
+                return {
+                    cariAccountId: buyer.id, cariAccountCode: buyer.code || '', cariAccountName: buyer.name,
+                    currentBalance: buyer.currentBalance, riskLimit: buyer.riskLimit, maturityDays: buyer.maturityDays,
+                    overdueAmount: 0, maxOverdueDays: 0, riskUsageRate: 0, severity: 'stable' as const,
+                    ...risk, phone: DEMO_BUYER_EXTRA[buyer.id]?.phone, type: buyer.type
+                };
+            }).filter(item => (!severity || item.severity === severity) &&
+                [item.cariAccountCode, item.cariAccountName, item.phone || ''].some(value => value.toLocaleLowerCase('tr').includes(q)));
             return ok({
                 ...DEMO_BUYER_RISK_SUMMARY,
-                items: DEMO_BUYER_RISK_SUMMARY.items.slice(0, limit),
+                items: items.slice((page - 1) * limit, page * limit),
+                filteredBuyerCount: items.length, page, hasMore: page * limit < items.length
             });
         }
         // Suggest endpoints

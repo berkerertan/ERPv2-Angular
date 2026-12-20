@@ -148,6 +148,8 @@ export interface BuyerRiskSummaryItem {
     maxOverdueDays: number;
     riskUsageRate: number;
     severity: 'stable' | 'warning' | 'critical';
+    phone?: string | null;
+    type?: number;
 }
 
 export interface BuyerRiskSummaryResponse {
@@ -157,4 +159,7 @@ export interface BuyerRiskSummaryResponse {
     totalCurrentBalance: number;
     totalOverdueAmount: number;
     items: BuyerRiskSummaryItem[];
+    filteredBuyerCount: number;
+    page: number;
+    hasMore: boolean;
 }

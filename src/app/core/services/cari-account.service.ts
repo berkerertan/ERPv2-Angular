@@ -45,9 +45,9 @@ export class CariAccountService {
         });
     }
 
-    getBuyerRiskSummary(limit: number = 20): Observable<BuyerRiskSummaryResponse> {
+    getBuyerRiskSummary(limit: number = 20, page = 1, q = '', severity = ''): Observable<BuyerRiskSummaryResponse> {
         return this.http.get<BuyerRiskSummaryResponse>(`${this.apiUrl}/buyers/risk-summary`, {
-            params: { limit: limit.toString() }
+            params: { limit, page, q, ...(severity ? { severity } : {}) }
         });
     }
 

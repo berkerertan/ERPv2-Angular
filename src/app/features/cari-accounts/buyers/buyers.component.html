@@ -35,7 +35,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value">{{ activeCount }}</span>
-                <span class="stat-label">Aktif</span>
+                <span class="stat-label">Sayfadaki aktif</span>
             </div>
         </div>
         <div class="stat-card">
@@ -81,14 +81,14 @@
     <div class="toolbar">
         <div class="toolbar-search">
             <span class="material-icons-outlined search-icon">search</span>
-            <input type="text" placeholder="Ad, kod, telefon, e-posta veya sehir ara..." [(ngModel)]="searchTerm" />
+            <input type="text" placeholder="Ad, kod veya telefon ara..." [ngModel]="searchTerm" (ngModelChange)="searchTerm = $event; changePage(1)" />
         </div>
         <select class="toolbar-filter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
             <option value="all">Tum Durumlar</option>
             <option value="active">Aktif</option>
             <option value="inactive">Pasif</option>
         </select>
-        <select class="toolbar-filter" [ngModel]="riskFilter()" (ngModelChange)="riskFilter.set($event)">
+        <select class="toolbar-filter" [ngModel]="riskFilter()" (ngModelChange)="riskFilter.set($event); changePage(1)">
             <option value="all">Tum Riskler</option>
             <option value="critical">Kritik</option>
             <option value="warning">Riskli</option>
@@ -97,6 +97,7 @@
     </div>
 
     <div class="table-container">
+        @if (riskLoading()) { <p role="status">Alıcılar yükleniyor...</p> }
         <table class="data-table">
             <thead>
                 <tr>
@@ -175,16 +176,24 @@
                         </div>
                     </td>
                 </tr>
+                } @empty {
+                @if (!riskLoading()) { <tr><td colspan="10">Alıcı bulunamadı.</td></tr> }
                 }
             </tbody>
         </table>
+    </div>
+
+    <div class="toolbar" aria-label="Alıcı sayfaları">
+        <button class="btn btn-secondary" [disabled]="page() === 1 || riskLoading()" (click)="changePage(page() - 1)">Önceki</button>
+        <span>Sayfa {{ page() }} · {{ riskSummary()?.filteredBuyerCount ?? 0 }} alıcı</span>
+        <button class="btn btn-secondary" [disabled]="!riskSummary()?.hasMore || riskLoading()" (click)="changePage(page() + 1)">Sonraki</button>
     </div>
 
     <div class="summary-footer">
         <div class="summary-item">
             <span class="material-icons-outlined summary-icon" style="color: var(--primary-400);">receipt_long</span>
             <div class="summary-text">
-                <span class="summary-label">Toplam Tutar</span>
+                <span class="summary-label">Sayfa tutarı</span>
                 <span class="summary-value">?{{ totalSalesSum.toLocaleString('tr-TR') }}</span>
             </div>
         </div>
@@ -192,7 +201,7 @@
         <div class="summary-item">
             <span class="material-icons-outlined summary-icon" style="color: var(--success);">paid</span>
             <div class="summary-text">
-                <span class="summary-label">Yapilan Odeme</span>
+                <span class="summary-label">Sayfa ödemeleri</span>
                 <span class="summary-value positive">?{{ totalPaymentsSum.toLocaleString('tr-TR') }}</span>
             </div>
         </div>
@@ -200,7 +209,7 @@
         <div class="summary-item">
             <span class="material-icons-outlined summary-icon" style="color: var(--danger);">account_balance</span>
             <div class="summary-text">
-                <span class="summary-label">Kalan Borc</span>
+                <span class="summary-label">Sayfa kalan borcu</span>
                 <span class="summary-value negative">?{{ totalDebtSum.toLocaleString('tr-TR') }}</span>
             </div>
         </div>

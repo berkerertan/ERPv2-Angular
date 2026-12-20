@@ -11,6 +11,7 @@ import { DEMO_BUYER_EXTRA } from '../../../core/mock/demo-data';
 type BuyerRiskSeverity = 'stable' | 'warning' | 'critical';
 
 interface BuyerAccountView {
+    type?: number;
     id: string;
     code: string;
     name: string;
@@ -71,36 +72,38 @@ export class BuyersComponent implements OnInit {
     };
 
     accounts = signal<BuyerAccountView[]>([]);
-    riskMap = signal<Map<string, BuyerRiskSummaryItem>>(new Map());
+    page = signal(1);
+    private loadVersion = 0;
 
     ngOnInit(): void {
-        this.loadAccounts();
         this.loadRiskSummary();
     }
 
-    loadAccounts(): void {
-        this.cariService.getBuyers().subscribe({
-            next: (data) => {
-                const currentRiskMap = this.riskMap();
-                this.accounts.set(data.map(account => this.mapAccount(account, currentRiskMap.get(account.id))));
-            },
-            error: () => this.toastService.error('Hata', 'Alicilar yuklenemedi.')
-        });
+    changePage(page: number): void {
+        this.page.set(page);
+        this.loadRiskSummary();
     }
 
     loadRiskSummary(): void {
+        const version = ++this.loadVersion;
+        const severity = this.riskFilter();
         this.riskLoading.set(true);
-        this.cariService.getBuyerRiskSummary(100).subscribe({
+        this.cariService.getBuyerRiskSummary(50, this.page(), this.searchTerm, severity === 'all' ? '' : severity).subscribe({
             next: (summary) => {
+                if (version !== this.loadVersion) return;
                 this.riskSummary.set(summary);
-                const map = new Map(summary.items.map(item => [item.cariAccountId, item]));
-                this.riskMap.set(map);
-                this.accounts.update(items => items.map(item => this.mapAccount(item, map.get(item.id))));
+                this.accounts.set(summary.items.map(item => this.mapAccount({
+                    id: item.cariAccountId, code: item.cariAccountCode, name: item.cariAccountName,
+                    phone: item.phone, type: item.type, currentBalance: item.currentBalance
+                }, item)));
                 this.riskLoading.set(false);
             },
             error: () => {
+                if (version !== this.loadVersion) return;
+                this.accounts.set([]);
+                this.riskSummary.set(null);
                 this.riskLoading.set(false);
-                this.toastService.error('Hata', 'Risk ozeti yuklenemedi.');
+                this.toastService.error('Hata', 'Risk özeti yüklenemedi.');
             }
         });
     }
@@ -119,17 +122,6 @@ export class BuyersComponent implements OnInit {
         if (this.statusFilter() === 'active') items = items.filter(a => a.isActive);
         if (this.statusFilter() === 'inactive') items = items.filter(a => !a.isActive);
         if (this.riskFilter() !== 'all') items = items.filter(a => a.severity === this.riskFilter());
-
-        const term = this.searchTerm.toLowerCase();
-        if (term) {
-            items = items.filter(a =>
-                a.name.toLowerCase().includes(term) ||
-                a.phone.includes(term) ||
-                a.email.toLowerCase().includes(term) ||
-                a.city.toLowerCase().includes(term) ||
-                a.code.toLowerCase().includes(term)
-            );
-        }
 
         if (this.sortColumn) {
             const dir = this.sortDir === 'asc' ? 1 : -1;
@@ -189,9 +181,9 @@ export class BuyersComponent implements OnInit {
             this.cariService.update(editing.id, {
                 code,
                 name: this.formData.name,
-                type: 1
+                type: editing.type ?? 1
             }).subscribe({
-                next: () => { this.loadAccounts(); this.loadRiskSummary(); this.closeModal(); },
+                next: () => { this.changePage(1); this.closeModal(); },
                 error: (err) => this.saveError.set(err.error?.detail || 'Guncelleme basarisiz.')
             });
         } else {
@@ -202,7 +194,7 @@ export class BuyersComponent implements OnInit {
                 riskLimit: 0,
                 maturityDays: 0
             }).subscribe({
-                next: () => { this.loadAccounts(); this.loadRiskSummary(); this.closeModal(); },
+                next: () => { this.changePage(1); this.closeModal(); },
                 error: (err) => this.saveError.set(err.error?.detail || 'Kayit basarisiz.')
             });
         }
@@ -230,8 +222,7 @@ export class BuyersComponent implements OnInit {
         if (!confirmed) return;
         this.cariService.delete(id).subscribe({
             next: () => {
-                this.loadAccounts();
-                this.loadRiskSummary();
+                this.changePage(1);
                 this.toastService.success('Silindi', 'Alici silindi');
             },
             error: (err) => this.toastService.error('Hata', err.error?.detail || 'Silme islemi basarisiz.')
@@ -325,8 +316,7 @@ export class BuyersComponent implements OnInit {
                 this.excelResult.set(result);
                 this.excelUploading.set(false);
                 if (result.totalCreatedCount > 0) {
-                    this.loadAccounts();
-                    this.loadRiskSummary();
+                    this.changePage(1);
                 }
             },
             error: () => {
@@ -371,8 +361,9 @@ export class BuyersComponent implements OnInit {
         return {
             id: account.id,
             code: account.code || '',
+            type: account.type,
             name: account.name,
-            phone: ex.phone ?? '',
+            phone: account.phone ?? ex.phone ?? '',
             email: ex.email ?? '',
             address: ex.address ?? '',
             taxNumber: ex.taxNumber ?? '',
