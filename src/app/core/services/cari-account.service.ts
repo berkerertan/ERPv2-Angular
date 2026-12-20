@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
     CariAccount,
+    SupplierPurchaseOverview,
     CreateCariAccountRequest,
     UpdateCariAccountRequest,
     CariAccountSuggestionDto,
@@ -79,6 +80,10 @@ export class CariAccountService {
     /** Cari hesap detay sayfası (account + debt items) */
     getDetails(id: string): Observable<CariAccountDetailsResponse> {
         return this.http.get<CariAccountDetailsResponse>(`${this.apiUrl}/${id}/details`);
+    }
+
+    getSupplierPurchases(id: string, page = 1): Observable<SupplierPurchaseOverview> {
+        return this.http.get<SupplierPurchaseOverview>(`${this.apiUrl}/${id}/supplier-purchases`, { params: { page } });
     }
 
     /** Yeni cari hesap oluştur — 201 Created: uuid döner */

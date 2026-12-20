@@ -1,9 +1,13 @@
-import { Component, signal, OnInit, HostListener } from '@angular/core';
+import { Component, signal, OnInit, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Location } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { CariDebtItemsComponent } from '../../../../shared/components/cari-debt-items/cari-debt-items.component';
+import { CariAccountService } from '../../../../core/services/cari-account.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { SupplierPurchaseOverview } from '../../../../core/models/cari-account.model';
+import { environment } from '../../../../../environments/environment';
 
 export interface SupplierPurchase {
     id: string;
@@ -46,13 +50,19 @@ interface QuickAddRow {
     styleUrls: ['./supplier-detail.component.css', '../../../../shared/styles/crud-page.css']
 })
 export class SupplierDetailComponent implements OnInit {
+    private cariService = inject(CariAccountService);
+    private auth = inject(AuthService);
+    isDemoPreview = signal(false);
+    overview = signal<SupplierPurchaseOverview | null>(null);
+    overviewLoading = signal(false);
+    overviewError = signal('');
+    private overviewRequest?: Subscription;
     supplierId = '';
     searchTerm = '';
     activeTab = signal<'all' | 'Received' | 'Pending' | 'Cancelled'>('all');
 
     supplier = signal<any>(null);
     purchases = signal<SupplierPurchase[]>([]);
-    private navAccount: any = null;
     allSelected = false;
     editingCell = signal<{ id: string; field: string } | null>(null);
 
@@ -145,43 +155,37 @@ export class SupplierDetailComponent implements OnInit {
 
     constructor(
         private route: ActivatedRoute,
-        private router: Router,
-        private location: Location
-    ) {
-        // Navigation state'i constructor'da oku (ngOnInit'ten önce erişilebilir)
-        const state = this.location.getState() as any;
-        if (state?.account) {
-            this.navAccount = state.account;
-        }
-    }
+        private router: Router
+    ) {}
 
     ngOnInit(): void {
         this.supplierId = this.route.snapshot.paramMap.get('id') || '';
 
-        // 1) Demo verisi ile eşleşiyorsa onu kullan
         const demoData = this.suppliersData[this.supplierId];
-        if (demoData) {
+        if (!environment.production && this.auth.currentUser()?.userName === 'demo' && demoData) {
+            this.isDemoPreview.set(true);
             this.supplier.set(demoData);
             this.purchases.set([...(this.purchasesBySupplier[this.supplierId] || [])]);
             return;
         }
 
-        // 2) Tedarikçiler listesinden navigation state ile geldiyse (API tedarikçileri)
-        if (this.navAccount) {
-            this.supplier.set({
-                ...this.navAccount,
-                email: this.navAccount.email || '',
-                phone: this.navAccount.phone || '',
-                city: this.navAccount.city || '',
-                taxNumber: this.navAccount.taxNumber || '',
-                isActive: this.navAccount.isActive !== false
-            });
-            this.purchases.set([]);
-            return;
-        }
+        this.loadOverview(1);
+    }
 
-        // 3) Hiçbiri yoksa listeye geri dön
-        this.router.navigate(['/cari-accounts/suppliers']);
+    loadOverview(page: number): void {
+        this.overviewRequest?.unsubscribe();
+        this.overviewLoading.set(true);
+        this.overviewError.set('');
+        this.overviewRequest = this.cariService.getSupplierPurchases(this.supplierId, page).subscribe({
+            next: overview => {
+                this.overview.set(overview);
+                this.overviewLoading.set(false);
+            },
+            error: () => {
+                this.overviewLoading.set(false);
+                this.overviewError.set('Tedarikçi kayıtları yüklenemedi.');
+            }
+        });
     }
 
     // ── Calculations ─────────────────────────────────────
@@ -211,6 +215,7 @@ export class SupplierDetailComponent implements OnInit {
     // ── Keyboard Shortcuts ───────────────────────────────
     @HostListener('document:keydown', ['$event'])
     handleKeyboard(e: KeyboardEvent): void {
+        if (!this.isDemoPreview()) return;
         if (e.ctrlKey && e.key === 'v' && !this.isInInput(e)) {
             this.showBulkAddModal.set(true);
             e.preventDefault();

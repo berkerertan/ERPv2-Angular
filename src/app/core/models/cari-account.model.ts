@@ -19,6 +19,17 @@ export interface CariAccount {
     phone?: string;
 }
 
+export interface SupplierPurchaseOverview {
+    account: CariAccount;
+    page: number;
+    hasMore: boolean;
+    orders: {
+        id: string; orderNo: string; orderDateUtc: string; status: number;
+        orderedAmount: number; receivedCost: number; invoiceAdjustment: number; accruedPayable: number;
+        hasPendingReceipt: boolean;
+    }[];
+}
+
 export interface CreateCariAccountRequest {
     code?: string;
     name: string;

@@ -1,4 +1,53 @@
-@if (supplier()) {
+@if (!isDemoPreview()) {
+<div class="page-container">
+    <a routerLink="/cari-accounts/suppliers" class="breadcrumb-link">Tedarikçiler</a>
+    @if (overviewLoading()) {
+        <p role="status">Tedarikçi kayıtları yükleniyor…</p>
+    } @else if (overviewError()) {
+        <p class="form-error" role="alert">{{ overviewError() }}</p>
+        <button class="btn btn-secondary" (click)="loadOverview(overview()?.page ?? 1)">Yeniden dene</button>
+    } @else if (overview(); as data) {
+        <div class="page-header">
+            <div><h1>{{ data.account.name }}</h1><p>{{ data.account.code }} · {{ data.account.phone || '—' }}</p></div>
+            <button class="btn btn-secondary" (click)="loadOverview(data.page)">Yenile</button>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-info">
+                    <span class="stat-value">{{ data.account.currentBalance | currency:'TRY' }}</span>
+                    <span class="stat-label">Güncel cari bakiye (borç −, alacak +)</span>
+                </div>
+            </div>
+        </div>
+        <h2>Satın alma siparişleri</h2>
+        <p>Alıştan doğan borç, mal kabulü tutarı ve fatura uzlaştırma farkının toplamıdır. Ödemeler güncel cari bakiyeye yansır.</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Sipariş</th><th>Tarih</th><th>Durum</th><th>Sipariş tutarı</th><th>Mal kabulü tutarı</th><th>Fatura farkı</th><th>Alıştan doğan borç</th></tr></thead>
+                <tbody>
+                    @for (order of data.orders; track order.id) {
+                        <tr>
+                            <td><a routerLink="/purchase-orders" [queryParams]="{ orderId: order.id }">{{ order.orderNo }}</a></td>
+                            <td>{{ order.orderDateUtc | date:'mediumDate' }}</td>
+                            <td>{{ order.status === 1 ? 'Taslak' : order.status === 3 ? 'İptal' : order.hasPendingReceipt ? 'Kabul bekliyor' : 'Onaylı' }}</td>
+                            <td>{{ order.orderedAmount | currency:'TRY' }}</td>
+                            <td>{{ order.receivedCost | currency:'TRY' }}</td>
+                            <td>{{ order.invoiceAdjustment | currency:'TRY' }}</td>
+                            <td>{{ order.accruedPayable | currency:'TRY' }}</td>
+                        </tr>
+                    } @empty { <tr><td colspan="7">Satın alma siparişi bulunmuyor.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="toolbar">
+            <button class="btn btn-secondary" [disabled]="data.page === 1" (click)="loadOverview(data.page - 1)">Önceki</button>
+            <span>Sayfa {{ data.page }}</span>
+            <button class="btn btn-secondary" [disabled]="!data.hasMore" (click)="loadOverview(data.page + 1)">Sonraki</button>
+        </div>
+        <app-cari-debt-items [cariAccountId]="supplierId"></app-cari-debt-items>
+    }
+</div>
+} @else if (supplier()) {
 <div class="page-container">
 
     <!-- Breadcrumb -->
