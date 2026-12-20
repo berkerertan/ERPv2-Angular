@@ -36,11 +36,25 @@ export class AccountingService {
         return this.http.get<TrialBalanceRow[]>(`${this.apiUrl}/trial-balance`, { params });
     }
 
+    exportTrialBalance(from?: string, to?: string): Observable<Blob> {
+        let params = new HttpParams();
+        if (from) params = params.set('from', from);
+        if (to) params = params.set('to', to);
+        return this.http.get(`${this.apiUrl}/trial-balance/export`, { params, responseType: 'blob' });
+    }
+
     getAccountLedger(id: string, page: number, from?: string, to?: string): Observable<AccountLedgerPage> {
         let params = new HttpParams().set('page', page);
         if (from) params = params.set('from', from);
         if (to) params = params.set('to', to);
         return this.http.get<AccountLedgerPage>(`${this.apiUrl}/chart-of-accounts/${id}/ledger`, { params });
+    }
+
+    exportAccountLedger(id: string, from?: string, to?: string): Observable<Blob> {
+        let params = new HttpParams();
+        if (from) params = params.set('from', from);
+        if (to) params = params.set('to', to);
+        return this.http.get(`${this.apiUrl}/chart-of-accounts/${id}/ledger/export`, { params, responseType: 'blob' });
     }
 
     // ── Chart of Accounts ──────────────────────────────────────────────

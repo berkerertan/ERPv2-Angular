@@ -63,6 +63,7 @@ export class ChartOfAccountsComponent implements OnInit {
     });
     trialLoading = signal(false);
     trialError = signal('');
+    exporting = signal(false);
     trialFrom = '';
     trialTo = '';
     private trialPeriod = { from: '', to: '' };
@@ -157,6 +158,40 @@ export class ChartOfAccountsComponent implements OnInit {
         this.ledgerRequest?.unsubscribe();
         this.ledgerAccount.set(null);
         this.ledgerLoading.set(false);
+    }
+
+    exportTrialBalance(): void {
+        if (this.exporting()) return;
+        this.exporting.set(true);
+        this.accountingService.exportTrialBalance(this.trialPeriod.from, this.trialPeriod.to).subscribe({
+            next: blob => this.downloadReport(blob, 'mizan.csv'),
+            error: () => this.exportFailed()
+        });
+    }
+
+    exportLedger(): void {
+        const account = this.ledgerAccount();
+        if (!account || this.exporting()) return;
+        this.exporting.set(true);
+        this.accountingService.exportAccountLedger(account.accountId, this.trialPeriod.from, this.trialPeriod.to).subscribe({
+            next: blob => this.downloadReport(blob, 'hesap-ekstresi.csv'),
+            error: () => this.exportFailed()
+        });
+    }
+
+    private downloadReport(blob: Blob, filename: string): void {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+        this.exporting.set(false);
+    }
+
+    private exportFailed(): void {
+        this.exporting.set(false);
+        this.toastService.error('Hata', 'Muhasebe raporu indirilemedi.');
     }
 
     loadItems(): void {

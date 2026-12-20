@@ -26,6 +26,8 @@
             <label>Başlangıç <input class="form-input" type="date" name="trialFrom" [(ngModel)]="trialFrom" /></label>
             <label>Bitiş <input class="form-input" type="date" name="trialTo" [(ngModel)]="trialTo" /></label>
             <button type="submit" class="btn btn-primary" [disabled]="trialLoading()">Raporla</button>
+            <button type="button" class="btn btn-secondary" (click)="exportTrialBalance()"
+                [disabled]="trialLoading() || !!trialError() || exporting()">Mizan CSV</button>
         </form>
         @if (trialLoading()) {
             <p role="status">Muhasebe raporu yükleniyor…</p>
@@ -191,6 +193,7 @@
         <button type="button" class="btn btn-secondary" (click)="loadLedgerPage(ledger()?.page ?? 1)">Yeniden dene</button>
     } @else if (ledger(); as result) {
         <p>Devir bakiyesi {{ result.openingBalance | number:'1.2-2' }}</p>
+        <button type="button" class="btn btn-secondary" (click)="exportLedger()" [disabled]="exporting()">Tüm ekstreyi CSV indir</button>
         <div class="table-container">
             <table class="data-table">
                 <thead><tr><th>Tarih</th><th>Fiş</th><th>Açıklama</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr></thead>
