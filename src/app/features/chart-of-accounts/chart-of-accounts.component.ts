@@ -23,7 +23,7 @@ export class ChartOfAccountsComponent implements OnInit {
 
     items = signal<ChartOfAccountDto[]>([]);
     showTrialBalance = signal(false);
-    showIncomeExpense = signal(false);
+    reportMode = signal<'trial' | 'income' | 'position'>('trial');
     trialRows = signal<TrialBalanceRow[]>([]);
     incomeExpenseRows = computed(() => this.trialRows().filter(row =>
         (row.accountType === AccountType.Revenue || row.accountType === AccountType.Expense) &&
@@ -38,6 +38,27 @@ export class ChartOfAccountsComponent implements OnInit {
         return {
             revenue: revenueCents / 100, expense: expenseCents / 100,
             result: (revenueCents - expenseCents) / 100
+        };
+    });
+    closingBalanceRows = computed(() => this.trialRows().filter(row => row.closingBalance !== 0));
+    closingBalanceTotals = computed(() => {
+        let assets = 0, liabilities = 0, equity = 0, incomeExpense = 0;
+        for (const row of this.closingBalanceRows()) {
+            const cents = Math.round(row.closingBalance * 100);
+            switch (row.accountType) {
+                case AccountType.Asset: assets += cents; break;
+                case AccountType.Liability: liabilities -= cents; break;
+                case AccountType.Equity: equity -= cents; break;
+                case AccountType.Revenue:
+                case AccountType.Expense: incomeExpense -= cents; break;
+            }
+        }
+        return {
+            assets: assets / 100,
+            liabilities: liabilities / 100,
+            equity: equity / 100,
+            incomeExpense: incomeExpense / 100,
+            difference: (assets - liabilities - equity - incomeExpense) / 100
         };
     });
     trialLoading = signal(false);
@@ -74,10 +95,15 @@ export class ChartOfAccountsComponent implements OnInit {
 
     ngOnInit(): void { this.loadItems(); }
 
-    openTrialBalance(incomeExpense = false): void {
+    openTrialBalance(mode: 'trial' | 'income' | 'position' = 'trial'): void {
         this.showTrialBalance.set(true);
-        this.showIncomeExpense.set(incomeExpense);
+        this.reportMode.set(mode);
         if (!this.trialLoading()) this.loadTrialBalance();
+    }
+
+    normalClosingBalance(row: TrialBalanceRow): number {
+        return row.accountType === AccountType.Asset || row.accountType === AccountType.Expense
+            ? row.closingBalance : -row.closingBalance;
     }
 
     loadTrialBalance(): void {
