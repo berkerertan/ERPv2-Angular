@@ -44,7 +44,7 @@
             <span>Sayfa {{ data.page }}</span>
             <button class="btn btn-secondary" [disabled]="!data.hasMore" (click)="loadOverview(data.page + 1)">Sonraki</button>
         </div>
-        <app-cari-debt-items [cariAccountId]="supplierId"></app-cari-debt-items>
+        <app-cari-debt-items [cariAccountId]="supplierId" (changed)="loadOverview(data.page)"></app-cari-debt-items>
     }
 </div>
 } @else if (supplier()) {

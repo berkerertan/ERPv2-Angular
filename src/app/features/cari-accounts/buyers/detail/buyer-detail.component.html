@@ -1,4 +1,105 @@
-@if (buyer()) {
+@if (!isDemoPreview()) {
+<div class="page-container">
+    <a routerLink="/cari-accounts/buyers" class="breadcrumb-link">Alıcılar</a>
+    @if (overviewLoading()) {
+        <p role="status">Alıcı hareketleri yükleniyor…</p>
+    } @else if (overviewError()) {
+        <p class="form-error" role="alert">{{ overviewError() }}</p>
+        <button class="btn btn-secondary" (click)="loadOverview()">Tekrar dene</button>
+    } @else if (overview(); as data) {
+        <div class="page-header">
+            <div>
+                <h1>{{ data.account.name }}</h1>
+                <p>{{ data.account.code }} · {{ data.account.isActive === false ? 'Pasif' : 'Aktif' }}</p>
+                <p>{{ data.account.phone || '—' }} · {{ data.account.email || '—' }}</p>
+            </div>
+            <button class="btn btn-secondary" (click)="loadOverview()">Yenile</button>
+        </div>
+        <div class="stats-row">
+            <div class="stat-card"><div class="stat-info">
+                <span class="stat-value">{{ data.account.currentBalance | currency:'TRY' }}</span>
+                <span class="stat-label">Güncel cari bakiye (alacak +, borç −)</span>
+            </div></div>
+            <div class="stat-card"><div class="stat-info">
+                <span class="stat-value">{{ data.account.riskLimit | currency:'TRY' }}</span>
+                <span class="stat-label">Risk limiti</span>
+            </div></div>
+            <div class="stat-card"><div class="stat-info">
+                <span class="stat-value">{{ data.account.maturityDays }} gün</span>
+                <span class="stat-label">Vade</span>
+            </div></div>
+        </div>
+
+        <h2>Satış siparişleri</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Sipariş</th><th>Tarih</th><th>Durum</th><th>Sipariş tutarı</th></tr></thead>
+                <tbody>
+                    @for (order of data.orders; track order.id) {
+                        <tr>
+                            <td><a routerLink="/sales-orders" [queryParams]="{ orderId: order.id }">{{ order.orderNo }}</a></td>
+                            <td>{{ order.orderDateUtc | date:'mediumDate' }}</td>
+                            <td>{{ order.status === 1 ? 'Taslak' : order.status === 2 ? 'Onaylı' : 'İptal' }}</td>
+                            <td>{{ order.amount | currency:'TRY' }}</td>
+                        </tr>
+                    } @empty { <tr><td colspan="4">Satış siparişi bulunmuyor.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="toolbar" aria-label="Satış siparişi sayfaları">
+            <button class="btn btn-secondary" [disabled]="data.ordersPage === 1" (click)="loadOverview(data.ordersPage - 1)">Önceki</button>
+            <span>Sayfa {{ data.ordersPage }}</span>
+            <button class="btn btn-secondary" [disabled]="!data.hasMoreOrders" (click)="loadOverview(data.ordersPage + 1)">Sonraki</button>
+        </div>
+
+        <h2>Tahsilat ve ödemeler</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Tarih</th><th>İşlem</th><th>Referans</th><th>Açıklama</th><th>Tutar</th></tr></thead>
+                <tbody>
+                    @for (movement of data.finance; track movement.id) {
+                        <tr>
+                            <td>{{ movement.movementDateUtc | date:'mediumDate' }}</td>
+                            <td>{{ movement.type === 1 ? 'Tahsilat' : 'Ödeme' }}</td>
+                            <td>{{ movement.referenceNo || '—' }}</td>
+                            <td>{{ movement.description || '—' }}</td>
+                            <td>{{ movement.amount | currency:'TRY' }}</td>
+                        </tr>
+                    } @empty { <tr><td colspan="5">Finans hareketi bulunmuyor.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="toolbar" aria-label="Finans hareketi sayfaları">
+            <button class="btn btn-secondary" [disabled]="data.financePage === 1" (click)="loadOverview(data.ordersPage, data.financePage - 1)">Önceki</button>
+            <span>Sayfa {{ data.financePage }}</span>
+            <button class="btn btn-secondary" [disabled]="!data.hasMoreFinance" (click)="loadOverview(data.ordersPage, data.financePage + 1)">Sonraki</button>
+        </div>
+
+        <h2>Satış iadeleri</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>İade</th><th>Tarih</th><th>Durum</th><th>Tutar</th></tr></thead>
+                <tbody>
+                    @for (receipt of data.returns; track receipt.id) {
+                        <tr>
+                            <td>{{ receipt.returnNo }}</td>
+                            <td>{{ receipt.returnDateUtc | date:'mediumDate' }}</td>
+                            <td>{{ receipt.status === 1 ? 'Bekliyor' : receipt.status === 2 ? 'Onaylı' : 'Reddedildi' }}</td>
+                            <td>{{ receipt.amount | currency:'TRY' }}</td>
+                        </tr>
+                    } @empty { <tr><td colspan="4">Satış iadesi bulunmuyor.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="toolbar" aria-label="Satış iadesi sayfaları">
+            <button class="btn btn-secondary" [disabled]="data.returnsPage === 1" (click)="loadOverview(data.ordersPage, data.financePage, data.returnsPage - 1)">Önceki</button>
+            <span>Sayfa {{ data.returnsPage }}</span>
+            <button class="btn btn-secondary" [disabled]="!data.hasMoreReturns" (click)="loadOverview(data.ordersPage, data.financePage, data.returnsPage + 1)">Sonraki</button>
+        </div>
+        <app-cari-debt-items [cariAccountId]="buyerId" (changed)="loadOverview()" />
+    }
+</div>
+} @else if (buyer()) {
 <div class="page-container">
     <!-- Breadcrumb -->
     <div class="breadcrumb">

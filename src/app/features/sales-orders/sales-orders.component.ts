@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { SalesOrderService } from '../../core/services/sales-order.service';
 import { CreateSalesOrderRequest, OrderStatus, SalesOrder } from '../../core/models/sales-order.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
@@ -37,6 +38,7 @@ type OrderTimelineItem = {
 })
 export class SalesOrdersComponent implements OnInit {
     private salesOrderService = inject(SalesOrderService);
+    private route = inject(ActivatedRoute, { optional: true });
     private cariAccountService = inject(CariAccountService);
     private productService = inject(ProductService);
     private warehouseService = inject(WarehouseService);
@@ -76,6 +78,8 @@ export class SalesOrdersComponent implements OnInit {
         this.loadBuyers();
         this.loadProducts();
         this.loadWarehouses();
+        const orderId = this.route?.snapshot.queryParamMap.get('orderId');
+        if (orderId) this.openOrderDetail(orderId);
     }
 
     loadOrders(): void {

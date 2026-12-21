@@ -22,7 +22,7 @@
             <span class="ds-value" style="color: var(--success);">{{ fc(totalPayment) }}</span>
         </div>
         <div class="ds-item">
-            <span class="ds-label">Kalan Bakiye</span>
+            <span class="ds-label">Son veresiye bakiyesi</span>
             <span class="ds-value" style="color: var(--warning);">{{ fc(totalRemaining) }}</span>
         </div>
         <div class="ds-item">
@@ -110,7 +110,7 @@
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label">İşlem Tarihi *</label>
-                <input type="date" class="form-input" [(ngModel)]="formData.transactionDate" />
+                <input type="date" class="form-input" [(ngModel)]="formData.transactionDate" (ngModelChange)="recalculateBalance()" />
             </div>
             <div class="form-group">
                 <label class="form-label">Miktar</label>
@@ -134,16 +134,16 @@
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label">Toplam Tutar</label>
-                <input type="number" class="form-input" [(ngModel)]="formData.totalAmount" min="0" (ngModelChange)="formData.remainingBalance = formData.totalAmount - formData.payment" />
+                <input type="number" class="form-input" [(ngModel)]="formData.totalAmount" min="0" (ngModelChange)="recalculateBalance()" />
             </div>
             <div class="form-group">
                 <label class="form-label">Ödenen</label>
-                <input type="number" class="form-input" [(ngModel)]="formData.payment" min="0" (ngModelChange)="formData.remainingBalance = formData.totalAmount - formData.payment" />
+                <input type="number" class="form-input" [(ngModel)]="formData.payment" min="0" (ngModelChange)="recalculateBalance()" />
             </div>
         </div>
         <div class="form-group">
-            <label class="form-label">Kalan Bakiye</label>
-            <input type="number" class="form-input" [(ngModel)]="formData.remainingBalance" [readonly]="true" style="background: var(--bg-secondary);" />
+            <label class="form-label">İşlem sonrası veresiye bakiyesi</label>
+            <input type="number" class="form-input" [(ngModel)]="formData.remainingBalance" step="0.01" />
         </div>
     </div>
     @if (formError()) { <div style="padding: 0 1.5rem; color: var(--danger); font-size: 0.875rem;">{{ formError() }}</div> }

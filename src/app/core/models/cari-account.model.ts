@@ -185,3 +185,15 @@ export interface CariCardImportResult {
     failedCount: number;
     errors: string[];
 }
+export interface BuyerActivityOverview {
+    account: CariAccount;
+    ordersPage: number;
+    hasMoreOrders: boolean;
+    orders: { id: string; orderNo: string; orderDateUtc: string; status: number; amount: number }[];
+    financePage: number;
+    hasMoreFinance: boolean;
+    finance: { id: string; movementDateUtc: string; type: number; amount: number; description?: string | null; referenceNo?: string | null }[];
+    returnsPage: number;
+    hasMoreReturns: boolean;
+    returns: { id: string; returnNo: string; returnDateUtc: string; status: number; amount: number }[];
+}

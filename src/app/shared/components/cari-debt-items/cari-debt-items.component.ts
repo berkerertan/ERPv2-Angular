@@ -1,4 +1,4 @@
-import { Component, Input, signal, OnInit, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { Component, Input, signal, OnInit, OnChanges, SimpleChanges, inject, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CariAccountService } from '../../../core/services/cari-account.service';
@@ -15,6 +15,7 @@ import { ToastService } from '../../../core/services/toast.service';
 })
 export class CariDebtItemsComponent implements OnInit, OnChanges {
     @Input({ required: true }) cariAccountId!: string;
+    changed = output<void>();
 
     private cariAccountService = inject(CariAccountService);
     private confirmService = inject(ConfirmService);
@@ -35,7 +36,7 @@ export class CariDebtItemsComponent implements OnInit, OnChanges {
     // Stats
     get totalDebt(): number { return this.items().reduce((s, i) => s + i.totalAmount, 0); }
     get totalPayment(): number { return this.items().reduce((s, i) => s + i.payment, 0); }
-    get totalRemaining(): number { return this.items().reduce((s, i) => s + i.remainingBalance, 0); }
+    get totalRemaining(): number { return this.items()[0]?.remainingBalance ?? 0; }
     get itemCount(): number { return this.items().length; }
 
     get filteredItems(): CariDebtItem[] {
@@ -85,6 +86,7 @@ export class CariDebtItemsComponent implements OnInit, OnChanges {
     openAddModal(): void {
         this.editingId.set(null);
         this.formData = this.emptyForm();
+        this.recalculateBalance();
         this.formError.set('');
         this.showModal.set(true);
     }
@@ -107,7 +109,13 @@ export class CariDebtItemsComponent implements OnInit, OnChanges {
 
     recalculate(): void {
         this.formData.totalAmount = this.formData.quantity * this.formData.salePrice;
-        this.formData.remainingBalance = this.formData.totalAmount - this.formData.payment;
+        this.recalculateBalance();
+    }
+
+    recalculateBalance(): void {
+        if (this.editingId()) return;
+        const previous = this.items().find(item => item.transactionDate.split('T')[0] <= this.formData.transactionDate);
+        this.formData.remainingBalance = Math.round(((previous?.remainingBalance ?? 0) + this.formData.totalAmount - this.formData.payment) * 100) / 100;
     }
 
     save(): void {
@@ -119,13 +127,13 @@ export class CariDebtItemsComponent implements OnInit, OnChanges {
         if (editing) {
             const req: UpdateCariDebtItemRequest = { ...this.formData };
             this.cariAccountService.updateDebtItem(this.cariAccountId, editing, req).subscribe({
-                next: () => { this.isSaving.set(false); this.showModal.set(false); this.loadItems(); this.toastService.success('Güncellendi', 'Borç kalemi güncellendi.'); },
+                next: () => { this.isSaving.set(false); this.showModal.set(false); this.loadItems(); this.changed.emit(); this.toastService.success('Güncellendi', 'Borç kalemi güncellendi.'); },
                 error: (err) => { this.isSaving.set(false); this.formError.set(err.error?.detail || err.error || 'Güncelleme başarısız.'); }
             });
         } else {
             const req: CreateCariDebtItemRequest = { ...this.formData };
             this.cariAccountService.createDebtItem(this.cariAccountId, req).subscribe({
-                next: () => { this.isSaving.set(false); this.showModal.set(false); this.loadItems(); this.toastService.success('Oluşturuldu', 'Yeni borç kalemi kaydedildi.'); },
+                next: () => { this.isSaving.set(false); this.showModal.set(false); this.loadItems(); this.changed.emit(); this.toastService.success('Oluşturuldu', 'Yeni borç kalemi kaydedildi.'); },
                 error: (err) => { this.isSaving.set(false); this.formError.set(err.error?.detail || err.error || 'Kayıt başarısız.'); }
             });
         }
@@ -135,7 +143,7 @@ export class CariDebtItemsComponent implements OnInit, OnChanges {
         const confirmed = await this.confirmService.confirm({ title: 'Silme Onayı', message: `Bu borç kalemini silmek istediğinize emin misiniz?`, confirmText: 'Sil', type: 'danger' });
         if (!confirmed) return;
         this.cariAccountService.deleteDebtItem(this.cariAccountId, item.id).subscribe({
-            next: () => { this.loadItems(); this.toastService.success('Silindi', 'Borç kalemi silindi.'); },
+            next: () => { this.loadItems(); this.changed.emit(); this.toastService.success('Silindi', 'Borç kalemi silindi.'); },
             error: (err) => this.toastService.error('Hata', err.error?.detail || 'Silme başarısız.')
         });
     }

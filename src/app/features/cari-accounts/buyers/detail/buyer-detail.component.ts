@@ -4,7 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CariDebtItemsComponent } from '../../../../shared/components/cari-debt-items/cari-debt-items.component';
 import { CariAccountService } from '../../../../core/services/cari-account.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { BuyerActivityOverview } from '../../../../core/models/cari-account.model';
+import { environment } from '../../../../../environments/environment';
+import { Subscription } from 'rxjs';
 
 interface BuyerProduct {
     id: string;
@@ -183,69 +186,54 @@ export class BuyerDetailComponent implements OnInit {
     }
 
     private cariService = inject(CariAccountService);
-    private toastService = inject(ToastService);
-    isLoading = signal(false);
-    hasApiData = signal(false);
+    private auth = inject(AuthService);
+    isDemoPreview = signal(false);
+    overview = signal<BuyerActivityOverview | null>(null);
+    overviewLoading = signal(false);
+    overviewError = signal('');
+    private overviewRequest?: Subscription;
 
     constructor(private route: ActivatedRoute, private router: Router) { }
 
     ngOnInit(): void {
         this.buyerId = this.route.snapshot.paramMap.get('id') || '';
         if (!this.buyerId) { this.router.navigate(['/cari-accounts/buyers']); return; }
-        this.isLoading.set(true);
-        this.cariService.getDetails(this.buyerId).subscribe({
-            next: (details) => {
-                this.hasApiData.set(true);
-                this.isLoading.set(false);
-                // Map CariAccount to buyer shape
-                const a = details.account;
-                const mockExtra = this.buyersData[this.buyerId] || {};
-                this.buyer.set({
-                    id: a.id,
-                    name: a.name,
-                    code: a.code || '',
-                    phone: mockExtra.phone || '',
-                    email: mockExtra.email || '',
-                    address: mockExtra.address || '',
-                    taxNumber: mockExtra.taxNumber || '',
-                    city: mockExtra.city || '',
-                    balance: a.currentBalance,
-                    isActive: true
-                });
-                // Map CariDebtItems -> BuyerProduct shape
-                const items = (details.items || []).map(i => ({
-                    id: i.id,
-                    productName: i.materialDescription || '—',
-                    barcode: '',
-                    category: '',
-                    quantity: i.quantity,
-                    listPrice: i.listPrice,
-                    unitPrice: i.salePrice,
-                    total: i.totalAmount,
-                    payment: i.payment,
-                    remainingBalance: i.remainingBalance,
-                    date: i.transactionDate?.split('T')[0] || '',
-                    status: (i.remainingBalance === 0 ? 'Delivered' : 'Pending') as 'Delivered' | 'Pending' | 'Cancelled'
-                }));
-                this.products.set(items);
+        const demoData = this.buyersData[this.buyerId];
+        if (!environment.production && this.auth.currentUser()?.userName === 'demo' && demoData) {
+            this.isDemoPreview.set(true);
+            this.buyer.set(demoData);
+            this.products.set([...(this.productsByBuyer[this.buyerId] || [])]);
+            return;
+        }
+        this.loadOverview();
+    }
+
+    loadOverview(ordersPage = this.overview()?.ordersPage ?? 1,
+                 financePage = this.overview()?.financePage ?? 1,
+                 returnsPage = this.overview()?.returnsPage ?? 1): void {
+        this.overviewRequest?.unsubscribe();
+        this.overviewLoading.set(true);
+        this.overviewError.set('');
+        this.overviewRequest = this.cariService.getBuyerActivity(this.buyerId, ordersPage, financePage, returnsPage).subscribe({
+            next: overview => {
+                this.overview.set(overview);
+                this.overviewLoading.set(false);
             },
             error: () => {
-                // Fall back to mock data
-                this.isLoading.set(false);
-                const buyerData = this.buyersData[this.buyerId];
-                if (buyerData) {
-                    this.buyer.set(buyerData);
-                    this.products.set([...(this.productsByBuyer[this.buyerId] || [])]);
-                } else {
-                    this.router.navigate(['/cari-accounts/buyers']);
-                }
+                this.overviewLoading.set(false);
+                this.overviewError.set('Alıcı hareketleri yüklenemedi.');
             }
         });
+    }
+
+    ngOnDestroy(): void {
+        this.overviewRequest?.unsubscribe();
     }
 
     // ─── Keyboard Shortcuts ─────────────────────────────
     @HostListener('document:keydown', ['$event'])
     handleKeyboard(e: KeyboardEvent): void {
+        if (!this.isDemoPreview()) return;
         // Ctrl+V global paste handler (when not in an input)
         if (e.ctrlKey && e.key === 'v' && !this.isInInput(e)) {
             this.showBulkAddModal.set(true);

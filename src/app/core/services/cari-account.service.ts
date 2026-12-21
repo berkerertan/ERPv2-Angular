@@ -6,6 +6,7 @@ import {
     CariAccount,
     CariCardImportResult,
     SupplierPurchaseOverview,
+    BuyerActivityOverview,
     CreateCariAccountRequest,
     UpdateCariAccountRequest,
     CariAccountSuggestionDto,
@@ -85,6 +86,12 @@ export class CariAccountService {
 
     getSupplierPurchases(id: string, page = 1): Observable<SupplierPurchaseOverview> {
         return this.http.get<SupplierPurchaseOverview>(`${this.apiUrl}/${id}/supplier-purchases`, { params: { page } });
+    }
+
+    getBuyerActivity(id: string, ordersPage = 1, financePage = 1, returnsPage = 1): Observable<BuyerActivityOverview> {
+        return this.http.get<BuyerActivityOverview>(`${this.apiUrl}/${id}/buyer-activity`, {
+            params: { ordersPage, financePage, returnsPage }
+        });
     }
 
     /** Yeni cari hesap oluştur — 201 Created: uuid döner */
