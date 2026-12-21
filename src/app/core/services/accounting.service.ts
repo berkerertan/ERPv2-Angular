@@ -178,6 +178,14 @@ export class AccountingService {
         return this.http.delete<void>(`${this.apiUrl}/cash-transactions/${id}`);
     }
 
+    getCashMatchCandidates(id: string): Observable<BankMatchCandidate[]> {
+        return this.http.get<BankMatchCandidate[]>(this.apiUrl + '/cash-transactions/' + id + '/match-candidates');
+    }
+
+    unmatchCashTransaction(id: string): Observable<void> {
+        return this.http.delete<void>(this.apiUrl + '/cash-transactions/' + id + '/match-finance-movement');
+    }
+
     matchCashTransactionToFinanceMovement(cashTransactionId: string, financeMovementId: string): Observable<void> {
         return this.http.post<void>(`${this.apiUrl}/cash-transactions/${cashTransactionId}/match-finance-movement/${financeMovementId}`, {});
     }

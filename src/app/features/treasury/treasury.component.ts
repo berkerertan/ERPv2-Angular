@@ -156,6 +156,45 @@ export class TreasuryComponent implements OnInit {
     cashTransactions = signal<CashTransactionDto[]>([]);
     selectedCashAccount = signal<CashAccountDto | null>(null);
 
+    matchingCashTransaction = signal<string | null>(null);
+    cashMatchCandidates = signal<BankMatchCandidate[] | null>(null);
+    selectedCashCandidate = '';
+    reconcilingCash = signal(false);
+
+    findCashMatches(id: string): void {
+        this.matchingCashTransaction.set(id);
+        this.cashMatchCandidates.set(null);
+        this.selectedCashCandidate = '';
+        this.accountingService.getCashMatchCandidates(id).subscribe({
+            next: rows => {
+                if (this.matchingCashTransaction() === id) this.cashMatchCandidates.set(rows);
+            },
+            error: () => {
+                if (this.matchingCashTransaction() === id) this.matchingCashTransaction.set(null);
+                this.toastService.error('Kasa mutabakatı', 'Uygun cari hareketler yüklenemedi.');
+            }
+        });
+    }
+
+    reconcileCash(tx: CashTransactionDto, undo = false): void {
+        if (this.reconcilingCash() || (!undo && !this.selectedCashCandidate)) return;
+        this.reconcilingCash.set(true);
+        const request = undo ? this.accountingService.unmatchCashTransaction(tx.id)
+            : this.accountingService.matchCashTransactionToFinanceMovement(tx.id, this.selectedCashCandidate);
+        request.subscribe({
+            next: () => {
+                this.reconcilingCash.set(false);
+                const account = this.selectedCashAccount();
+                if (account?.id === tx.cashAccountId) this.selectCashAccount(account);
+                this.toastService.success('Kasa mutabakatı', undo ? 'Eşleştirme kaldırıldı.' : 'Kasa ve cari hareket eşleştirildi.');
+            },
+            error: err => {
+                this.reconcilingCash.set(false);
+                this.toastService.error('Kasa mutabakatı', typeof err.error === 'string' ? err.error : 'İşlem tamamlanamadı.');
+            }
+        });
+    }
+
     // ── Stats ─────────────────────────────────────────────────
     totalBankBalance = computed(() => this.bankAccounts().reduce((s, a) => s + a.balance, 0));
     totalCashBalance = computed(() => this.cashAccounts().reduce((s, a) => s + a.balance, 0));
@@ -347,8 +386,12 @@ export class TreasuryComponent implements OnInit {
     // ── Cash Transactions ─────────────────────────────────────
     selectCashAccount(acc: CashAccountDto): void {
         this.selectedCashAccount.set(acc);
+        this.matchingCashTransaction.set(null);
+        this.cashMatchCandidates.set(null);
+        this.selectedCashCandidate = '';
+        this.cashTransactions.set([]);
         this.accountingService.getCashTransactions(acc.id).subscribe({
-            next: data => this.cashTransactions.set(data),
+            next: data => { if (this.selectedCashAccount()?.id === acc.id) this.cashTransactions.set(data); },
             error: () => this.toastService.error('Hata', 'Kasa hareketleri yüklenemedi.')
         });
     }

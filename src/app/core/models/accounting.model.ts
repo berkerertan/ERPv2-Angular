@@ -164,6 +164,7 @@ export interface CashTransactionDto {
     cashAccountId: string;
     cariAccountId?: string;
     financeMovementId?: string;
+    isReconciliationLink?: boolean;
     type: CashTransactionType;
     amount: number;
     transactionDateUtc: string;

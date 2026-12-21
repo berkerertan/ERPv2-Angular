@@ -65,6 +65,7 @@ const ok = (body: unknown) => of(new HttpResponse({ status: 200, body }));
 
 // ── Yardımcı: 204 No Content ──────────────────────────────────────────────────
 const noContent = () => of(new HttpResponse<null>({ status: 204, body: null }));
+const demoCashMatches = new Map<string, string>();
 
 // ── Yardımcı: path çıkar ─────────────────────────────────────────────────────
 function getPath(url: string): string {
@@ -916,12 +917,39 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
             const list = baFilter ? DEMO_BANK_TRANSACTIONS.filter(t => t.bankAccountId === baFilter) : DEMO_BANK_TRANSACTIONS;
             return ok(list);
         }
-        // Kasa İşlemleri (direkt GET/POST)
+        // Kasa işlemleri ve mutabakat
         if (path.includes('/cash-transactions')) {
+            const [txId, action, movementId] = (path.split('/cash-transactions/')[1] ?? '').split('/');
+            const tx = DEMO_CASH_TRANSACTIONS.find(t => t.id === txId);
+            if (action === 'match-candidates') {
+                return ok(tx && !tx.financeMovementId && !demoCashMatches.has(tx.id)
+                    ? DEMO_FINANCE_MOVEMENTS
+                        .filter(fm => fm.type === tx.type && fm.amount === tx.amount &&
+                            (!tx.cariAccountId || fm.cariAccountId === tx.cariAccountId) &&
+                            !DEMO_CASH_TRANSACTIONS.some(t => t.financeMovementId === fm.id) &&
+                            !DEMO_BANK_TRANSACTIONS.some(t => t.financeMovementId === fm.id) &&
+                            !Array.from(demoCashMatches.values()).includes(fm.id))
+                        .map(fm => ({
+                            id: fm.id,
+                            cariName: DEMO_CARIS.find(c => c.id === fm.cariAccountId)?.name ?? 'Genel Cari',
+                            movementDateUtc: fm.movementDateUtc,
+                            referenceNo: fm.referenceNo
+                        }))
+                    : []);
+            }
+            if (action === 'match-finance-movement' && tx) {
+                if (method === 'POST' && movementId) demoCashMatches.set(tx.id, movementId);
+                if (method === 'DELETE') demoCashMatches.delete(tx.id);
+                return noContent();
+            }
             if (method === 'POST') return ok(`"${newMockId()}"`);
             const caFilter = req.params.get('cashAccountId');
             const list = caFilter ? DEMO_CASH_TRANSACTIONS.filter(t => t.cashAccountId === caFilter) : DEMO_CASH_TRANSACTIONS;
-            return ok(list);
+            return ok(list.map(t => ({
+                ...t,
+                financeMovementId: demoCashMatches.get(t.id) ?? t.financeMovementId,
+                isReconciliationLink: demoCashMatches.has(t.id)
+            })));
         }
         // Tahsilat/Ödeme
         if ((path.includes('/collections-payments') || path.includes('/collection-payment')) && method === 'POST') {
