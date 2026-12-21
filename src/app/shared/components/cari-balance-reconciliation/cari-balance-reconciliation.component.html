@@ -39,4 +39,48 @@
             </table>
         </div>
     }
+    <div class="history-section">
+        <h2>Geçmiş bakiye kayıtları</h2>
+        <p class="check-time">Bakiye değişikliklerinin kayda alındığı UTC günlerine göre dönem açılış ve kapanış tutarlarını görün.</p>
+        <div class="toolbar history-filter">
+            <label>Başlangıç <input class="form-input" type="date" [(ngModel)]="fromDate" [max]="today" [disabled]="historyLoading()" /></label>
+            <label>Bitiş <input class="form-input" type="date" [(ngModel)]="toDate" [max]="today" [disabled]="historyLoading()" /></label>
+            <button class="btn btn-secondary" (click)="loadHistory()" [disabled]="historyLoading()">
+                {{ historyLoading() ? 'Yükleniyor…' : 'Geçmişi görüntüle' }}
+            </button>
+        </div>
+        @if (historyError()) { <p class="form-error" role="alert">{{ historyError() }}</p> }
+        @if (history(); as data) {
+            <p class="check-time">{{ data.fromDate | date:'mediumDate':'UTC' }} – {{ data.toDate | date:'mediumDate':'UTC' }}</p>
+            @if (data.historyAvailableFromUtc) {
+                <p class="check-time">Kayıt kapsamı {{ data.historyAvailableFromUtc | date:'medium':'UTC' }} UTC itibarıyla başlamaktadır.</p>
+            } @else {
+                <p class="reconciliation-warning">Bu cariye ait bakiye geçmişi henüz mevcut değil.</p>
+            }
+            <div class="reconciliation-totals">
+                <div><span>Dönem açılış bakiyesi</span><strong>{{ data.openingBalance === null ? 'Kayıt yok' : (data.openingBalance | currency:'TRY') }}</strong></div>
+                <div><span>Dönem kapanış bakiyesi</span><strong>{{ data.closingBalance === null ? 'Kayıt yok' : (data.closingBalance | currency:'TRY') }}</strong></div>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>Kayıt zamanı (UTC)</th><th>Önceki bakiye</th><th>Değişim</th><th>Sonraki bakiye</th></tr></thead>
+                    <tbody>
+                        @for (entry of data.entries; track entry.id) {
+                            <tr>
+                                <td>{{ entry.recordedAtUtc | date:'medium':'UTC' }}</td>
+                                <td>{{ entry.previousBalance === null ? 'İlk kayıt' : (entry.previousBalance | currency:'TRY') }}</td>
+                                <td>{{ entry.change === null ? '—' : (entry.change | currency:'TRY') }}</td>
+                                <td>{{ entry.balance | currency:'TRY' }}</td>
+                            </tr>
+                        } @empty { <tr><td colspan="4">Seçilen dönemde bakiye değişikliği bulunamadı.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            <div class="toolbar" aria-label="Bakiye geçmişi sayfaları">
+                <button class="btn btn-secondary" (click)="loadHistory(data.page - 1)" [disabled]="data.page === 1 || historyLoading() || fromDate !== data.fromDate || toDate !== data.toDate">Önceki</button>
+                <span>Sayfa {{ data.page }}</span>
+                <button class="btn btn-secondary" (click)="loadHistory(data.page + 1)" [disabled]="!data.hasMore || historyLoading() || fromDate !== data.fromDate || toDate !== data.toDate">Sonraki</button>
+            </div>
+        }
+    </div>
 </section>

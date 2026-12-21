@@ -13,8 +13,14 @@ describe('Cari bakiye mutabakatı', () => {
             difference: 15, unpostedApprovedReturns: 1
         };
         const getBalanceReconciliation = vi.fn(() => of(response));
+        const history = {
+            cariAccountId: 'buyer', fromDate: '2026-01-01', toDate: '2026-01-31',
+            historyAvailableFromUtc: '2026-01-10T00:00:00Z', openingBalance: null, closingBalance: 110,
+            page: 1, hasMore: false, entries: [{ id: 1, recordedAtUtc: '2026-01-10T00:00:00Z', previousBalance: null, balance: 110, change: null }]
+        };
+        const getBalanceHistory = vi.fn(() => of(history));
         TestBed.configureTestingModule({ imports: [CariBalanceReconciliationComponent], providers: [
-            { provide: CariAccountService, useValue: { getBalanceReconciliation } }
+            { provide: CariAccountService, useValue: { getBalanceReconciliation, getBalanceHistory } }
         ] });
         const fixture = TestBed.createComponent(CariBalanceReconciliationComponent);
         fixture.componentRef.setInput('cariAccountId', 'buyer');
@@ -24,5 +30,12 @@ describe('Cari bakiye mutabakatı', () => {
         expect(fixture.componentInstance.result()).toEqual(response);
         expect(fixture.nativeElement.textContent).toContain('kaynak hareketler arasında fark var');
         expect(fixture.nativeElement.textContent).toContain('eski onaylı iade');
+        fixture.componentInstance.fromDate = '2026-01-01';
+        fixture.componentInstance.toDate = '2026-01-31';
+        fixture.componentInstance.loadHistory();
+        fixture.detectChanges();
+        expect(getBalanceHistory).toHaveBeenCalledExactlyOnceWith('buyer', '2026-01-01', '2026-01-31', 1);
+        expect(fixture.nativeElement.textContent).toContain('Kayıt yok');
+        expect(fixture.nativeElement.textContent).toContain('İlk kayıt');
     });
 });

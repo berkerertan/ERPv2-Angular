@@ -213,3 +213,20 @@ export interface CariBalanceReconciliation {
     difference: number;
     unpostedApprovedReturns: number;
 }
+export interface CariBalanceHistoryOverview {
+    cariAccountId: string;
+    fromDate: string;
+    toDate: string;
+    historyAvailableFromUtc: string | null;
+    openingBalance: number | null;
+    closingBalance: number | null;
+    page: number;
+    hasMore: boolean;
+    entries: {
+        id: number;
+        recordedAtUtc: string;
+        previousBalance: number | null;
+        balance: number;
+        change: number | null;
+    }[];
+}

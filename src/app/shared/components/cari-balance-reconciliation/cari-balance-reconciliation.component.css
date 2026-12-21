@@ -9,3 +9,8 @@
 .difference { color: var(--danger); }
 .reconciliation-warning { color: var(--warning); margin: 12px 0; }
 .reconciliation .table-container { margin-top: 12px; }
+
+.history-section { border-top: 1px solid var(--border-color); margin-top: 20px; padding-top: 16px; }
+.history-section h2 { font-size: 1.1rem; margin: 0 0 6px; }
+.history-filter { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.history-filter label { display: grid; gap: 4px; font-size: .85rem; }

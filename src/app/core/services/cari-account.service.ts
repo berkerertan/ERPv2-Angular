@@ -8,6 +8,7 @@ import {
     SupplierPurchaseOverview,
     BuyerActivityOverview,
     CariBalanceReconciliation,
+    CariBalanceHistoryOverview,
     CreateCariAccountRequest,
     UpdateCariAccountRequest,
     CariAccountSuggestionDto,
@@ -87,6 +88,12 @@ export class CariAccountService {
 
     getSupplierPurchases(id: string, page = 1): Observable<SupplierPurchaseOverview> {
         return this.http.get<SupplierPurchaseOverview>(`${this.apiUrl}/${id}/supplier-purchases`, { params: { page } });
+    }
+
+    getBalanceHistory(id: string, fromDate: string, toDate: string, page = 1): Observable<CariBalanceHistoryOverview> {
+        return this.http.get<CariBalanceHistoryOverview>(`${this.apiUrl}/${id}/balance-history`, {
+            params: { fromDate, toDate, page }
+        });
     }
 
     getBalanceReconciliation(id: string): Observable<CariBalanceReconciliation> {
