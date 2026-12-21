@@ -14,6 +14,7 @@ export interface FinanceMovement {
     movementDateUtc: string;
     description?: string;
     referenceNo?: string;
+    linkedSource?: 'CheckNote' | 'BankMatch' | 'Bank' | 'Cash' | null;
 }
 
 export interface CreateFinanceMovementRequest {

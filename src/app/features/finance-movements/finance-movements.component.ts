@@ -1,10 +1,11 @@
 import { Component, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { FinanceMovementService } from '../../core/services/finance-movement.service';
 import { FinanceMovementType, CreateFinanceMovementRequest } from '../../core/models/finance-movement.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
-import { CariAccount } from '../../core/models/cari-account.model';
+import { CariAccount, CariType } from '../../core/models/cari-account.model';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -26,11 +27,15 @@ export class FinanceMovementsComponent implements OnInit {
     sortDir: 'asc' | 'desc' = 'asc';
     activeTab = signal<'all' | 'Income' | 'Expense'>('all');
     showModal = signal(false);
+    editingId = signal<string | null>(null);
     isSaving = signal(false);
     formError = signal('');
     formData = { type: 'Income', amount: 0, description: '', category: '', cariAccountId: '' };
 
     cariAccounts = signal<CariAccount[]>([]);
+    cariSearch = "";
+    cariSearchResults = signal<CariAccount[] | null>(null);
+    private cariSearchVersion = 0;
     cariMap = signal<Record<string, string>>({});
     items = signal<any[]>([]);
 
@@ -40,7 +45,7 @@ export class FinanceMovementsComponent implements OnInit {
     }
 
     private loadCariAccounts(): void {
-        this.cariAccountService.getAll().subscribe({
+        this.cariAccountService.getAll({ pageSize: 200 }).subscribe({
             next: (data) => {
                 this.cariAccounts.set(data);
                 const map: Record<string, string> = {};
@@ -59,6 +64,8 @@ export class FinanceMovementsComponent implements OnInit {
                 const map = this.cariMap();
                 this.items.set(data.map(m => ({
                     id: m.id,
+                    cariAccountId: m.cariAccountId,
+                    linkedSource: m.linkedSource ?? null,
                     type: m.type === FinanceMovementType.Income ? 'Income' : 'Expense',
                     amount: m.amount,
                     description: m.description || '',
@@ -80,7 +87,7 @@ export class FinanceMovementsComponent implements OnInit {
         let list = this.items();
         if (this.activeTab() !== 'all') list = list.filter(i => i.type === this.activeTab());
         const t = this.searchTerm.toLowerCase();
-        if (t) list = list.filter(i => i.description.toLowerCase().includes(t) || i.category.toLowerCase().includes(t));
+        if (t) list = list.filter(i => i.description.toLowerCase().includes(t) || i.category.toLowerCase().includes(t) || i.cariAccountName.toLowerCase().includes(t));
         if (this.sortColumn) {
             const dir = this.sortDir === 'asc' ? 1 : -1;
             const col = this.sortColumn;
@@ -94,19 +101,94 @@ export class FinanceMovementsComponent implements OnInit {
     get netBalance() { return this.totalIncome - this.totalExpense; }
 
     openAddModal(): void {
+        this.editingId.set(null);
+        this.resetCariSearch();
         this.formData = { type: 'Income', amount: 0, description: '', category: '', cariAccountId: '' };
         this.formError.set('');
         this.showModal.set(true);
     }
+    get eligibleAccounts(): CariAccount[] {
+        const type = this.formData.type === 'Income' ? CariType.Buyer : CariType.Supplier;
+        const results = this.cariSearchResults() ?? this.cariAccounts();
+        const selected = this.cariAccounts().find(account => account.id === this.formData.cariAccountId);
+        const options = selected && !results.some(account => account.id === selected.id) ? [selected, ...results] : results;
+        return options.filter(account => account.type === type || account.type === CariType.Both);
+    }
+
+    changeMovementType(type: string): void {
+        this.formData.type = type;
+        this.resetCariSearch();
+        if (!this.eligibleAccounts.some(account => account.id === this.formData.cariAccountId))
+            this.formData.cariAccountId = '';
+    }
+
+    searchCari(value: string): void {
+        this.cariSearch = value;
+        const version = ++this.cariSearchVersion;
+        if (!value.trim()) {
+            this.cariSearchResults.set(null);
+            return;
+        }
+        const query = { q: value.trim(), pageSize: 50 };
+        const request = this.formData.type === 'Income' ? this.cariAccountService.getBuyers(query) : this.cariAccountService.getSuppliers(query);
+        request.subscribe({
+            next: accounts => {
+                if (version !== this.cariSearchVersion) return;
+                this.cariSearchResults.set(accounts);
+                this.cariAccounts.update(current => {
+                    const known = new Map(current.map(account => [account.id, account]));
+                    accounts.forEach(account => known.set(account.id, account));
+                    return [...known.values()];
+                });
+            },
+            error: () => {
+                if (version === this.cariSearchVersion) this.toastService.error('Hata', 'Cari hesaplar aranamadı.');
+            }
+        });
+    }
+
+    private resetCariSearch(): void {
+        this.cariSearch = '';
+        this.cariSearchResults.set(null);
+        ++this.cariSearchVersion;
+    }
+
+    linkedSourceLabel(source: string): string {
+        switch (source) {
+            case 'CheckNote': return 'Çek / Senet';
+            case 'BankMatch': return 'Banka eşleştirmesi';
+            case 'Bank': return 'Banka kaydı';
+            case 'Cash': return 'Kasa kaydı';
+            default: return 'Bağımsız';
+        }
+    }
+
+    openEditModal(item: any): void {
+        if (item.linkedSource) return;
+        this.editingId.set(item.id);
+        this.resetCariSearch();
+        this.formData = { type: item.type, amount: item.amount, description: item.description,
+            category: item.category === '—' ? '' : item.category, cariAccountId: item.cariAccountId };
+        this.formError.set('');
+        this.showModal.set(true);
+        if (!this.cariAccounts().some(account => account.id === item.cariAccountId)) {
+            this.cariAccountService.getById(item.cariAccountId).subscribe({
+                next: account => this.cariAccounts.update(accounts => [...accounts, account]),
+                error: () => this.formError.set('Cari hesap yüklenemedi.')
+            });
+        }
+    }
+
     closeModal(): void { this.showModal.set(false); }
 
     save(): void {
+        if (this.isSaving()) return;
         if (!this.formData.cariAccountId) {
             this.formError.set('Lütfen bir cari hesap seçin.');
             return;
         }
-        if (this.formData.amount <= 0) {
-            this.formError.set('Tutar sıfırdan büyük olmalıdır.');
+        if (!Number.isFinite(this.formData.amount) || this.formData.amount <= 0 || Math.abs(this.formData.amount * 100 - Math.round(this.formData.amount * 100)) > 0.000001) {
+            this.formError.set('Kuruş hassasiyetinde pozitif bir tutar girin.');
             return;
         }
 
@@ -121,7 +203,9 @@ export class FinanceMovementsComponent implements OnInit {
             referenceNo: this.formData.category || undefined
         };
 
-        this.financeService.create(request).subscribe({
+        const editingId = this.editingId();
+        const operation: Observable<unknown> = editingId ? this.financeService.update(editingId, request) : this.financeService.create(request);
+        operation.subscribe({
             next: () => {
                 this.isSaving.set(false);
                 this.closeModal();
@@ -129,12 +213,13 @@ export class FinanceMovementsComponent implements OnInit {
             },
             error: (err) => {
                 this.isSaving.set(false);
-                this.formError.set(err.error?.detail || 'Hareket oluşturulamadı.');
+                this.formError.set(err.error?.detail || (typeof err.error === 'string' ? err.error : 'Hareket kaydedilemedi.'));
             }
         });
     }
 
     async deleteItem(id: string): Promise<void> {
+        if (this.items().some(item => item.id === id && item.linkedSource)) return;
         const confirmed = await this.confirmService.confirm({
             title: 'Silme Onayı',
             message: 'Bu hareketi silmek istediğinize emin misiniz?',
@@ -144,7 +229,7 @@ export class FinanceMovementsComponent implements OnInit {
         if (!confirmed) return;
         this.financeService.delete(id).subscribe({
             next: () => { this.loadItems(); this.toastService.success('Silindi', 'Finans hareketi silindi'); },
-            error: (err) => this.toastService.error('Hata', err.error?.detail || 'Silme başarısız.')
+            error: (err) => this.toastService.error('Hata', err.error?.detail || (typeof err.error === 'string' ? err.error : 'Silme başarısız.'))
         });
     }
 }

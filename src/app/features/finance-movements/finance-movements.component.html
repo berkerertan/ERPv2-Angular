@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Finans Hareketleri</h1>
-            <p class="page-subtitle">Gelir ve gider hareketlerini takip edin</p>
+            <p class="page-subtitle">Cari tahsilat ve ödeme hareketlerini takip edin</p>
         </div>
         <button class="btn btn-primary" (click)="openAddModal()"><span class="material-icons-outlined">add</span> Yeni
             Hareket</button>
@@ -13,32 +13,32 @@
             <div class="stat-icon" style="background: var(--success-bg); color: var(--success);"><span
                     class="material-icons-outlined">trending_up</span></div>
             <div class="stat-info"><span class="stat-value amount positive">₺{{ totalIncome.toLocaleString('tr-TR')
-                    }}</span><span class="stat-label">Toplam Gelir</span></div>
+                    }}</span><span class="stat-label">Toplam Tahsilat</span></div>
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: var(--danger-bg); color: var(--danger);"><span
                     class="material-icons-outlined">trending_down</span></div>
             <div class="stat-info"><span class="stat-value amount negative">₺{{ totalExpense.toLocaleString('tr-TR')
-                    }}</span><span class="stat-label">Toplam Gider</span></div>
+                    }}</span><span class="stat-label">Toplam Ödeme</span></div>
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: rgba(var(--primary-rgb), 0.14); color: var(--primary-400);"><span
                     class="material-icons-outlined">account_balance</span></div>
             <div class="stat-info"><span class="stat-value amount" [class.positive]="netBalance >= 0"
                     [class.negative]="netBalance < 0">₺{{ netBalance.toLocaleString('tr-TR') }}</span><span
-                    class="stat-label">Net Bakiye</span></div>
+                    class="stat-label">Net Tahsilat</span></div>
         </div>
     </div>
 
     <div class="tabs">
         <button class="tab" [class.active]="activeTab() === 'all'" (click)="activeTab.set('all')">Tümü</button>
-        <button class="tab" [class.active]="activeTab() === 'Income'" (click)="activeTab.set('Income')">Gelir</button>
-        <button class="tab" [class.active]="activeTab() === 'Expense'" (click)="activeTab.set('Expense')">Gider</button>
+        <button class="tab" [class.active]="activeTab() === 'Income'" (click)="activeTab.set('Income')">Tahsilat</button>
+        <button class="tab" [class.active]="activeTab() === 'Expense'" (click)="activeTab.set('Expense')">Ödeme</button>
     </div>
 
     <div class="toolbar">
         <div class="toolbar-search"><span class="material-icons-outlined search-icon">search</span><input type="text"
-                placeholder="Açıklama veya kategori ara..." [(ngModel)]="searchTerm" /></div>
+                placeholder="Açıklama, referans veya cari ara..." [(ngModel)]="searchTerm" /></div>
     </div>
 
     <div class="table-container">
@@ -48,7 +48,8 @@
                     <th class="sortable" [class.sorted]="sortColumn==='type'" (click)="sort('type')">Tür <span class="sort-icon material-icons-outlined">{{ sortColumn==='type' ? (sortDir==='asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span></th>
                     <th class="sortable" [class.sorted]="sortColumn==='amount'" (click)="sort('amount')">Tutar <span class="sort-icon material-icons-outlined">{{ sortColumn==='amount' ? (sortDir==='asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span></th>
                     <th>Açıklama</th>
-                    <th>Kategori</th>
+                    <th>Referans</th>
+                    <th>Bağlantı</th>
                     <th class="sortable" [class.sorted]="sortColumn==='cariAccountName'" (click)="sort('cariAccountName')">Cari <span class="sort-icon material-icons-outlined">{{ sortColumn==='cariAccountName' ? (sortDir==='asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span></th>
                     <th class="sortable" [class.sorted]="sortColumn==='createdAt'" (click)="sort('createdAt')">Tarih <span class="sort-icon material-icons-outlined">{{ sortColumn==='createdAt' ? (sortDir==='asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}</span></th>
                     <th>İşlemler</th>
@@ -61,16 +62,19 @@
                             [class.badge-danger]="i.type === 'Expense'">
                             <span class="material-icons-outlined" style="font-size:12px;">{{ i.type === 'Income' ?
                                 'arrow_downward' : 'arrow_upward' }}</span>
-                            {{ i.type === 'Income' ? 'Gelir' : 'Gider' }}</span></td>
+                            {{ i.type === 'Income' ? 'Tahsilat' : 'Ödeme' }}</span></td>
                     <td><span class="amount font-semibold" [class.positive]="i.type === 'Income'"
                             [class.negative]="i.type === 'Expense'">₺{{ i.amount.toLocaleString('tr-TR') }}</span></td>
                     <td class="font-medium" style="color: var(--text-primary);">{{ i.description }}</td>
                     <td>{{ i.category }}</td>
+                    <td>{{ linkedSourceLabel(i.linkedSource) }}</td>
                     <td class="text-muted">{{ i.cariAccountName }}</td>
                     <td class="text-muted">{{ i.createdAt }}</td>
                     <td>
-                        <div class="actions-cell"><button class="action-btn delete" (click)="deleteItem(i.id)"><span
-                                    class="material-icons-outlined">delete</span></button></div>
+                        <div class="actions-cell">
+                            <button class="action-btn edit" title="Düzenle" [disabled]="!!i.linkedSource" (click)="openEditModal(i)"><span class="material-icons-outlined">edit</span></button>
+                            <button class="action-btn delete" title="Sil" [disabled]="!!i.linkedSource" (click)="deleteItem(i.id)"><span class="material-icons-outlined">delete</span></button>
+                        </div>
                     </td>
                 </tr>
                 }
@@ -83,24 +87,26 @@
 <div class="overlay" (click)="closeModal()"></div>
 <div class="modal" style="width: 480px;">
     <div class="modal-header">
-        <h2>Yeni Finans Hareketi</h2><button class="modal-close" (click)="closeModal()"><span
+        <h2>{{ editingId() ? 'Finans Hareketini Düzenle' : 'Yeni Finans Hareketi' }}</h2><button class="modal-close" (click)="closeModal()"><span
                 class="material-icons-outlined">close</span></button>
     </div>
     <div class="modal-form">
+        <div class="form-group"><label class="form-label">Tür</label>
+            <select class="form-input" [ngModel]="formData.type" (ngModelChange)="changeMovementType($event)">
+                <option value="Income">Tahsilat</option>
+                <option value="Expense">Ödeme</option>
+            </select>
+        </div>
         <div class="form-group"><label class="form-label">Cari Hesap *</label>
+            <input class="form-input" placeholder="Cari kodu veya adı ara" [ngModel]="cariSearch" (ngModelChange)="searchCari($event)" aria-label="Cari hesap ara" />
             <select class="form-input" [(ngModel)]="formData.cariAccountId">
                 <option value="">-- Cari Hesap Seçin --</option>
-                @for (cari of cariAccounts(); track cari.id) {
-                <option [value]="cari.id">{{ cari.name }} ({{ cari.code }})</option>
+                @for (cari of eligibleAccounts; track cari.id) {
+                <option [value]="cari.id">{{ cari.name }} ({{ cari.code }}){{ cari.isActive === false ? ' · Pasif' : '' }}</option>
                 }
             </select>
         </div>
-        <div class="form-group"><label class="form-label">Tür</label><select class="form-input"
-                [(ngModel)]="formData.type">
-                <option value="Income">Gelir</option>
-                <option value="Expense">Gider</option>
-            </select></div>
-        <div class="form-group"><label class="form-label">Tutar (₺)</label><input class="form-input" type="number"
+        <div class="form-group"><label class="form-label">Tutar (₺)</label><input class="form-input" type="number" min="0.01" step="0.01"
                 [(ngModel)]="formData.amount" /></div>
         <div class="form-group"><label class="form-label">Referans No</label><input class="form-input"
                 [(ngModel)]="formData.category" placeholder="Referans numarası (opsiyonel)" /></div>
