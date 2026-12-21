@@ -195,5 +195,21 @@ export interface BuyerActivityOverview {
     finance: { id: string; movementDateUtc: string; type: number; amount: number; description?: string | null; referenceNo?: string | null }[];
     returnsPage: number;
     hasMoreReturns: boolean;
-    returns: { id: string; returnNo: string; returnDateUtc: string; status: number; amount: number }[];
+    returns: { id: string; returnNo: string; returnDateUtc: string; status: number; amount: number; balancePosted: boolean }[];
+}
+export interface CariBalanceReconciliation {
+    cariAccountId: string;
+    checkedAtUtc: string;
+    recordedBalance: number;
+    legacyBalance: number;
+    sales: number;
+    purchases: number;
+    purchaseInvoiceAdjustments: number;
+    collections: number;
+    payments: number;
+    salesReturns: number;
+    purchaseReturns: number;
+    calculatedBalance: number;
+    difference: number;
+    unpostedApprovedReturns: number;
 }

@@ -1,0 +1,11 @@
+.reconciliation { margin: 16px 0; padding: 18px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); }
+.reconciliation-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.reconciliation-header h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.reconciliation-header p, .check-time { margin: 0; color: var(--text-muted); font-size: .85rem; }
+.reconciliation-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 8px; }
+.reconciliation-totals > div { display: grid; gap: 6px; padding: 12px; background: var(--bg-secondary); border-radius: var(--radius-md); }
+.reconciliation-totals span { color: var(--text-muted); font-size: .85rem; }
+.reconciliation-totals strong { font-size: 1.15rem; }
+.difference { color: var(--danger); }
+.reconciliation-warning { color: var(--warning); margin: 12px 0; }
+.reconciliation .table-container { margin-top: 12px; }

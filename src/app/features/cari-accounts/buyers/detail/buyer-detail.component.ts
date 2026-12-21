@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CariDebtItemsComponent } from '../../../../shared/components/cari-debt-items/cari-debt-items.component';
+import { CariBalanceReconciliationComponent } from '../../../../shared/components/cari-balance-reconciliation/cari-balance-reconciliation.component';
 import { CariAccountService } from '../../../../core/services/cari-account.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BuyerActivityOverview } from '../../../../core/models/cari-account.model';
@@ -40,7 +41,7 @@ interface QuickAddRow {
 @Component({
     selector: 'app-buyer-detail',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink, CariDebtItemsComponent],
+    imports: [CommonModule, FormsModule, RouterLink, CariDebtItemsComponent, CariBalanceReconciliationComponent],
     templateUrl: './buyer-detail.component.html',
     styleUrls: ['./buyer-detail.component.css', '../../../../shared/styles/crud-page.css']
 })

@@ -1,0 +1,42 @@
+<section class="reconciliation">
+    <div class="reconciliation-header">
+        <div>
+            <h2>Bakiye mutabakatı</h2>
+            <p>Güncel kayıtlı bakiyeyi satış, alış, finans ve iade hareketlerinden hesaplanan tutarla karşılaştırın.</p>
+        </div>
+        <button class="btn btn-secondary" (click)="check()" [disabled]="loading()">
+            <span class="material-icons-outlined">calculate</span>
+            {{ loading() ? 'Kontrol ediliyor…' : result() ? 'Yeniden kontrol et' : 'Bakiyeyi kontrol et' }}
+        </button>
+    </div>
+    @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+    @if (result(); as data) {
+        <div class="reconciliation-totals" aria-live="polite">
+            <div><span>Kayıtlı bakiye</span><strong>{{ data.recordedBalance | currency:'TRY' }}</strong></div>
+            <div><span>Hesaplanan bakiye</span><strong>{{ data.calculatedBalance | currency:'TRY' }}</strong></div>
+            <div><span>Mutabakat farkı</span><strong [class.difference]="data.difference !== 0">{{ data.difference | currency:'TRY' }}</strong></div>
+        </div>
+        <p class="check-time">Kontrol zamanı {{ data.checkedAtUtc | date:'medium' }}</p>
+        @if (data.difference !== 0) {
+            <p class="reconciliation-warning" role="alert">Kayıtlı bakiye ile kaynak hareketler arasında fark var. Cari hareketlerin kontrol edilmesi gerekiyor.</p>
+        }
+        @if (data.unpostedApprovedReturns > 0) {
+            <p class="reconciliation-warning" role="alert">{{ data.unpostedApprovedReturns }} eski onaylı iade cari bakiyeye işlenmemiş durumda.</p>
+        }
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Kaynak</th><th>Bakiye etkisi</th></tr></thead>
+                <tbody>
+                    <tr><td>Veresiye / devir bakiyesi</td><td>{{ data.legacyBalance | currency:'TRY' }}</td></tr>
+                    <tr><td>Onaylı satışlar</td><td>{{ data.sales | currency:'TRY' }}</td></tr>
+                    <tr><td>Onaylı ve teslim alınmış alışlar</td><td>{{ -data.purchases | currency:'TRY' }}</td></tr>
+                    <tr><td>Alış fatura uzlaştırma farkı</td><td>{{ -data.purchaseInvoiceAdjustments | currency:'TRY' }}</td></tr>
+                    <tr><td>Tahsilatlar</td><td>{{ -data.collections | currency:'TRY' }}</td></tr>
+                    <tr><td>Ödemeler</td><td>{{ data.payments | currency:'TRY' }}</td></tr>
+                    <tr><td>Satış iadeleri</td><td>{{ -data.salesReturns | currency:'TRY' }}</td></tr>
+                    <tr><td>Alış iadeleri</td><td>{{ data.purchaseReturns | currency:'TRY' }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -30,6 +30,7 @@
             </div></div>
         </div>
 
+        <app-cari-balance-reconciliation [cariAccountId]="data.account.id" />
         <h2>Satış siparişleri</h2>
         <div class="table-container">
             <table class="data-table">
@@ -84,7 +85,7 @@
                         <tr>
                             <td>{{ receipt.returnNo }}</td>
                             <td>{{ receipt.returnDateUtc | date:'mediumDate' }}</td>
-                            <td>{{ receipt.status === 1 ? 'Bekliyor' : receipt.status === 2 ? 'Onaylı' : 'Reddedildi' }}</td>
+                            <td>{{ receipt.status === 1 ? 'Bekliyor' : receipt.status === 2 ? (receipt.balancePosted ? 'Onaylı' : 'Onaylı · bakiye işlenmemiş') : 'Reddedildi' }}</td>
                             <td>{{ receipt.amount | currency:'TRY' }}</td>
                         </tr>
                     } @empty { <tr><td colspan="4">Satış iadesi bulunmuyor.</td></tr> }

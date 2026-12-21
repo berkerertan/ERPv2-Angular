@@ -222,7 +222,7 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
     }
 
     // ── CARİ HESAPLAR ─────────────────────────────────────────────────────────
-    if (path.startsWith('/api/cari-accounts/import-cards') || path.endsWith('/buyer-activity')) return next(req);
+    if (path.startsWith('/api/cari-accounts/import-cards') || path.endsWith('/buyer-activity') || path.endsWith('/balance-reconciliation')) return next(req);
 
     if (path.startsWith('/api/cari-accounts')) {
         const statusParam = req.params.get('isActive');
