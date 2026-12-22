@@ -64,7 +64,7 @@ describe('Kasa mutabakatı', () => {
     });
 });
 describe('Hesaplar arası virman', () => {
-    it('Farklı para birimlerini reddeder, eşleşen hesaplar için tek işlem gönderir', () => {
+    it('Farklı para birimleri için kuru zorunlu tutar ve aynı para birimi transferini gönderir', () => {
         const createTreasuryTransfer = vi.fn(() => of('transfer'));
         TestBed.configureTestingModule({
             providers: [
@@ -85,12 +85,47 @@ describe('Hesaplar arası virman', () => {
         treasury.transferForm.amount = 10;
         treasury.saveTransfer();
         expect(createTreasuryTransfer).not.toHaveBeenCalled();
+        treasury.transferForm.exchangeRate = 0.03125;
+        expect(treasury.projectedTransferAmount).toBe(0.3125);
+        expect(treasury.transferRateLabel({
+            id: 'row', cashAccountId: 'cash', type: CashTransactionType.TransferOut,
+            amount: 10, createdAtUtc: '', transactionDateUtc: '', treasuryExchangeRate: 0.03125,
+            treasurySourceCurrency: 'TRY', treasuryTargetCurrency: 'USD'
+        })).toBe('1 TRY = 0,03125 USD');
+        treasury.transferForm.exchangeRate = null;
         treasury.transferForm.target = 'bank:bank';
         const transferId = treasury.transferForm.transferId;
         treasury.saveTransfer();
         expect(createTreasuryTransfer).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
             transferId, sourceChannel: TreasuryChannel.Cash, sourceAccountId: 'cash',
-            targetChannel: TreasuryChannel.Bank, targetAccountId: 'bank', amount: 10
+            targetChannel: TreasuryChannel.Bank, targetAccountId: 'bank', amount: 10, exchangeRate: 1
+        }));
+    });
+});
+describe('Döviz virmanı', () => {
+    it('Hedef para birimi kurunu API isteğiyle gönderir', () => {
+        const createTreasuryTransfer = vi.fn(() => of('transfer'));
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: AccountingService, useValue: { createTreasuryTransfer, getBankAccounts: () => of([]), getCashAccounts: () => of([]) } },
+                { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+                { provide: ConfirmService, useValue: {} }
+            ]
+        });
+        const treasury = TestBed.runInInjectionContext(() => new TreasuryComponent());
+        treasury.cashAccounts.set([
+            { id: 'try', name: 'TL Kasa', code: 'TL', currency: 'TRY', balance: 1000, createdAtUtc: '' },
+            { id: 'usd', name: 'USD Kasa', code: 'USD', currency: 'USD', balance: 0, createdAtUtc: '' }
+        ]);
+        treasury.openTransferModal();
+        treasury.transferForm.source = 'cash:try';
+        treasury.transferForm.target = 'cash:usd';
+        treasury.transferForm.amount = 100;
+        treasury.transferForm.exchangeRate = 0.03125;
+        treasury.saveTransfer();
+        expect(createTreasuryTransfer).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+            sourceChannel: TreasuryChannel.Cash, sourceAccountId: 'try',
+            targetChannel: TreasuryChannel.Cash, targetAccountId: 'usd', amount: 100, exchangeRate: 0.03125
         }));
     });
 });

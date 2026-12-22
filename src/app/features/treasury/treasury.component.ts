@@ -221,22 +221,62 @@ export class TreasuryComponent implements OnInit {
     showTransferModal = signal(false);
     transferSaving = signal(false);
     transferError = signal('');
-    transferForm = { transferId: '', source: '', target: '', amount: 0, description: '', date: '' };
+    transferForm = { transferId: '', source: '', target: '', amount: 0, exchangeRate: null as number | null, description: '', date: '' };
 
     openTransferModal(): void {
-        this.transferForm = { transferId: crypto.randomUUID(), source: '', target: '', amount: 0, description: '', date: new Date().toISOString().slice(0, 10) };
+        this.transferForm = { transferId: crypto.randomUUID(), source: '', target: '', amount: 0, exchangeRate: null, description: '', date: new Date().toISOString().slice(0, 10) };
         this.transferError.set('');
         this.showTransferModal.set(true);
     }
 
+    get transferSource() {
+        return this.transferAccounts().find(account => account.key === this.transferForm.source);
+    }
+
+    get transferTarget() {
+        return this.transferAccounts().find(account => account.key === this.transferForm.target);
+    }
+
+    get requiresTransferRate(): boolean {
+        return !!this.transferSource && !!this.transferTarget && this.transferSource.currency !== this.transferTarget.currency;
+    }
+
+    get projectedTransferAmount(): number | null {
+        const rate = this.requiresTransferRate ? this.transferForm.exchangeRate : 1;
+        if (!this.transferSource || !this.transferTarget || !rate || rate <= 0 || this.transferForm.amount <= 0) return null;
+        return this.transferForm.amount * rate;
+    }
+
+    transferPairChanged(): void {
+        this.transferForm.exchangeRate = null;
+        this.transferError.set('');
+    }
+
+    transferRateLabel(tx: CashTransactionDto | BankTransactionDto): string {
+        if (!tx.treasuryExchangeRate || !tx.treasurySourceCurrency || !tx.treasuryTargetCurrency ||
+            tx.treasurySourceCurrency === tx.treasuryTargetCurrency) return '';
+        return '1 ' + tx.treasurySourceCurrency + ' = ' +
+            tx.treasuryExchangeRate.toLocaleString('tr-TR', { maximumFractionDigits: 8 }) + ' ' + tx.treasuryTargetCurrency;
+    }
+
     saveTransfer(): void {
         if (this.transferSaving()) return;
-        const source = this.transferAccounts().find(account => account.key === this.transferForm.source);
-        const target = this.transferAccounts().find(account => account.key === this.transferForm.target);
+        const source = this.transferSource;
+        const target = this.transferTarget;
         const amount = this.transferForm.amount;
-        if (!source || !target || source.key === target.key || source.currency !== target.currency ||
+        if (!source || !target || source.key === target.key ||
             !Number.isFinite(amount) || amount <= 0 || Math.abs(Math.round(amount * 100) - amount * 100) > 0.000001) {
-            this.transferError.set('Farklı, aynı para birimindeki iki hesap ve geçerli tutar seçin.');
+            this.transferError.set('Farklı iki hesap ve geçerli tutar seçin.');
+            return;
+        }
+        const rate = this.requiresTransferRate ? this.transferForm.exchangeRate : 1;
+        if (rate == null || !Number.isFinite(rate) || rate <= 0 || rate >= 10000000000 ||
+            Math.abs(Number(rate.toFixed(8)) - rate) > Number.EPSILON * Math.max(1, rate)) {
+            this.transferError.set('Hedef para birimi cinsinden pozitif, en fazla 8 ondalık basamaklı kur girin.');
+            return;
+        }
+        if (amount * rate < 0.005) {
+            this.transferError.set('Hedef tutar en az 0,01 olmalıdır.');
             return;
         }
         this.transferSaving.set(true);
@@ -245,6 +285,7 @@ export class TreasuryComponent implements OnInit {
             transferId: this.transferForm.transferId,
             sourceChannel: source.channel, sourceAccountId: source.id,
             targetChannel: target.channel, targetAccountId: target.id, amount,
+            exchangeRate: rate,
             description: this.transferForm.description || undefined,
             transactionDateUtc: this.transferForm.date || undefined
         }).subscribe({

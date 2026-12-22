@@ -165,6 +165,9 @@ export interface CashTransactionDto {
     cariAccountId?: string;
     financeMovementId?: string;
     treasuryTransferId?: string;
+    treasuryExchangeRate?: number;
+    treasurySourceCurrency?: string;
+    treasuryTargetCurrency?: string;
     isReconciliationLink?: boolean;
     type: CashTransactionType;
     amount: number;
@@ -208,6 +211,9 @@ export interface BankTransactionDto {
     cariAccountId?: string;
     financeMovementId?: string;
     treasuryTransferId?: string;
+    treasuryExchangeRate?: number;
+    treasurySourceCurrency?: string;
+    treasuryTargetCurrency?: string;
     type: BankTransactionType;
     amount: number;
     transactionDateUtc: string;
@@ -254,4 +260,5 @@ export interface CreateTreasuryTransferRequest {
     amount: number;
     description?: string;
     transactionDateUtc?: string;
+    exchangeRate?: number;
 }
