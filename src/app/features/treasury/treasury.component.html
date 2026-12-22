@@ -578,6 +578,8 @@
                 <label class="form-label" for="transfer-rate">1 {{ transferSource?.currency }} = kaç {{ transferTarget?.currency }}?</label>
                 <input class="form-input" id="transfer-rate" type="number" min="0.00000001" step="0.00000001"
                     [(ngModel)]="transferForm.exchangeRate" [disabled]="transferSaving()">
+                <button type="button" class="btn btn-secondary btn-sm" [disabled]="rateLoading() || transferSaving() || !transferForm.date" (click)="useDailyRate()">Günlük kuru getir</button>
+                <button type="button" class="btn btn-secondary btn-sm" [disabled]="rateLoading() || transferSaving() || !transferForm.exchangeRate || !transferForm.date" (click)="saveDailyRate()">Günlük kur olarak kaydet</button>
             </div>
         }
         @if (projectedTransferAmount !== null) {

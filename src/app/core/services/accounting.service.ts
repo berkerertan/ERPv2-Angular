@@ -26,11 +26,27 @@ import {
     CollectionPaymentResultDto
 } from '../models/accounting.model';
 
+export interface DailyExchangeRate {
+    rateDate: string;
+    sourceCurrency: string;
+    targetCurrency: string;
+    rate: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AccountingService {
     private readonly apiUrl = `${environment.apiUrl}/api/accounting`;
 
     constructor(private http: HttpClient) {}
+
+    getExchangeRates(date: string): Observable<DailyExchangeRate[]> {
+        const params = new HttpParams().set('from', date).set('to', date);
+        return this.http.get<DailyExchangeRate[]>(this.apiUrl + '/exchange-rates', { params });
+    }
+
+    saveExchangeRate(rate: DailyExchangeRate): Observable<DailyExchangeRate> {
+        return this.http.put<DailyExchangeRate>(this.apiUrl + '/exchange-rates', rate);
+    }
 
     createTreasuryTransfer(request: CreateTreasuryTransferRequest): Observable<string> {
         return this.http.post<string>(this.apiUrl + '/treasury-transfers', request);

@@ -252,6 +252,51 @@ export class TreasuryComponent implements OnInit {
         this.transferError.set('');
     }
 
+    rateLoading = signal(false);
+
+    useDailyRate(): void {
+        const source = this.transferSource;
+        const target = this.transferTarget;
+        const date = this.transferForm.date;
+        const form = this.transferForm;
+        if (!source || !target || !date || this.rateLoading()) return;
+        this.rateLoading.set(true);
+        this.accountingService.getExchangeRates(date).subscribe({
+            next: rows => {
+                this.rateLoading.set(false);
+                if (this.transferForm !== form || this.transferSource?.key !== source.key ||
+                    this.transferTarget?.key !== target.key || this.transferForm.date !== date) return;
+                const row = rows.find(r => r.sourceCurrency === source.currency && r.targetCurrency === target.currency);
+                if (row) this.transferForm.exchangeRate = row.rate;
+                else this.toastService.error('Günlük kur', 'Bu tarih ve para birimi için kayıtlı kur bulunamadı.');
+            },
+            error: () => {
+                this.rateLoading.set(false);
+                this.toastService.error('Günlük kur', 'Kur yüklenemedi.');
+            }
+        });
+    }
+
+    saveDailyRate(): void {
+        const source = this.transferSource;
+        const target = this.transferTarget;
+        const { date, exchangeRate: rate } = this.transferForm;
+        if (!source || !target || !date || !rate || rate <= 0 || this.rateLoading()) return;
+        this.rateLoading.set(true);
+        this.accountingService.saveExchangeRate({
+            rateDate: date, sourceCurrency: source.currency, targetCurrency: target.currency, rate
+        }).subscribe({
+            next: () => {
+                this.rateLoading.set(false);
+                this.toastService.success('Günlük kur', 'Kur kaydedildi.');
+            },
+            error: () => {
+                this.rateLoading.set(false);
+                this.toastService.error('Günlük kur', 'Kur kaydedilemedi.');
+            }
+        });
+    }
+
     transferRateLabel(tx: CashTransactionDto | BankTransactionDto): string {
         if (!tx.treasuryExchangeRate || !tx.treasurySourceCurrency || !tx.treasuryTargetCurrency ||
             tx.treasurySourceCurrency === tx.treasuryTargetCurrency) return '';
