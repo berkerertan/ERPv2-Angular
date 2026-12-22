@@ -6,7 +6,7 @@ import {
     BankAccountDto, UpsertBankAccountRequest,
     CashAccountDto, UpsertCashAccountRequest,
     BankTransactionDto, CashTransactionDto,
-    BankTransactionType, CashTransactionType,
+    BankTransactionType, CashTransactionType, TreasuryChannel,
     CreateBankTransactionRequest, CreateCashTransactionRequest
 } from '../../core/models/accounting.model';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -85,10 +85,10 @@ export class TreasuryComponent implements OnInit {
     readonly liquidityRadar = computed(() => {
         const banks = this.bankAccounts();
         const cashes = this.cashAccounts();
-        const bankSum = banks.reduce((s, a) => s + (a.balance || 0), 0);
-        const cashSum = cashes.reduce((s, a) => s + (a.balance || 0), 0);
+        const bankSum = this.totalBankBalance();
+        const cashSum = this.totalCashBalance();
         const total = bankSum + cashSum;
-        const bankSharePct = total > 0 ? Math.round((bankSum / total) * 100) : 0;
+        const bankSharePct = total > 0 ? Math.max(0, Math.min(100, Math.round((bankSum / total) * 100))) : 0;
         const cashSharePct = total > 0 ? 100 - bankSharePct : 0;
         const fxAccounts = [...banks, ...cashes].filter(a => (a.currency || 'TRY').toUpperCase() !== 'TRY').length;
         const unmatched = this.unmatchedSummary();
@@ -196,9 +196,100 @@ export class TreasuryComponent implements OnInit {
     }
 
     // ── Stats ─────────────────────────────────────────────────
-    totalBankBalance = computed(() => this.bankAccounts().reduce((s, a) => s + a.balance, 0));
-    totalCashBalance = computed(() => this.cashAccounts().reduce((s, a) => s + a.balance, 0));
+    totalBankBalance = computed(() => this.bankAccounts().filter(a => (a.currency || 'TRY') === 'TRY').reduce((s, a) => s + a.balance, 0));
+    totalCashBalance = computed(() => this.cashAccounts().filter(a => (a.currency || 'TRY') === 'TRY').reduce((s, a) => s + a.balance, 0));
     totalBalance = computed(() => this.totalBankBalance() + this.totalCashBalance());
+
+    readonly transferAccounts = computed(() => [
+        ...this.cashAccounts().map(account => ({
+            key: 'cash:' + account.id, id: account.id, channel: TreasuryChannel.Cash,
+            name: account.name, currency: account.currency || 'TRY', balance: account.balance
+        })),
+        ...this.bankAccounts().map(account => ({
+            key: 'bank:' + account.id, id: account.id, channel: TreasuryChannel.Bank,
+            name: account.bankName + ' · ' + account.iban, currency: account.currency || 'TRY', balance: account.balance
+        }))
+    ]);
+    readonly foreignCurrencyBalances = computed(() => {
+        const sums = new Map<string, number>();
+        for (const account of this.transferAccounts()) {
+            if (account.currency !== 'TRY')
+                sums.set(account.currency, (sums.get(account.currency) ?? 0) + Math.round(account.balance * 100));
+        }
+        return Array.from(sums, ([currency, cents]) => ({ currency, balance: cents / 100 }));
+    });
+    showTransferModal = signal(false);
+    transferSaving = signal(false);
+    transferError = signal('');
+    transferForm = { transferId: '', source: '', target: '', amount: 0, description: '', date: '' };
+
+    openTransferModal(): void {
+        this.transferForm = { transferId: crypto.randomUUID(), source: '', target: '', amount: 0, description: '', date: new Date().toISOString().slice(0, 10) };
+        this.transferError.set('');
+        this.showTransferModal.set(true);
+    }
+
+    saveTransfer(): void {
+        if (this.transferSaving()) return;
+        const source = this.transferAccounts().find(account => account.key === this.transferForm.source);
+        const target = this.transferAccounts().find(account => account.key === this.transferForm.target);
+        const amount = this.transferForm.amount;
+        if (!source || !target || source.key === target.key || source.currency !== target.currency ||
+            !Number.isFinite(amount) || amount <= 0 || Math.abs(Math.round(amount * 100) - amount * 100) > 0.000001) {
+            this.transferError.set('Farklı, aynı para birimindeki iki hesap ve geçerli tutar seçin.');
+            return;
+        }
+        this.transferSaving.set(true);
+        this.transferError.set('');
+        this.accountingService.createTreasuryTransfer({
+            transferId: this.transferForm.transferId,
+            sourceChannel: source.channel, sourceAccountId: source.id,
+            targetChannel: target.channel, targetAccountId: target.id, amount,
+            description: this.transferForm.description || undefined,
+            transactionDateUtc: this.transferForm.date || undefined
+        }).subscribe({
+            next: () => {
+                this.transferSaving.set(false);
+                this.showTransferModal.set(false);
+                this.refreshTreasury();
+                this.toastService.success('Virman', 'Her iki hesap hareketi kaydedildi.');
+            },
+            error: err => {
+                this.transferSaving.set(false);
+                this.transferError.set(typeof err.error === 'string' ? err.error : 'Virman kaydedilemedi. Tekrar deneyebilirsiniz.');
+            }
+        });
+    }
+
+    private refreshTreasury(): void {
+        this.loadBankAccounts();
+        this.loadCashAccounts();
+        const bank = this.selectedBankAccount();
+        const cash = this.selectedCashAccount();
+        if (bank) this.selectBankAccount(bank);
+        if (cash) this.selectCashAccount(cash);
+    }
+
+    async cancelTransfer(id: string): Promise<void> {
+        if (this.transferSaving()) return;
+        const confirmed = await this.confirmService.confirm({
+            title: 'Virman iptali', message: 'Virmanın iki hesap hareketi de iptal edilecek ve bakiyeler geri alınacaktır.',
+            confirmText: 'Virmanı iptal et', type: 'danger'
+        });
+        if (!confirmed || this.transferSaving()) return;
+        this.transferSaving.set(true);
+        this.accountingService.cancelTreasuryTransfer(id).subscribe({
+            next: () => {
+                this.transferSaving.set(false);
+                this.refreshTreasury();
+                this.toastService.success('Virman', 'Virman iptal edildi.');
+            },
+            error: err => {
+                this.transferSaving.set(false);
+                this.toastService.error('Virman', typeof err.error === 'string' ? err.error : 'Virman iptal edilemedi.');
+            }
+        });
+    }
 
     // ── Modals ────────────────────────────────────────────────
     showBankModal = signal(false);
@@ -379,7 +470,7 @@ export class TreasuryComponent implements OnInit {
     }
 
     bankTxTypeLabel(type: BankTransactionType): string {
-        const m: Record<number, string> = { [BankTransactionType.Deposit]: 'Yatırma', [BankTransactionType.Withdrawal]: 'Çekim', [BankTransactionType.Transfer]: 'Transfer', [BankTransactionType.Fee]: 'Masraf' };
+        const m: Record<number, string> = { [BankTransactionType.Deposit]: 'Yatırma', [BankTransactionType.Withdrawal]: 'Çekim', [BankTransactionType.TransferIn]: 'Virman girişi', [BankTransactionType.TransferOut]: 'Virman çıkışı' };
         return m[type] ?? '—';
     }
 
@@ -422,10 +513,10 @@ export class TreasuryComponent implements OnInit {
     }
 
     cashTxTypeLabel(type: CashTransactionType): string {
-        const m: Record<number, string> = { [CashTransactionType.Income]: 'Gelir', [CashTransactionType.Expense]: 'Gider', [CashTransactionType.Transfer]: 'Transfer', [CashTransactionType.Adjustment]: 'Düzeltme' };
+        const m: Record<number, string> = { [CashTransactionType.Income]: 'Gelir', [CashTransactionType.Expense]: 'Gider', [CashTransactionType.TransferIn]: 'Virman girişi', [CashTransactionType.TransferOut]: 'Virman çıkışı' };
         return m[type] ?? '—';
     }
 
     // Helpers
-    fc(n: number): string { return '₺' + n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    fc(n: number, currency = 'TRY'): string { return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + currency; }
 }

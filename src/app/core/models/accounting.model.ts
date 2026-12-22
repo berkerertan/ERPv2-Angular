@@ -16,20 +16,20 @@ export enum JournalEntryStatus {
     Reversed = 3
 }
 
-/** BankTransactionType enum: 1=Deposit, 2=Withdrawal, 3=Transfer, 4=Fee */
+/** BankTransactionType enum: 1=Deposit, 2=Withdrawal, 3=TransferIn, 4=TransferOut */
 export enum BankTransactionType {
     Deposit = 1,
     Withdrawal = 2,
-    Transfer = 3,
-    Fee = 4
+    TransferIn = 3,
+    TransferOut = 4
 }
 
-/** CashTransactionType enum: 1=Income, 2=Expense, 3=Transfer, 4=Adjustment */
+/** CashTransactionType enum: 1=Income, 2=Expense, 3=TransferIn, 4=TransferOut */
 export enum CashTransactionType {
     Income = 1,
     Expense = 2,
-    Transfer = 3,
-    Adjustment = 4
+    TransferIn = 3,
+    TransferOut = 4
 }
 
 /** TreasuryChannel enum: 1=Cash, 2=Bank */
@@ -164,6 +164,7 @@ export interface CashTransactionDto {
     cashAccountId: string;
     cariAccountId?: string;
     financeMovementId?: string;
+    treasuryTransferId?: string;
     isReconciliationLink?: boolean;
     type: CashTransactionType;
     amount: number;
@@ -206,6 +207,7 @@ export interface BankTransactionDto {
     bankAccountId: string;
     cariAccountId?: string;
     financeMovementId?: string;
+    treasuryTransferId?: string;
     type: BankTransactionType;
     amount: number;
     transactionDateUtc: string;
@@ -241,4 +243,15 @@ export interface CollectionPaymentResultDto {
     bankTransactionId?: string;
     cariBalance: number;
     treasuryBalance: number;
+}
+
+export interface CreateTreasuryTransferRequest {
+    transferId: string;
+    sourceChannel: TreasuryChannel;
+    sourceAccountId: string;
+    targetChannel: TreasuryChannel;
+    targetAccountId: string;
+    amount: number;
+    description?: string;
+    transactionDateUtc?: string;
 }

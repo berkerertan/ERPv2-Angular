@@ -18,7 +18,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value">{{ fc(totalBankBalance()) }}</span>
-                <span class="stat-label">Banka Toplam</span>
+                <span class="stat-label">Banka Toplam (TL)</span>
             </div>
         </div>
         <div class="stat-card">
@@ -27,7 +27,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value">{{ fc(totalCashBalance()) }}</span>
-                <span class="stat-label">Kasa Toplam</span>
+                <span class="stat-label">Kasa Toplam (TL)</span>
             </div>
         </div>
         <div class="stat-card">
@@ -36,7 +36,7 @@
             </div>
             <div class="stat-info">
                 <span class="stat-value">{{ fc(totalBalance()) }}</span>
-                <span class="stat-label">Genel Toplam</span>
+                <span class="stat-label">Genel Toplam (TL)</span>
             </div>
         </div>
         <div class="stat-card">
@@ -50,10 +50,23 @@
         </div>
     </div>
 
+    @if (foreignCurrencyBalances().length) {
+        <div class="stats-row">
+            @for (balance of foreignCurrencyBalances(); track balance.currency) {
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="stat-value">{{ fc(balance.balance, balance.currency) }}</span>
+                        <span class="stat-label">Kasa ve banka toplamı</span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
     <!-- Akıllı Likidite & Mutabakat Radarı -->
     <div class="liquidity-radar-bar">
         <div class="lr-section">
-            <span class="lr-label">Banka / Kasa Likidite Dağılımı</span>
+            <span class="lr-label">TL Banka / Kasa Likidite Dağılımı</span>
             <div class="lr-bar">
                 <div class="lr-fill-bank" [style.width.%]="liquidityRadar().bankSharePct"></div>
                 <div class="lr-fill-cash" [style.width.%]="liquidityRadar().cashSharePct"></div>
@@ -69,7 +82,7 @@
             @if (liquidityRadar().unmatchedCount > 0) {
                 <button class="btn btn-secondary btn-sm" (click)="onlyUnmatched.set(!onlyUnmatched())">
                     <span class="material-icons-outlined">rule</span>
-                    {{ liquidityRadar().unmatchedCount }} Açık Ekstre ({{ fc(liquidityRadar().unmatchedVolume) }})
+                    {{ liquidityRadar().unmatchedCount }} Açık Ekstre ({{ fc(liquidityRadar().unmatchedVolume, selectedBankAccount()?.currency) }})
                 </button>
             }
             <button class="btn btn-primary btn-sm" (click)="askCopilotLiquidity()">
@@ -91,6 +104,9 @@
                 Kasa Hesapları
             </button>
         </div>
+        <button class="btn btn-secondary btn-sm" [disabled]="transferAccounts().length < 2" (click)="openTransferModal()">
+            <span class="material-icons-outlined">swap_horiz</span> Virman
+        </button>
         @if (activeTab() === 'bank') {
         <button class="btn btn-primary btn-sm" (click)="openAddBankModal()">
             <span class="material-icons-outlined">add</span> Yeni Banka Hesabı
@@ -125,7 +141,7 @@
                     <td>{{ acc.currency || 'TRY' }}</td>
                     <td>
                         <span class="amount font-semibold" [class.positive]="acc.balance >= 0" [class.negative]="acc.balance < 0">
-                            {{ fc(acc.balance) }}
+                            {{ fc(acc.balance, acc.currency) }}
                         </span>
                     </td>
                     <td>
@@ -212,19 +228,21 @@
                     <tr>
                         <td class="text-muted">{{ tx.transactionDateUtc | date:'dd.MM.yyyy' }}</td>
                         <td>
-                            <span class="badge" [class.badge-success]="tx.type === BankTransactionType.Deposit" [class.badge-danger]="tx.type === BankTransactionType.Withdrawal" [class.badge-info]="tx.type === BankTransactionType.Transfer" [class.badge-warning]="tx.type === BankTransactionType.Fee">
+                            <span class="badge" [class.badge-success]="tx.type === BankTransactionType.Deposit" [class.badge-danger]="tx.type === BankTransactionType.Withdrawal" [class.badge-info]="tx.type === BankTransactionType.TransferIn" [class.badge-warning]="tx.type === BankTransactionType.TransferOut">
                                 {{ bankTxTypeLabel(tx.type) }}
                             </span>
                         </td>
                         <td>
-                            <span class="amount font-semibold" [class.positive]="tx.type === BankTransactionType.Deposit" [class.negative]="tx.type !== BankTransactionType.Deposit">
-                                {{ fc(tx.amount) }}
+                            <span class="amount font-semibold" [class.positive]="tx.type === BankTransactionType.Deposit || tx.type === BankTransactionType.TransferIn" [class.negative]="tx.type === BankTransactionType.Withdrawal || tx.type === BankTransactionType.TransferOut">
+                                {{ fc(tx.amount, selectedBankAccount()?.currency) }}
                             </span>
                         </td>
                         <td class="text-muted">{{ tx.description || '—' }}</td>
                         <td class="text-muted" style="font-size: 12px;">{{ tx.referenceNo || '—' }}</td>
                         <td>
-                            @if (tx.isStatementMatch) {
+                            @if (tx.treasuryTransferId) {
+                                <button class="btn btn-secondary" [disabled]="transferSaving()" (click)="cancelTransfer(tx.treasuryTransferId)">Virmanı iptal et</button>
+                            } @else if (tx.isStatementMatch) {
                                 <button class="btn btn-secondary" [disabled]="reconciling()" (click)="reconcile(tx, true)">Eşleştirmeyi kaldır</button>
                             } @else if (tx.financeMovementId) {
                                 <span>Cari harekete bağlı</span>
@@ -284,7 +302,7 @@
                     <td>{{ acc.currency || 'TRY' }}</td>
                     <td>
                         <span class="amount font-semibold" [class.positive]="acc.balance >= 0" [class.negative]="acc.balance < 0">
-                            {{ fc(acc.balance) }}
+                            {{ fc(acc.balance, acc.currency) }}
                         </span>
                     </td>
                     <td>
@@ -339,19 +357,21 @@
                     <tr>
                         <td class="text-muted">{{ tx.transactionDateUtc | date:'dd.MM.yyyy' }}</td>
                         <td>
-                            <span class="badge" [class.badge-success]="tx.type === CashTransactionType.Income" [class.badge-danger]="tx.type === CashTransactionType.Expense" [class.badge-info]="tx.type === CashTransactionType.Transfer" [class.badge-warning]="tx.type === CashTransactionType.Adjustment">
+                            <span class="badge" [class.badge-success]="tx.type === CashTransactionType.Income" [class.badge-danger]="tx.type === CashTransactionType.Expense" [class.badge-info]="tx.type === CashTransactionType.TransferIn" [class.badge-warning]="tx.type === CashTransactionType.TransferOut">
                                 {{ cashTxTypeLabel(tx.type) }}
                             </span>
                         </td>
                         <td>
-                            <span class="amount font-semibold" [class.positive]="tx.type === CashTransactionType.Income" [class.negative]="tx.type !== CashTransactionType.Income">
-                                {{ fc(tx.amount) }}
+                            <span class="amount font-semibold" [class.positive]="tx.type === CashTransactionType.Income || tx.type === CashTransactionType.TransferIn" [class.negative]="tx.type === CashTransactionType.Expense || tx.type === CashTransactionType.TransferOut">
+                                {{ fc(tx.amount, selectedCashAccount()?.currency) }}
                             </span>
                         </td>
                         <td class="text-muted">{{ tx.description || '—' }}</td>
                         <td class="text-muted" style="font-size: 12px;">{{ tx.referenceNo || '—' }}</td>
                         <td>
-                            @if (tx.isReconciliationLink) {
+                            @if (tx.treasuryTransferId) {
+                                <button class="btn btn-secondary" [disabled]="transferSaving()" (click)="cancelTransfer(tx.treasuryTransferId)">Virmanı iptal et</button>
+                            } @else if (tx.isReconciliationLink) {
                                 <span class="badge badge-success">Eşleşti</span>
                                 <button class="btn btn-secondary" [disabled]="reconcilingCash()" (click)="reconcileCash(tx, true)">Eşleşmeyi kaldır</button>
                             } @else if (tx.financeMovementId) {
@@ -466,8 +486,6 @@
                 <select class="form-input" [(ngModel)]="bankTxForm.type">
                     <option [ngValue]="BankTransactionType.Deposit">Yatırma</option>
                     <option [ngValue]="BankTransactionType.Withdrawal">Çekim</option>
-                    <option [ngValue]="BankTransactionType.Transfer">Transfer</option>
-                    <option [ngValue]="BankTransactionType.Fee">Masraf</option>
                 </select>
             </div>
             <div class="form-group"><label class="form-label">Tutar *</label><input type="number" class="form-input" [(ngModel)]="bankTxForm.amount" min="0" /></div>
@@ -501,8 +519,6 @@
                 <select class="form-input" [(ngModel)]="cashTxForm.type">
                     <option [ngValue]="CashTransactionType.Income">Gelir</option>
                     <option [ngValue]="CashTransactionType.Expense">Gider</option>
-                    <option [ngValue]="CashTransactionType.Transfer">Transfer</option>
-                    <option [ngValue]="CashTransactionType.Adjustment">Düzeltme</option>
                 </select>
             </div>
             <div class="form-group"><label class="form-label">Tutar *</label><input type="number" class="form-input" [(ngModel)]="cashTxForm.amount" min="0" /></div>
@@ -517,6 +533,53 @@
         <button class="btn btn-primary" (click)="saveCashTx()" [disabled]="isSaving()">
             <span class="material-icons-outlined">save</span> {{ isSaving() ? 'Kaydediliyor...' : 'Kaydet' }}
         </button>
+    </div>
+</div>
+}
+
+@if (showTransferModal()) {
+<div class="overlay" (click)="!transferSaving() && showTransferModal.set(false)"></div>
+<div class="modal" style="width: 480px;">
+    <div class="modal-header">
+        <h2>Hesaplar arası virman</h2>
+        <button class="modal-close" [disabled]="transferSaving()" (click)="showTransferModal.set(false)"><span class="material-icons-outlined">close</span></button>
+    </div>
+    <div class="modal-form">
+        <div class="form-group">
+            <label class="form-label" for="transfer-source">Kaynak hesap</label>
+            <select class="form-input" id="transfer-source" [(ngModel)]="transferForm.source" [disabled]="transferSaving()">
+                <option value="">Hesap seçin</option>
+                @for (account of transferAccounts(); track account.key) {
+                    <option [value]="account.key">{{ account.name }} · {{ fc(account.balance, account.currency) }}</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="transfer-target">Hedef hesap</label>
+            <select class="form-input" id="transfer-target" [(ngModel)]="transferForm.target" [disabled]="transferSaving()">
+                <option value="">Hesap seçin</option>
+                @for (account of transferAccounts(); track account.key) {
+                    <option [value]="account.key" [disabled]="transferForm.source === account.key">{{ account.name }} · {{ account.currency }}</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="transfer-amount">Tutar</label>
+            <input class="form-input" id="transfer-amount" type="number" min="0.01" step="0.01" [(ngModel)]="transferForm.amount" [disabled]="transferSaving()">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="transfer-date">Tarih</label>
+            <input class="form-input" id="transfer-date" type="date" [(ngModel)]="transferForm.date" [disabled]="transferSaving()">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="transfer-description">Açıklama</label>
+            <input class="form-input" id="transfer-description" maxlength="300" [(ngModel)]="transferForm.description" [disabled]="transferSaving()">
+        </div>
+        @if (transferError()) { <p class="error-message" role="alert">{{ transferError() }}</p> }
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-secondary" [disabled]="transferSaving()" (click)="showTransferModal.set(false)">Vazgeç</button>
+        <button class="btn btn-primary" [disabled]="transferSaving()" (click)="saveTransfer()">{{ transferSaving() ? 'Kaydediliyor…' : 'Virman yap' }}</button>
     </div>
 </div>
 }

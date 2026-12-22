@@ -22,6 +22,7 @@ import {
     BankTransactionDto,
     CreateBankTransactionRequest,
     CreateCollectionPaymentRequest,
+    CreateTreasuryTransferRequest,
     CollectionPaymentResultDto
 } from '../models/accounting.model';
 
@@ -30,6 +31,14 @@ export class AccountingService {
     private readonly apiUrl = `${environment.apiUrl}/api/accounting`;
 
     constructor(private http: HttpClient) {}
+
+    createTreasuryTransfer(request: CreateTreasuryTransferRequest): Observable<string> {
+        return this.http.post<string>(this.apiUrl + '/treasury-transfers', request);
+    }
+
+    cancelTreasuryTransfer(id: string): Observable<void> {
+        return this.http.delete<void>(this.apiUrl + '/treasury-transfers/' + id);
+    }
 
     getAccountingPeriods(): Observable<AccountingPeriod[]> {
         return this.http.get<AccountingPeriod[]>(`${this.apiUrl}/periods`);

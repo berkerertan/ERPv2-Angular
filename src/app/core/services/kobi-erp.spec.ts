@@ -1005,8 +1005,10 @@ describe('Multifo KOBİ ERP Core Logic Suite', () => {
             { id: 't1', bankAccountId: 'b1', type: BankTransactionType.Deposit, amount: 12000, transactionDateUtc: '', createdAtUtc: '' }
         ]);
         const radar = tr.liquidityRadar();
-        expect(radar.bankSharePct).toBe(75);
-        expect(radar.cashSharePct).toBe(25);
+        expect(radar.bankSharePct).toBe(100);
+        expect(radar.cashSharePct).toBe(0);
+        expect(tr.totalBalance()).toBe(75000);
+        expect(tr.foreignCurrencyBalances()).toEqual([{ currency: 'USD', balance: 25000 }]);
         expect(radar.fxAccounts).toBe(1);
         expect(radar.unmatchedCount).toBe(1);
         expect(radar.unmatchedVolume).toBe(12000);
