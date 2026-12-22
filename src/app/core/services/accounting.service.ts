@@ -26,6 +26,12 @@ import {
     CollectionPaymentResultDto
 } from '../models/accounting.model';
 
+export interface OfficialExchangeRate {
+    currency: string;
+    buying: number;
+    selling: number;
+}
+
 export interface DailyExchangeRate {
     rateDate: string;
     sourceCurrency: string;
@@ -38,6 +44,10 @@ export class AccountingService {
     private readonly apiUrl = `${environment.apiUrl}/api/accounting`;
 
     constructor(private http: HttpClient) {}
+
+    getOfficialExchangeRates(date: string): Observable<OfficialExchangeRate[]> {
+        return this.http.get<OfficialExchangeRate[]>(this.apiUrl + '/exchange-rates/tcmb', { params: new HttpParams().set('date', date) });
+    }
 
     getExchangeRates(date: string): Observable<DailyExchangeRate[]> {
         const params = new HttpParams().set('from', date).set('to', date);

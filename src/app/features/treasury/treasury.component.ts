@@ -224,6 +224,7 @@ export class TreasuryComponent implements OnInit {
     transferForm = { transferId: '', source: '', target: '', amount: 0, exchangeRate: null as number | null, description: '', date: '' };
 
     openTransferModal(): void {
+        this.officialRates.set(null);
         this.transferForm = { transferId: crypto.randomUUID(), source: '', target: '', amount: 0, exchangeRate: null, description: '', date: new Date().toISOString().slice(0, 10) };
         this.transferError.set('');
         this.showTransferModal.set(true);
@@ -248,11 +249,45 @@ export class TreasuryComponent implements OnInit {
     }
 
     transferPairChanged(): void {
+        this.officialRates.set(null);
         this.transferForm.exchangeRate = null;
         this.transferError.set('');
     }
 
     rateLoading = signal(false);
+    officialRates = signal<{ buying: number; selling: number } | null>(null);
+
+    loadOfficialRate(): void {
+        const source = this.transferSource;
+        const target = this.transferTarget;
+        const date = this.transferForm.date;
+        const form = this.transferForm;
+        if (!source || !target || !date || this.rateLoading()) return;
+        this.officialRates.set(null);
+        this.rateLoading.set(true);
+        this.accountingService.getOfficialExchangeRates(date).subscribe({
+            next: rows => {
+                this.rateLoading.set(false);
+                if (this.transferForm !== form || this.transferSource?.key !== source.key ||
+                    this.transferTarget?.key !== target.key || this.transferForm.date !== date) return;
+                const lira = { buying: 1, selling: 1 };
+                const sourceRate = source.currency === 'TRY' ? lira : rows.find(r => r.currency === source.currency);
+                const targetRate = target.currency === 'TRY' ? lira : rows.find(r => r.currency === target.currency);
+                if (!sourceRate || !targetRate) {
+                    this.toastService.error('TCMB kuru', 'Seçilen para birimleri bültende bulunamadı.');
+                    return;
+                }
+                this.officialRates.set({
+                    buying: Number((sourceRate.buying / targetRate.selling).toFixed(8)),
+                    selling: Number((sourceRate.selling / targetRate.buying).toFixed(8))
+                });
+            },
+            error: err => {
+                this.rateLoading.set(false);
+                this.toastService.error('TCMB kuru', typeof err.error === 'string' ? err.error : 'Kur bilgisine ulaşılamadı.');
+            }
+        });
+    }
 
     useDailyRate(): void {
         const source = this.transferSource;

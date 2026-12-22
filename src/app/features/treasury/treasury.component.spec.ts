@@ -129,3 +129,34 @@ describe('Döviz virmanı', () => {
         }));
     });
 });
+describe('TCMB virman kurları', () => {
+    it('Çapraz kurları hesaplar ve kullanıcının işlem kurunu korur', () => {
+        const getOfficialExchangeRates = vi.fn(() => of([
+            { currency: 'USD', buying: 32, selling: 33 },
+            { currency: 'EUR', buying: 40, selling: 41 }
+        ]));
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: AccountingService, useValue: { getOfficialExchangeRates } },
+                { provide: ToastService, useValue: { error: vi.fn() } },
+                { provide: ConfirmService, useValue: {} }
+            ]
+        });
+        const treasury = TestBed.runInInjectionContext(() => new TreasuryComponent());
+        treasury.cashAccounts.set([
+            { id: 'usd', name: 'USD', code: 'USD', currency: 'USD', balance: 100, createdAtUtc: '' },
+            { id: 'eur', name: 'EUR', code: 'EUR', currency: 'EUR', balance: 0, createdAtUtc: '' }
+        ]);
+        treasury.openTransferModal();
+        treasury.transferForm.source = 'cash:usd';
+        treasury.transferForm.target = 'cash:eur';
+        treasury.transferForm.date = '2024-12-16';
+        treasury.transferForm.exchangeRate = 0.8;
+        treasury.loadOfficialRate();
+        expect(getOfficialExchangeRates).toHaveBeenCalledWith('2024-12-16');
+        expect(treasury.officialRates()).toEqual({ buying: 0.7804878, selling: 0.825 });
+        expect(treasury.transferForm.exchangeRate).toBe(0.8);
+        treasury.transferPairChanged();
+        expect(treasury.officialRates()).toBeNull();
+    });
+});
