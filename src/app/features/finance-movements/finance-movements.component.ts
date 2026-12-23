@@ -1,7 +1,9 @@
 import { Component, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
+import { AccountingService } from '../../core/services/accounting.service';
+import { TreasuryChannel } from '../../core/models/accounting.model';
 import { FinanceMovementService } from '../../core/services/finance-movement.service';
 import { FinanceMovementType, CreateFinanceMovementRequest } from '../../core/models/finance-movement.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
@@ -17,6 +19,7 @@ import { ToastService } from '../../core/services/toast.service';
     styleUrls: ['./finance-movements.component.css', '../../shared/styles/crud-page.css']
 })
 export class FinanceMovementsComponent implements OnInit {
+    private accountingService = inject(AccountingService, { optional: true });
     private financeService = inject(FinanceMovementService);
     private cariAccountService = inject(CariAccountService);
     private confirmService = inject(ConfirmService);
@@ -31,6 +34,40 @@ export class FinanceMovementsComponent implements OnInit {
     isSaving = signal(false);
     formError = signal('');
     formData = { type: 'Income', amount: 0, currency: 'TRY', exchangeRate: null as number | null, description: '', category: '', cariAccountId: '' };
+
+    treasuryAccounts = signal<{ id: string; channel: TreasuryChannel; name: string; currency: string }[]>([]);
+    treasuryLoading = signal(false);
+    treasurySelection = '';
+
+    loadTreasuryAccounts(): void {
+        if (!this.accountingService || this.treasuryLoading()) return;
+        this.treasuryLoading.set(true);
+        forkJoin({
+            cash: this.accountingService.getCashAccounts(),
+            bank: this.accountingService.getBankAccounts()
+        }).subscribe({
+            next: ({ cash, bank }) => {
+                this.treasuryAccounts.set([
+                    ...cash.map(a => ({ id: a.id, channel: TreasuryChannel.Cash, name: a.name || a.code || a.id, currency: a.currency || 'TRY' })),
+                    ...bank.map(a => ({ id: a.id, channel: TreasuryChannel.Bank, name: a.bankName + ' · ' + a.iban, currency: a.currency || 'TRY' }))
+                ]);
+                this.treasuryLoading.set(false);
+            },
+            error: () => {
+                this.treasuryLoading.set(false);
+                this.toastService.error('Hata', 'Kasa ve banka hesapları yüklenemedi.');
+            }
+        });
+    }
+
+    chooseTreasuryAccount(id: string): void {
+        this.treasurySelection = id;
+        const account = this.treasuryAccounts().find(a => a.channel + ':' + a.id === id);
+        if (account) {
+            this.formData.currency = account.currency;
+            this.formData.exchangeRate = null;
+        }
+    }
 
     cariAccounts = signal<CariAccount[]>([]);
     cariSearch = "";
@@ -102,6 +139,7 @@ export class FinanceMovementsComponent implements OnInit {
     get netBalance() { return this.totalIncome - this.totalExpense; }
 
     openAddModal(): void {
+        this.treasurySelection = "";
         this.editingId.set(null);
         this.resetCariSearch();
         this.formData = { type: 'Income', amount: 0, currency: 'TRY', exchangeRate: null as number | null, description: '', category: '', cariAccountId: '' };
@@ -165,6 +203,7 @@ export class FinanceMovementsComponent implements OnInit {
     }
 
     openEditModal(item: any): void {
+        this.treasurySelection = "";
         if (item.linkedSource) return;
         this.editingId.set(item.id);
         this.resetCariSearch();
@@ -202,6 +241,11 @@ export class FinanceMovementsComponent implements OnInit {
             return;
         }
 
+        const treasury = this.treasuryAccounts().find(a => a.channel + ':' + a.id === this.treasurySelection);
+        if (!this.editingId() && this.treasurySelection && (!treasury || !this.accountingService || treasury.currency !== currency)) {
+            this.formError.set('Kasa veya banka hesabının para birimini kontrol edin.');
+            return;
+        }
         this.isSaving.set(true);
         this.formError.set('');
 
@@ -214,7 +258,10 @@ export class FinanceMovementsComponent implements OnInit {
         };
 
         const editingId = this.editingId();
-        const operation: Observable<unknown> = editingId ? this.financeService.update(editingId, request) : this.financeService.create(request);
+        const operation: Observable<unknown> = editingId ? this.financeService.update(editingId, request)
+            : treasury && this.accountingService
+                ? this.accountingService.createCollectionPayment({ ...request, channel: treasury.channel, treasuryAccountId: treasury.id })
+                : this.financeService.create(request);
         operation.subscribe({
             next: () => {
                 this.isSaving.set(false);

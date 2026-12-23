@@ -233,6 +233,8 @@ export interface CreateBankTransactionRequest {
 }
 
 export interface CreateCollectionPaymentRequest {
+    currency?: string;
+    exchangeRate?: number;
     cariAccountId: string;
     type: FinanceMovementType;
     amount: number;
