@@ -2,6 +2,8 @@ import { Component, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { AccountingService } from '../../../core/services/accounting.service';
+import { ChartOfAccountDto, AccountType } from '../../../core/models/accounting.model';
 import { forkJoin, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
@@ -10,7 +12,7 @@ interface OpenItem {
     originalAmount: number; remainingAmount: number; settledAmount: number; exchangeRate: number;
 }
 interface Candidate { id: string; referenceNo?: string; movementDateUtc: string; available: number; }
-interface Settlement { id: string; amount: number; bookedTryAmount: number; settlementTryAmount: number; exchangeDifference: number; }
+interface Settlement { id: string; journalEntryId?: string; amount: number; bookedTryAmount: number; settlementTryAmount: number; exchangeDifference: number; }
 
 interface ValuationRow {
     id: string; documentNo: string; currency: string; dueDate: string; remainingAmount: number;
@@ -30,6 +32,7 @@ interface Valuation {
 })
 export class CariOpenItemsComponent {
     private http = inject(HttpClient);
+    private accounting = inject(AccountingService);
     readonly cariAccountId = input.required<string>();
     readonly settlementType = input.required<number>();
     readonly items = signal<OpenItem[]>([]);
@@ -48,6 +51,40 @@ export class CariOpenItemsComponent {
         if (!this.rateDate) return;
         this.valuation.set(null);
         this.run(this.http.get<Valuation>(this.url + '/valuation', { params: { date: this.rateDate } }), result => this.valuation.set(result));
+    }
+
+    journalSettlement = signal<Settlement | null>(null);
+    ledgers = signal<ChartOfAccountDto[]>([]);
+    entryDate = this.today;
+    cariLedgerId = '';
+    differenceLedgerId = '';
+
+    openJournal(settlement: Settlement): void {
+        this.journalSettlement.set(settlement);
+        this.cariLedgerId = '';
+        this.differenceLedgerId = '';
+        this.entryDate = this.today;
+        this.run(this.accounting.getChartOfAccounts(undefined, undefined, true), rows => this.ledgers.set(rows));
+    }
+
+    get cariLedgers(): ChartOfAccountDto[] {
+        const type = this.settlementType() === 1 ? AccountType.Asset : AccountType.Liability;
+        return this.ledgers().filter(x => x.type === type);
+    }
+
+    get differenceLedgers(): ChartOfAccountDto[] {
+        const difference = this.journalSettlement()?.exchangeDifference ?? 0;
+        const signed = this.settlementType() === 1 ? difference : -difference;
+        return this.ledgers().filter(x => x.type === (signed > 0 ? AccountType.Revenue : AccountType.Expense));
+    }
+
+    createJournal(): void {
+        const item = this.selected();
+        const settlement = this.journalSettlement();
+        if (!item || !settlement || !this.cariLedgerId || !this.differenceLedgerId || !this.entryDate) return;
+        this.run(this.http.post(this.url + '/' + item.id + '/settlements/' + settlement.id + '/journal', {
+            cariAccountLedgerId: this.cariLedgerId, differenceLedgerId: this.differenceLedgerId, entryDate: this.entryDate
+        }), () => { this.journalSettlement.set(null); this.reload(); });
     }
 
     financeMovementId = '';
@@ -83,6 +120,7 @@ export class CariOpenItemsComponent {
 
     select(item: OpenItem): void {
         this.selected.set(item);
+        this.journalSettlement.set(null);
         this.financeMovementId = '';
         this.allocation = 0;
         this.candidates.set([]);

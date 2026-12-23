@@ -48,9 +48,31 @@
                     @for (settlement of settlements(); track settlement.id) {
                         <tr><td>{{ settlement.amount | number:'1.2-2' }} {{ item.currency }}</td><td>{{ settlement.bookedTryAmount | number:'1.2-2' }}</td>
                             <td>{{ settlement.settlementTryAmount | number:'1.2-2' }}</td><td>{{ settlement.exchangeDifference | number:'1.2-2' }}</td>
-                            <td><button class="btn btn-secondary btn-sm" (click)="undo(settlement)" [disabled]="busy()">Geri al</button></td></tr>
+                            <td>
+                                @if (settlement.journalEntryId) { <span>Fiş bağlı</span> }
+                                @else if (settlement.exchangeDifference !== 0) {
+                                    <button class="btn btn-secondary btn-sm" (click)="openJournal(settlement)" [disabled]="busy()">Kur farkı fişi</button>
+                                }
+                                <button class="btn btn-secondary btn-sm" (click)="undo(settlement)" [disabled]="busy()">Geri al</button>
+                            </td></tr>
                     } @empty { <tr><td colspan="5">Kapatma kaydı yok.</td></tr> }
                 </tbody></table></div>
+        }
+        @if (journalSettlement(); as settlement) {
+            <h3>Kur farkı fişi taslağı</h3>
+            <div class="filter-bar">
+                <label>Fiş tarihi <input class="form-input" type="date" [(ngModel)]="entryDate"></label>
+                <label>Cari muhasebe hesabı <select class="form-input" [(ngModel)]="cariLedgerId">
+                    <option value="">Seçiniz</option>
+                    @for (ledger of cariLedgers; track ledger.id) { <option [value]="ledger.id">{{ ledger.code }} · {{ ledger.name }}</option> }
+                </select></label>
+                <label>Kur farkı hesabı <select class="form-input" [(ngModel)]="differenceLedgerId">
+                    <option value="">Seçiniz</option>
+                    @for (ledger of differenceLedgers; track ledger.id) { <option [value]="ledger.id">{{ ledger.code }} · {{ ledger.name }}</option> }
+                </select></label>
+                <button class="btn btn-primary" type="button" (click)="createJournal()" [disabled]="busy() || !cariLedgerId || !differenceLedgerId">Fiş taslağı oluştur</button>
+                <button class="btn btn-secondary" type="button" (click)="journalSettlement.set(null)">Vazgeç</button>
+            </div>
         }
         <h3>Döviz değerleme önizlemesi</h3>
         <p>Güncel açık bakiyeler seçilen tarihli kayıtlı TL kurlarıyla hesaplanır.</p>
