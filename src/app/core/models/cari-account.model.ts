@@ -198,6 +198,8 @@ export interface BuyerActivityOverview {
     returns: { id: string; returnNo: string; returnDateUtc: string; status: number; amount: number; balancePosted: boolean }[];
 }
 export interface CariBalanceReconciliation {
+    openItemBalance?: number;
+    exchangeDifference?: number;
     cariAccountId: string;
     checkedAtUtc: string;
     recordedBalance: number;

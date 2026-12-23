@@ -31,6 +31,8 @@
                     <tr><td>Onaylı satışlar</td><td>{{ data.sales | currency:'TRY' }}</td></tr>
                     <tr><td>Onaylı ve teslim alınmış alışlar</td><td>{{ -data.purchases | currency:'TRY' }}</td></tr>
                     <tr><td>Alış fatura uzlaştırma farkı</td><td>{{ -data.purchaseInvoiceAdjustments | currency:'TRY' }}</td></tr>
+                    <tr><td>Manuel açık belgeler</td><td>{{ (data.openItemBalance ?? 0) | currency:'TRY' }}</td></tr>
+                    <tr><td>Açık belge kur farkları</td><td>{{ (data.exchangeDifference ?? 0) | currency:'TRY' }}</td></tr>
                     <tr><td>Tahsilatlar</td><td>{{ -data.collections | currency:'TRY' }}</td></tr>
                     <tr><td>Ödemeler</td><td>{{ data.payments | currency:'TRY' }}</td></tr>
                     <tr><td>Satış iadeleri</td><td>{{ -data.salesReturns | currency:'TRY' }}</td></tr>

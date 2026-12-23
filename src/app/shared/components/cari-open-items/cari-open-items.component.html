@@ -1,0 +1,57 @@
+<section class="card" aria-label="Açık cari kalemleri">
+    <div class="page-header">
+        <h2>Açık cari kalemleri</h2>
+        <button class="btn btn-secondary" type="button" (click)="open()" [disabled]="busy()">Belgeleri getir</button>
+    </div>
+    @if (opened()) {
+        <p>Manuel belge kaydı cari bakiyeye işlenir. Daha önce kaydedilmiş belgeleri tekrar eklemeyin.</p>
+        <div class="filter-bar">
+            <label>Belge no <input class="form-input" [(ngModel)]="form.documentNo" maxlength="100"></label>
+            <label>Belge tarihi <input class="form-input" type="date" [(ngModel)]="form.documentDate"></label>
+            <label>Vade <input class="form-input" type="date" [(ngModel)]="form.dueDate"></label>
+            <label>Para birimi <input class="form-input" maxlength="3" [(ngModel)]="form.currency"></label>
+            <label>Tutar <input class="form-input" type="number" min="0.01" step="0.01" [(ngModel)]="form.amount"></label>
+            <label>Kur <input class="form-input" type="number" min="0.00000001" step="0.00000001" [(ngModel)]="form.exchangeRate"></label>
+            <button class="btn btn-primary" type="button" (click)="create()" [disabled]="busy()">Belge ekle</button>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Belge</th><th>Vade</th><th>Tutar</th><th>Kalan</th><th>İşlem</th></tr></thead>
+                <tbody>
+                    @for (item of items(); track item.id) {
+                        <tr><td>{{ item.documentNo }}</td><td>{{ item.dueDate | date:'dd.MM.yyyy' }}</td>
+                            <td>{{ item.originalAmount | number:'1.2-2' }} {{ item.currency }}</td>
+                            <td>{{ item.remainingAmount | number:'1.2-2' }} {{ item.currency }}</td>
+                            <td><button class="btn btn-secondary btn-sm" (click)="select(item)" [disabled]="busy()">Kapatmalar</button>
+                                <button class="btn btn-secondary btn-sm" (click)="remove(item)" [disabled]="busy() || item.settledAmount > 0">Belgeyi iptal et</button></td></tr>
+                    } @empty { <tr><td colspan="5">Kayıtlı açık belge yok.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        @if (selected(); as item) {
+            <h3>{{ item.documentNo }} · Kapatmalar</h3>
+            @if (item.remainingAmount > 0) {
+                <div class="filter-bar">
+                    <label>Finans hareketi <select class="form-input" [(ngModel)]="financeMovementId">
+                        <option value="">Seçiniz</option>
+                        @for (candidate of candidates(); track candidate.id) {
+                            <option [value]="candidate.id">{{ candidate.movementDateUtc | date:'dd.MM.yyyy' }} {{ candidate.referenceNo }} · {{ candidate.available | number:'1.2-2' }} {{ item.currency }}</option>
+                        }
+                    </select></label>
+                    <label>Kapatma tutarı <input class="form-input" type="number" min="0.01" step="0.01" [(ngModel)]="allocation"></label>
+                    <button class="btn btn-primary" (click)="allocate()" [disabled]="busy() || !financeMovementId">Kapat</button>
+                </div>
+            }
+            <div class="table-container"><table class="data-table">
+                <thead><tr><th>Kapanan tutar</th><th>Belge TL</th><th>Ödeme TL</th><th>Kur farkı TL</th><th>İşlem</th></tr></thead>
+                <tbody>
+                    @for (settlement of settlements(); track settlement.id) {
+                        <tr><td>{{ settlement.amount | number:'1.2-2' }} {{ item.currency }}</td><td>{{ settlement.bookedTryAmount | number:'1.2-2' }}</td>
+                            <td>{{ settlement.settlementTryAmount | number:'1.2-2' }}</td><td>{{ settlement.exchangeDifference | number:'1.2-2' }}</td>
+                            <td><button class="btn btn-secondary btn-sm" (click)="undo(settlement)" [disabled]="busy()">Geri al</button></td></tr>
+                    } @empty { <tr><td colspan="5">Kapatma kaydı yok.</td></tr> }
+                </tbody></table></div>
+        }
+        @if (error()) { <p role="alert">{{ error() }}</p> }
+    }
+</section>

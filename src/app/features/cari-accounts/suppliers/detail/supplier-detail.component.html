@@ -20,6 +20,7 @@
             </div>
         </div>
         <app-cari-balance-reconciliation [cariAccountId]="data.account.id" />
+        <app-cari-open-items [cariAccountId]="data.account.id" [settlementType]="2" />
         <h2>Satın alma siparişleri</h2>
         <p>Alıştan doğan borç, mal kabulü tutarı ve fatura uzlaştırma farkının toplamıdır. Ödemeler güncel cari bakiyeye yansır.</p>
         <div class="table-container">
