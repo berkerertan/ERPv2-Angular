@@ -12,6 +12,15 @@ interface OpenItem {
 interface Candidate { id: string; referenceNo?: string; movementDateUtc: string; available: number; }
 interface Settlement { id: string; amount: number; bookedTryAmount: number; settlementTryAmount: number; exchangeDifference: number; }
 
+interface ValuationRow {
+    id: string; documentNo: string; currency: string; dueDate: string; remainingAmount: number;
+    bookedTryAmount: number; rate: number | null; valuedTryAmount: number | null; difference: number | null;
+}
+interface Valuation {
+    rateDate: string; asOfUtc: string; rows: ValuationRow[]; totalBookedTry: number;
+    missingRateCount: number; totalValuedTry: number | null; totalDifference: number | null;
+}
+
 @Component({
     selector: 'app-cari-open-items',
     standalone: true,
@@ -32,6 +41,15 @@ export class CariOpenItemsComponent {
     readonly error = signal('');
     readonly today = new Date().toISOString().slice(0, 10);
     form = { documentNo: '', documentDate: this.today, dueDate: this.today, currency: 'TRY', amount: 0, exchangeRate: 1 };
+    rateDate = this.today;
+    readonly valuation = signal<Valuation | null>(null);
+
+    loadValuation(): void {
+        if (!this.rateDate) return;
+        this.valuation.set(null);
+        this.run(this.http.get<Valuation>(this.url + '/valuation', { params: { date: this.rateDate } }), result => this.valuation.set(result));
+    }
+
     financeMovementId = '';
     allocation = 0;
 
@@ -39,6 +57,7 @@ export class CariOpenItemsComponent {
 
     open(): void { this.opened.set(true); this.reload(); }
     reload(): void {
+        this.valuation.set(null);
         this.run(this.http.get<OpenItem[]>(this.url), rows => {
             this.items.set(rows);
             const current = this.selected();

@@ -52,6 +52,33 @@
                     } @empty { <tr><td colspan="5">Kapatma kaydı yok.</td></tr> }
                 </tbody></table></div>
         }
+        <h3>Döviz değerleme önizlemesi</h3>
+        <p>Güncel açık bakiyeler seçilen tarihli kayıtlı TL kurlarıyla hesaplanır.</p>
+        <div class="filter-bar">
+            <label>Kur tarihi <input class="form-input" type="date" [(ngModel)]="rateDate" [max]="today" (ngModelChange)="valuation.set(null)"></label>
+            <button class="btn btn-secondary" (click)="loadValuation()" [disabled]="busy() || !rateDate">Değerlemeyi hesapla</button>
+        </div>
+        @if (valuation(); as report) {
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>Belge</th><th>Vade</th><th>Açık tutar</th><th>Kayıtlı TL</th><th>Kur</th><th>Değerlenen TL</th><th>Fark TL</th></tr></thead>
+                    <tbody>
+                        @for (row of report.rows; track row.id) {
+                            <tr><td>{{ row.documentNo }}</td><td>{{ row.dueDate | date:'dd.MM.yyyy' }}</td>
+                                <td>{{ row.remainingAmount | number:'1.2-2' }} {{ row.currency }}</td>
+                                <td>{{ row.bookedTryAmount | number:'1.2-2' }}</td>
+                                <td>{{ row.rate == null ? 'Kur eksik' : (row.rate | number:'1.0-8') }}</td>
+                                <td>{{ row.valuedTryAmount == null ? '—' : (row.valuedTryAmount | number:'1.2-2') }}</td>
+                                <td>{{ row.difference == null ? '—' : (row.difference | number:'1.2-2') }}</td></tr>
+                        } @empty { <tr><td colspan="7">Açık kalem yok.</td></tr> }
+                        <tr><td colspan="3"><strong>Toplam TL</strong></td><td>{{ report.totalBookedTry | number:'1.2-2' }}</td><td>—</td>
+                            <td>{{ report.totalValuedTry == null ? '—' : (report.totalValuedTry | number:'1.2-2') }}</td>
+                            <td>{{ report.totalDifference == null ? '—' : (report.totalDifference | number:'1.2-2') }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            @if (report.missingRateCount > 0) { <p role="alert">{{ report.missingRateCount }} açık belge için geçerli kur eksik.</p> }
+        }
         @if (error()) { <p role="alert">{{ error() }}</p> }
     }
 </section>
