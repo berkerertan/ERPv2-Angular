@@ -31,3 +31,28 @@ describe('Finans hareketi düzenleme', () => {
         expect(create).not.toHaveBeenCalled();
     });
 });
+
+describe('Dövizli finans hareketi', () => {
+    it('Orijinal tutarı ve kuru düzenleme isteğinde korur', () => {
+        const update = vi.fn(() => of(undefined));
+        TestBed.configureTestingModule({ providers: [
+            { provide: FinanceMovementService, useValue: { update, getAll: () => of([]) } },
+            { provide: CariAccountService, useValue: {} },
+            { provide: ConfirmService, useValue: {} },
+            { provide: ToastService, useValue: {} }
+        ] });
+        const component = TestBed.runInInjectionContext(() => new FinanceMovementsComponent());
+        component.cariAccounts.set([{ id: 'buyer', name: 'Alıcı', type: 1 } as any]);
+        component.openEditModal({ id: 'fx', cariAccountId: 'buyer', type: 'Income', amount: 321.25,
+            originalAmount: 10, currency: 'USD', exchangeRate: 32.125, category: '', description: '' });
+        expect(component.formData.amount).toBe(10);
+        component.formData.exchangeRate = null;
+        component.save();
+        expect(update).not.toHaveBeenCalled();
+        component.formData.exchangeRate = 32.125;
+        component.save();
+        expect(update).toHaveBeenCalledExactlyOnceWith('fx', expect.objectContaining({
+            amount: 10, currency: 'USD', exchangeRate: 32.125
+        }));
+    });
+});

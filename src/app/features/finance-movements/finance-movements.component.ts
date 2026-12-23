@@ -30,7 +30,7 @@ export class FinanceMovementsComponent implements OnInit {
     editingId = signal<string | null>(null);
     isSaving = signal(false);
     formError = signal('');
-    formData = { type: 'Income', amount: 0, description: '', category: '', cariAccountId: '' };
+    formData = { type: 'Income', amount: 0, currency: 'TRY', exchangeRate: null as number | null, description: '', category: '', cariAccountId: '' };
 
     cariAccounts = signal<CariAccount[]>([]);
     cariSearch = "";
@@ -68,6 +68,7 @@ export class FinanceMovementsComponent implements OnInit {
                     linkedSource: m.linkedSource ?? null,
                     type: m.type === FinanceMovementType.Income ? 'Income' : 'Expense',
                     amount: m.amount,
+                    currency: m.currency ?? "TRY", originalAmount: m.originalAmount, exchangeRate: m.exchangeRate,
                     description: m.description || '',
                     category: m.referenceNo || '—',
                     cariAccountName: map[m.cariAccountId] || m.cariAccountId.substring(0, 8) + '...',
@@ -103,7 +104,7 @@ export class FinanceMovementsComponent implements OnInit {
     openAddModal(): void {
         this.editingId.set(null);
         this.resetCariSearch();
-        this.formData = { type: 'Income', amount: 0, description: '', category: '', cariAccountId: '' };
+        this.formData = { type: 'Income', amount: 0, currency: 'TRY', exchangeRate: null as number | null, description: '', category: '', cariAccountId: '' };
         this.formError.set('');
         this.showModal.set(true);
     }
@@ -167,7 +168,7 @@ export class FinanceMovementsComponent implements OnInit {
         if (item.linkedSource) return;
         this.editingId.set(item.id);
         this.resetCariSearch();
-        this.formData = { type: item.type, amount: item.amount, description: item.description,
+        this.formData = { type: item.type, amount: item.originalAmount ?? item.amount, currency: item.currency ?? "TRY", exchangeRate: item.exchangeRate ?? null, description: item.description,
             category: item.category === '—' ? '' : item.category, cariAccountId: item.cariAccountId };
         this.formError.set('');
         this.showModal.set(true);
@@ -192,13 +193,22 @@ export class FinanceMovementsComponent implements OnInit {
             return;
         }
 
+        const currency = this.formData.currency.trim().toUpperCase();
+        const rate = this.formData.exchangeRate;
+        if (!/^[A-Z]{3}$/.test(currency) || (currency !== 'TRY' &&
+            (!rate || !Number.isFinite(rate) || rate <= 0 || rate >= 10000000000 ||
+                Math.abs(Number(rate.toFixed(8)) - rate) > Number.EPSILON * Math.max(1, rate) || this.formData.amount * rate < 0.005))) {
+            this.formError.set('Geçerli para birimi ve en fazla 8 ondalıklı pozitif kur girin.');
+            return;
+        }
+
         this.isSaving.set(true);
         this.formError.set('');
 
         const request: CreateFinanceMovementRequest = {
             cariAccountId: this.formData.cariAccountId,
             type: this.formData.type === 'Income' ? FinanceMovementType.Income : FinanceMovementType.Expense,
-            amount: this.formData.amount,
+            amount: this.formData.amount, currency, exchangeRate: currency === "TRY" ? undefined : rate ?? undefined,
             description: this.formData.description || undefined,
             referenceNo: this.formData.category || undefined
         };

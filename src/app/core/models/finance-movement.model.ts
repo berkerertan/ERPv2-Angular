@@ -11,6 +11,9 @@ export interface FinanceMovement {
     cariAccountId: string;
     type: FinanceMovementType;
     amount: number;
+    currency?: string;
+    exchangeRate?: number;
+    originalAmount?: number;
     movementDateUtc: string;
     description?: string;
     referenceNo?: string;
@@ -21,6 +24,8 @@ export interface CreateFinanceMovementRequest {
     cariAccountId: string;
     type: FinanceMovementType;
     amount: number;
+    currency?: string;
+    exchangeRate?: number;
     description?: string;
     referenceNo?: string;
 }
@@ -29,6 +34,8 @@ export interface UpdateFinanceMovementRequest {
     cariAccountId?: string;
     type?: FinanceMovementType;
     amount?: number;
+    currency?: string;
+    exchangeRate?: number;
     description?: string;
     referenceNo?: string;
 }
