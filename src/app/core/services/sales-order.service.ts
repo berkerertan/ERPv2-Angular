@@ -39,6 +39,14 @@ export class SalesOrderService {
         return this.http.delete<void>(`${this.apiUrl}/${id}`);
     }
 
+    reserve(id: string): Observable<void> {
+        return this.http.put<void>(this.apiUrl + '/' + id + '/reservation', {});
+    }
+
+    releaseReservation(id: string): Observable<void> {
+        return this.http.delete<void>(this.apiUrl + '/' + id + '/reservation');
+    }
+
     /** Satış siparişini onayla — 204 No Content */
     approve(id: string): Observable<void> {
         return this.http.post<void>(`${this.apiUrl}/${id}/approve`, {});

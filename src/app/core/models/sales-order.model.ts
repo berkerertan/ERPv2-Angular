@@ -13,6 +13,7 @@ export interface SalesOrder {
     customerCariAccountId: string;
     warehouseId: string;
     status: OrderStatus;
+    stockReserved?: boolean;
     orderDateUtc: string;
     createdAtUtc: string;
     approvedAtUtc?: string | null;

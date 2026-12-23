@@ -16,6 +16,7 @@ type OrderRow = {
     orderNumber: string;
     cariAccountName: string;
     status: string;
+    stockReserved: boolean;
     totalAmount: number;
     createdAt: string;
 };
@@ -88,7 +89,7 @@ export class SalesOrdersComponent implements OnInit {
                 id: o.id,
                 orderNumber: o.orderNo || o.id.substring(0, 8),
                 cariAccountName: this.cariMap.get(o.customerCariAccountId) || `${o.customerCariAccountId.substring(0, 8)}...`,
-                status: this.mapStatus(o.status),
+                status: this.mapStatus(o.status), stockReserved: !!o.stockReserved,
                 totalAmount: o.totalAmount,
                 createdAt: (o.createdAtUtc || o.orderDateUtc).split('T')[0]
             }))),
@@ -272,6 +273,25 @@ export class SalesOrdersComponent implements OnInit {
             error: (err) => {
                 this.isSaving.set(false);
                 this.formError.set(err.error?.detail || 'Siparis olusturulamadi.');
+            }
+        });
+    }
+
+    reservationBusy = signal(false);
+
+    toggleReservation(order: OrderRow): void {
+        if (this.reservationBusy()) return;
+        this.reservationBusy.set(true);
+        const operation = order.stockReserved ? this.salesOrderService.releaseReservation(order.id) : this.salesOrderService.reserve(order.id);
+        operation.subscribe({
+            next: () => {
+                this.reservationBusy.set(false);
+                this.loadOrders();
+                this.toastService.success('Stok rezervasyonu', order.stockReserved ? 'Rezervasyon kaldırıldı.' : 'Ürünler sipariş için ayrıldı.');
+            },
+            error: err => {
+                this.reservationBusy.set(false);
+                this.toastService.error('Stok rezervasyonu', err.error?.detail || (typeof err.error === 'string' ? err.error : 'İşlem tamamlanamadı.'));
             }
         });
     }

@@ -51,12 +51,15 @@
                     <td><button class="row-link" (click)="openOrderDetail(o.id)">{{ o.orderNumber }}</button></td>
                     <td class="font-medium">{{ o.cariAccountName }}</td>
                     <td class="amount">?{{ o.totalAmount.toLocaleString('tr-TR') }}</td>
-                    <td><span class="badge" [ngClass]="getStatusBadge(o.status)">{{ getStatusLabel(o.status) }}</span></td>
+                    <td><span class="badge" [ngClass]="getStatusBadge(o.status)">{{ getStatusLabel(o.status) }}</span> @if (o.stockReserved) { <span class="badge badge-info">Stok ayrıldı</span> }</td>
                     <td class="text-muted">{{ o.createdAt }}</td>
                     <td>
                         <div class="actions-cell">
                             <button class="action-btn view" title="Detay" (click)="openOrderDetail(o.id)"><span class="material-icons-outlined">visibility</span></button>
                             @if (o.status === 'Draft') {
+                            <button class="action-btn" [disabled]="reservationBusy()" [title]="o.stockReserved ? 'Rezervasyonu kaldır' : 'Stok ayır'" (click)="toggleReservation(o)">
+                                <span class="material-icons-outlined">{{ o.stockReserved ? 'lock_open' : 'inventory_2' }}</span>
+                            </button>
                             <button class="action-btn approve" title="Onayla" (click)="approveOrder(o.id)"><span class="material-icons-outlined">check_circle</span></button>
                             <button class="action-btn reject" title="Reddet" (click)="openRejectModal(o.id)"><span class="material-icons-outlined">cancel</span></button>
                             }
