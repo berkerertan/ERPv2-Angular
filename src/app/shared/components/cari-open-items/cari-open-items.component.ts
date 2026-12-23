@@ -6,7 +6,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
 interface OpenItem {
-    id: string; documentNo: string; dueDate: string; currency: string;
+    id: string; invoiceId?: string; documentNo: string; dueDate: string; currency: string;
     originalAmount: number; remainingAmount: number; settledAmount: number; exchangeRate: number;
 }
 interface Candidate { id: string; referenceNo?: string; movementDateUtc: string; available: number; }

@@ -35,6 +35,7 @@ export interface Invoice {
     discountTotal: number;
     grandTotal: number;
     currency: string;
+    exchangeRate?: number;
 
     // E-Fatura spesifik
     uuid?: string;             // GIB UUID
@@ -72,12 +73,15 @@ export interface CreateInvoiceItemRequest {
 }
 
 export interface CreateInvoiceRequest {
+    invoiceNumber?: string;
+    taxNumber?: string;
     invoiceType: InvoiceType;
     invoiceCategory: InvoiceCategory;
     cariAccountId: string;
     issueDate: string;
     dueDate?: string;
     currency?: string;
+    exchangeRate?: number;
     notes?: string;
     items: CreateInvoiceItemRequest[];
 }
@@ -88,6 +92,7 @@ export interface UpdateInvoiceRequest {
     issueDate: string;
     dueDate?: string;
     currency?: string;
+    exchangeRate?: number;
     notes?: string;
     items: CreateInvoiceItemRequest[];
 }
@@ -100,6 +105,7 @@ export interface CreateInvoiceFromOrderRequest {
     issueDate?: string;
     dueDate?: string;
     currency?: string;
+    exchangeRate?: number;
     notes?: string;
 }
 

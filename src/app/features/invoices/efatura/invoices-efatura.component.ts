@@ -55,7 +55,7 @@ export class InvoicesEFaturaComponent implements OnInit {
     products = signal<{ id: string; name: string; barcode: string; defaultSalePrice: number }[]>([]);
 
     formData = {
-        invoiceCategory: 'Satis' as 'Satis' | 'Iade',
+        invoiceCategory: 'Satis' as 'Satis' | 'Iade' | 'Alis', invoiceNumber: '', currency: 'TRY', exchangeRate: 1,
         taxNumber: '',
         issueDate: new Date().toISOString().split('T')[0],
         dueDate: '',
@@ -113,7 +113,7 @@ export class InvoicesEFaturaComponent implements OnInit {
         const draft = this.pendingBridgeDraft();
         if (!draft) return;
         this.formData = {
-            invoiceCategory: 'Satis',
+            invoiceCategory: 'Satis', invoiceNumber: '', currency: 'TRY', exchangeRate: 1,
             taxNumber: '',
             issueDate: new Date().toISOString().split('T')[0],
             dueDate: '',
@@ -242,7 +242,7 @@ export class InvoicesEFaturaComponent implements OnInit {
 
     openCreateModal(): void {
         this.formData = {
-            invoiceCategory: 'Satis',
+            invoiceCategory: 'Satis', invoiceNumber: '', currency: 'TRY', exchangeRate: 1,
             taxNumber: '',
             issueDate: new Date().toISOString().split('T')[0],
             dueDate: '', notes: '',
@@ -297,12 +297,22 @@ export class InvoicesEFaturaComponent implements OnInit {
             return;
         }
 
+        if (this.formData.invoiceCategory === 'Alis' && !this.formData.invoiceNumber.trim()) {
+            this.formError.set('Tedarikçi fatura numarasını girin.');
+            return;
+        }
+        if (this.formData.currency !== 'TRY' && (!Number.isFinite(this.formData.exchangeRate) || this.formData.exchangeRate <= 0)) {
+            this.formError.set('Geçerli döviz kuru girin.');
+            return;
+        }
         this.isSaving.set(true);
         this.formError.set('');
 
         const request: CreateInvoiceRequest = {
             invoiceType: InvoiceType.EFatura,
-            invoiceCategory: this.formData.invoiceCategory === 'Satis' ? InvoiceCategory.Satis : InvoiceCategory.Iade,
+            invoiceCategory: this.formData.invoiceCategory === 'Alis' ? InvoiceCategory.Alis : this.formData.invoiceCategory === 'Satis' ? InvoiceCategory.Satis : InvoiceCategory.Iade,
+            invoiceNumber: this.formData.invoiceNumber || undefined, taxNumber: this.formData.taxNumber || undefined,
+            currency: this.formData.currency, exchangeRate: this.formData.currency === 'TRY' ? undefined : this.formData.exchangeRate,
             cariAccountId: this.selectedCariAccountId(),
             issueDate: this.formData.issueDate,
             dueDate: this.formData.dueDate || undefined,

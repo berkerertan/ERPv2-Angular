@@ -172,11 +172,20 @@
         <div class="form-section">
             <h3 class="form-section-title">Fatura Bilgileri</h3>
             <div class="form-row">
+                <div class="form-group"><label class="form-label">Belge numarası</label><input class="form-input" [(ngModel)]="formData.invoiceNumber"></div>
+                <div class="form-group"><label class="form-label">Para birimi</label><select class="form-input" [(ngModel)]="formData.currency">
+                    <option value="TRY">TRY</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select></div>
+                @if (formData.currency !== 'TRY') {
+                    <div class="form-group"><label class="form-label">TL işlem kuru</label><input class="form-input" type="number" min="0.00000001" step="0.00000001" [(ngModel)]="formData.exchangeRate"></div>
+                }
+            </div>
+            <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Fatura Türü</label>
                     <select class="form-input" [(ngModel)]="formData.invoiceCategory">
                         <option value="Satis">Satış Faturası</option>
                         <option value="Iade">İade Faturası</option>
+                        <option value="Alis">Alış Faturası</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -258,7 +267,7 @@
                         <option [ngValue]="18">%18</option>
                         <option [ngValue]="20">%20</option>
                     </select>
-                    <span class="col-total item-total">₺{{ getItemTotal(item).toLocaleString('tr-TR',
+                    <span class="col-total item-total">{{ formData.currency }} {{ getItemTotal(item).toLocaleString('tr-TR',
                         {minimumFractionDigits: 2}) }}</span>
                     <button class="action-btn delete col-action" (click)="removeItem(i)"
                         [disabled]="formData.items.length === 1">
@@ -273,15 +282,15 @@
         <div class="invoice-totals">
             <div class="total-row">
                 <span>Ara Toplam</span>
-                <span>₺{{ getFormSubtotal().toLocaleString('tr-TR', {minimumFractionDigits: 2}) }}</span>
+                <span>{{ formData.currency }} {{ getFormSubtotal().toLocaleString('tr-TR', {minimumFractionDigits: 2}) }}</span>
             </div>
             <div class="total-row">
                 <span>KDV Toplam</span>
-                <span>₺{{ getFormTaxTotal().toLocaleString('tr-TR', {minimumFractionDigits: 2}) }}</span>
+                <span>{{ formData.currency }} {{ getFormTaxTotal().toLocaleString('tr-TR', {minimumFractionDigits: 2}) }}</span>
             </div>
             <div class="total-row grand-total">
                 <span>Genel Toplam</span>
-                <span>₺{{ getFormGrandTotal().toLocaleString('tr-TR', {minimumFractionDigits: 2}) }}</span>
+                <span>{{ formData.currency }} {{ getFormGrandTotal().toLocaleString('tr-TR', {minimumFractionDigits: 2}) }}</span>
             </div>
         </div>
     </div>
@@ -390,10 +399,10 @@
                         @if (item.barcode) {<div class="font-mono" style="font-size:0.75rem;color:var(--text-muted)">{{ item.barcode }}</div>}
                     </td>
                     <td class="col-num">{{ item.quantity }} {{ item.unit }}</td>
-                    <td class="col-num">₺{{ item.unitPrice.toLocaleString('tr-TR') }}</td>
+                    <td class="col-num">{{ selectedInvoice()!.invoice.currency }} {{ item.unitPrice.toLocaleString('tr-TR') }}</td>
                     <td class="col-num">%{{ item.taxRate }}</td>
-                    <td class="col-num">₺{{ item.taxAmount.toLocaleString('tr-TR') }}</td>
-                    <td class="col-num" style="font-weight:600;color:var(--text-primary)">₺{{ item.lineTotal.toLocaleString('tr-TR') }}</td>
+                    <td class="col-num">{{ selectedInvoice()!.invoice.currency }} {{ item.taxAmount.toLocaleString('tr-TR') }}</td>
+                    <td class="col-num" style="font-weight:600;color:var(--text-primary)">{{ selectedInvoice()!.invoice.currency }} {{ item.lineTotal.toLocaleString('tr-TR') }}</td>
                 </tr>
                 }
                 @if (selectedInvoice()!.items.length === 0) {
@@ -407,21 +416,21 @@
             <div class="inv-totals">
                 <div class="inv-total-row">
                     <span>Ara Toplam</span>
-                    <span>₺{{ selectedInvoice()!.invoice.subtotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
+                    <span>{{ selectedInvoice()!.invoice.currency }} {{ selectedInvoice()!.invoice.subtotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
                 </div>
                 <div class="inv-total-row">
                     <span>KDV Toplam</span>
-                    <span>₺{{ selectedInvoice()!.invoice.taxTotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
+                    <span>{{ selectedInvoice()!.invoice.currency }} {{ selectedInvoice()!.invoice.taxTotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
                 </div>
                 @if (selectedInvoice()!.invoice.discountTotal > 0) {
                 <div class="inv-total-row" style="color:var(--success)">
                     <span>İndirim</span>
-                    <span>-₺{{ selectedInvoice()!.invoice.discountTotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
+                    <span>-{{ selectedInvoice()!.invoice.currency }} {{ selectedInvoice()!.invoice.discountTotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
                 </div>
                 }
                 <div class="inv-total-row inv-grand-total">
                     <span>Genel Toplam</span>
-                    <span>₺{{ selectedInvoice()!.invoice.grandTotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
+                    <span>{{ selectedInvoice()!.invoice.currency }} {{ selectedInvoice()!.invoice.grandTotal.toLocaleString('tr-TR', {minimumFractionDigits:2}) }}</span>
                 </div>
             </div>
         </div>

@@ -23,7 +23,7 @@
                             <td>{{ item.originalAmount | number:'1.2-2' }} {{ item.currency }}</td>
                             <td>{{ item.remainingAmount | number:'1.2-2' }} {{ item.currency }}</td>
                             <td><button class="btn btn-secondary btn-sm" (click)="select(item)" [disabled]="busy()">Kapatmalar</button>
-                                <button class="btn btn-secondary btn-sm" (click)="remove(item)" [disabled]="busy() || item.settledAmount > 0">Belgeyi iptal et</button></td></tr>
+                                <button class="btn btn-secondary btn-sm" (click)="remove(item)" [disabled]="busy() || item.settledAmount > 0 || !!item.invoiceId">Belgeyi iptal et</button></td></tr>
                     } @empty { <tr><td colspan="5">Kayıtlı açık belge yok.</td></tr> }
                 </tbody>
             </table>
