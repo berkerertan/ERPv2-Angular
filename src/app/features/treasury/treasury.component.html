@@ -203,10 +203,10 @@
                 </div>
             }
         </div>
-        @if (bankTransactionsLoaded() && selectedBankAccount()?.currency === 'TRY') {
+        @if (bankTransactionsLoaded() && selectedBankAccount()) {
             <div class="unmatched-bar">
                 <div class="unmatched-summary text-muted">
-                    {{ unmatchedSummary().count }} açık hareket · Tahsilat <strong>{{ unmatchedSummary().collections | currency:'TRY' }}</strong> · Ödeme <strong>{{ unmatchedSummary().payments | currency:'TRY' }}</strong>
+                    {{ unmatchedSummary().count }} açık hareket · Tahsilat <strong>{{ fc(unmatchedSummary().collections, selectedBankAccount()?.currency) }}</strong> · Ödeme <strong>{{ fc(unmatchedSummary().payments, selectedBankAccount()?.currency) }}</strong>
                 </div>
                 <label class="unmatched-toggle"><input type="checkbox" [ngModel]="onlyUnmatched()" (ngModelChange)="onlyUnmatched.set($event)"> Yalnız açık hareketler</label>
             </div>
@@ -382,7 +382,7 @@
                                 <button class="btn btn-secondary" [disabled]="reconcilingCash()" (click)="reconcileCash(tx, true)">Eşleşmeyi kaldır</button>
                             } @else if (tx.financeMovementId) {
                                 <span class="badge badge-info">Cari tahsilat/ödeme</span>
-                            } @else if (selectedCashAccount()?.currency === 'TRY' && (tx.type === CashTransactionType.Income || tx.type === CashTransactionType.Expense)) {
+                            } @else if (tx.type === CashTransactionType.Income || tx.type === CashTransactionType.Expense) {
                                 @if (matchingCashTransaction() === tx.id) {
                                     @if (cashMatchCandidates(); as candidates) {
                                         @if (candidates.length) {
