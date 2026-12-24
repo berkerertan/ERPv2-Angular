@@ -1,0 +1,89 @@
+<details class="card">
+    <summary>Raf ve lot yönetimi</summary>
+    <div class="filter-bar">
+        <label>Depo
+            <select class="form-input" [ngModel]="warehouseId" (ngModelChange)="selectWarehouse($event)" [disabled]="busy()">
+                <option value="">Depo seçin</option>
+                @for (warehouse of warehouses(); track warehouse.id) {
+                    <option [value]="warehouse.id">{{ warehouse.name }}</option>
+                }
+            </select>
+        </label>
+        <button class="btn btn-secondary" (click)="refresh()" [disabled]="!warehouseId || busy()">Yenile</button>
+    </div>
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (warehouseId) {
+        <fieldset [disabled]="busy()">
+            <legend>Raf tanımı</legend>
+            <div class="filter-bar">
+                <label>Raf kodu <input class="form-input" maxlength="60" [(ngModel)]="code"></label>
+                <label>Raf adı <input class="form-input" maxlength="150" [(ngModel)]="name"></label>
+                <button class="btn btn-secondary" (click)="createLocation()" [disabled]="!code.trim() || !name.trim()">Raf ekle</button>
+            </div>
+        </fieldset>
+        <fieldset [disabled]="busy()">
+            <legend>Ürün ve lot</legend>
+            <div class="filter-bar">
+                <label>Ürün ara <input class="form-input" [(ngModel)]="query" (keyup.enter)="search()"></label>
+                <button class="btn btn-secondary" (click)="search()" [disabled]="!query.trim()">Ara</button>
+                <label>Ürün <select class="form-input" [ngModel]="productId" (ngModelChange)="selectProduct($event)">
+                    <option value="">Ürün seçin</option>
+                    @for (product of suggestions(); track product.id) {
+                        <option [value]="product.id">{{ product.label || product.name }} {{ product.code }}</option>
+                    }
+                </select></label>
+            </div>
+            @if (productId) {
+                <div class="filter-bar">
+                    <label>Lot no <input class="form-input" maxlength="100" [(ngModel)]="lotNo"></label>
+                    <label>Üretim tarihi <input class="form-input" type="date" [(ngModel)]="manufactureDate"></label>
+                    <label>Son kullanma <input class="form-input" type="date" [(ngModel)]="expiryDate"></label>
+                    <button class="btn btn-secondary" (click)="createLot()" [disabled]="!lotNo.trim()">Lot ekle</button>
+                </div>
+                <div class="filter-bar">
+                    <label>Lot <select class="form-input" [(ngModel)]="lotId">
+                        <option value="">Lot seçin</option>
+                        @for (lot of lots(); track lot.id) { <option [value]="lot.id">{{ lot.lotNo }} {{ lot.expiryDate | date:'dd.MM.yyyy' }}</option> }
+                    </select></label>
+                    <label>Kaynak <select class="form-input" [(ngModel)]="source">
+                        <option value="">Rafsız stok</option>
+                        @for (row of locations(); track row.id) { <option [value]="row.id">{{ row.code }} · {{ row.name }}</option> }
+                    </select></label>
+                    <label>Hedef <select class="form-input" [(ngModel)]="target">
+                        <option value="">Rafsız stok</option>
+                        @for (row of locations(); track row.id) { <option [value]="row.id">{{ row.code }} · {{ row.name }}</option> }
+                    </select></label>
+                    <label>Miktar <input class="form-input" type="number" min="0.001" step="0.001" [(ngModel)]="quantity"></label>
+                    <button class="btn btn-primary" (click)="move(false)" [disabled]="!lotId || quantity <= 0 || source === target">Yerleştir / taşı</button>
+                    @if (source && !target) {
+                        <label>Çıkış referansı <input class="form-input" maxlength="50" [(ngModel)]="reference"></label>
+                        <button class="btn btn-danger" (click)="move(true)" [disabled]="!lotId || quantity <= 0">Depodan çıkış yap</button>
+                    }
+                </div>
+            }
+        </fieldset>
+        <div class="table-container">
+            <table class="data-table">
+                <thead><tr><th>Raf</th><th>Ürün</th><th>Lot</th><th>Son kullanma</th><th>Miktar</th></tr></thead>
+                <tbody>
+                    @for (row of balances(); track row.id) {
+                        <tr><td>{{ row.locationCode }}</td><td>{{ row.productName }}</td><td>{{ row.lotNo }}</td>
+                            <td>{{ row.expiryDate | date:'dd.MM.yyyy' }}</td><td>{{ row.quantity | number:'1.0-3' }}</td></tr>
+                    } @empty { <tr><td colspan="5">Rafta stok yok.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <details>
+            <summary>Son 100 raf çıkışı</summary>
+            <table class="data-table">
+                <thead><tr><th>Tarih</th><th>Raf</th><th>Lot</th><th>Referans</th><th>Miktar</th></tr></thead>
+                <tbody>
+                    @for (row of issues(); track row.id) {
+                        <tr><td>{{ row.movementDateUtc | date:'short' }}</td><td>{{ row.locationCode }}</td><td>{{ row.lotNo }}</td>
+                            <td>{{ row.referenceNo }}</td><td>{{ row.quantity | number:'1.0-3' }}</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+</details>

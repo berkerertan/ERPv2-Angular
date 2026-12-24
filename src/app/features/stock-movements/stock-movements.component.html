@@ -25,6 +25,7 @@
     </div>
   </div>
 
+  <app-warehouse-lots [warehouses]="warehouses()" (issued)="loadMovements(); loadBalances(); loadAlerts()" />
   <!-- STAT CARDS -->
   <div class="stats-row">
     <div class="stat-card">

@@ -1,3 +1,4 @@
+import { WarehouseLotsComponent } from './warehouse-lots.component';
 import { Component, signal, computed, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -72,7 +73,7 @@ interface TransferFormData {
 @Component({
     selector: 'app-stock-movements',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, WarehouseLotsComponent],
     templateUrl: './stock-movements.component.html',
     styleUrls: ['./stock-movements.component.css', '../../shared/styles/crud-page.css']
 })
