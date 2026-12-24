@@ -8,6 +8,16 @@ import {
     UpdateSalesOrderRequest
 } from '../models/sales-order.model';
 
+export interface PickSource {
+    balanceId: string;
+    productId: string;
+    productName: string;
+    locationCode: string;
+    lotNo: string;
+    expiryDate?: string;
+    quantity: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SalesOrderService {
     private readonly apiUrl = `${environment.apiUrl}/api/sales-orders`;
@@ -37,6 +47,14 @@ export class SalesOrderService {
     /** Satış siparişi sil — 204 No Content */
     delete(id: string): Observable<void> {
         return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    }
+
+    getPicking(id: string): Observable<PickSource[]> {
+        return this.http.get<PickSource[]>(this.apiUrl + '/' + id + '/picking');
+    }
+
+    approveWithPicks(id: string, picks: { balanceId: string; quantity: number }[]): Observable<void> {
+        return this.http.post<void>(this.apiUrl + '/' + id + '/approve-with-picks', picks);
     }
 
     reserve(id: string): Observable<void> {

@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { SalesOrderService } from '../../core/services/sales-order.service';
+import { PickSource, SalesOrderService } from '../../core/services/sales-order.service';
 import { CreateSalesOrderRequest, OrderStatus, SalesOrder } from '../../core/models/sales-order.model';
 import { CariAccountService } from '../../core/services/cari-account.service';
 import { CariAccount } from '../../core/models/cari-account.model';
@@ -171,7 +171,59 @@ export class SalesOrdersComponent implements OnInit {
 
     closeCreateModal(): void { this.showCreateModal.set(false); }
 
+    pickSources = signal<(PickSource & { picked: number })[] | null>(null);
+    pickingBusy = signal(false);
+
+    loadPicks(order: SalesOrder): void {
+        this.pickingBusy.set(true);
+        this.salesOrderService.getPicking(order.id).subscribe({
+            next: rows => {
+                this.pickingBusy.set(false);
+                if (this.selectedOrderDetail() !== order) return;
+                const remaining = new Map<string, number>();
+                for (const item of order.items ?? []) {
+                    remaining.set(item.productId, (remaining.get(item.productId) ?? 0) + Math.round(item.quantity * 1000));
+                }
+                this.pickSources.set(rows.map(row => {
+                    const required = remaining.get(row.productId) ?? 0;
+                    const picked = Math.min(required, Math.round(row.quantity * 1000));
+                    remaining.set(row.productId, required - picked);
+                    return { ...row, picked: picked / 1000 };
+                }));
+            },
+            error: err => {
+                this.pickingBusy.set(false);
+                this.toastService.error('Toplama', err.error?.detail || 'Raf bilgileri alınamadı.');
+            }
+        });
+    }
+
+    approvePicks(): void {
+        const order = this.selectedOrderDetail();
+        const rows = this.pickSources();
+        if (!order || !rows || this.pickingBusy()) return;
+        const picks = rows.filter(row => row.picked > 0).map(row => ({ balanceId: row.balanceId, quantity: row.picked }));
+        if (!picks.length || rows.some(row => row.picked < 0 || row.picked > row.quantity)) {
+            this.toastService.error('Toplama', 'Raf miktarlarını kontrol edin.');
+            return;
+        }
+        this.pickingBusy.set(true);
+        this.salesOrderService.approveWithPicks(order.id, picks).subscribe({
+            next: () => {
+                this.pickingBusy.set(false);
+                this.loadOrders();
+                if (this.selectedOrderDetail() === order) this.openOrderDetail(order.id);
+                this.toastService.success('Toplama', 'Sipariş onaylandı ve stok çıkışı kaydedildi.');
+            },
+            error: err => {
+                this.pickingBusy.set(false);
+                this.toastService.error('Toplama', err.error?.detail || (typeof err.error === 'string' ? err.error : 'Sipariş onaylanamadı.'));
+            }
+        });
+    }
+
     openOrderDetail(id: string): void {
+        this.pickSources.set(null);
         this.isLoadingDetail.set(true);
         this.showDetailModal.set(true);
         this.salesOrderService.getById(id).subscribe({

@@ -77,7 +77,7 @@
 <div class="overlay" (click)="closeDetailModal()"></div>
 <div class="modal detail-modal">
     <div class="modal-header">
-        <h2><span class="material-icons-outlined">history</span> Onay Gecmisi</h2>
+        <h2><span class="material-icons-outlined">history</span> Sipariş detayı</h2>
         <button class="modal-close" (click)="closeDetailModal()"><span class="material-icons-outlined">close</span></button>
     </div>
     <div class="modal-form">
@@ -130,7 +130,7 @@
         </div>
         <div class="detail-items">
             <div class="detail-items__title">Siparis Kalemleri</div>
-            @for (item of selectedOrderDetail()!.items || []; track item.productId) {
+            @for (item of selectedOrderDetail()!.items || []; track $index) {
             <div class="detail-item-row">
                 <span>{{ products().find(p => p.id === item.productId)?.name || item.productId }}</span>
                 <span>{{ item.quantity }}</span>
@@ -138,6 +138,24 @@
             </div>
             }
         </div>
+        @if (selectedOrderDetail()!.status === 1) {
+            <button class="btn btn-secondary" [disabled]="pickingBusy()" (click)="loadPicks(selectedOrderDetail()!)">Raflardan ürün topla</button>
+            @if (pickSources(); as sources) {
+                <p>Son kullanma tarihi en yakın lotlar önce önerilir. Kalan miktar rafsız stoktan düşülür.</p>
+                @for (row of sources; track row.balanceId) {
+                    <label class="form-group">
+                        {{ row.productName }} · {{ row.locationCode }} · {{ row.lotNo }}
+                        @if (row.expiryDate) { · {{ row.expiryDate | date:'dd.MM.yyyy' }} }
+                        · Rafta {{ row.quantity | number:'1.0-3' }}
+                        <input class="form-input" type="number" min="0" [max]="row.quantity" step="0.001"
+                            [(ngModel)]="row.picked" [disabled]="pickingBusy()">
+                    </label>
+                } @empty { <p>Bu sipariş için uygun raf stoğu yok.</p> }
+                @if (sources.length) {
+                    <button class="btn btn-primary" [disabled]="pickingBusy()" (click)="approvePicks()">Toplamayı kaydet ve siparişi onayla</button>
+                }
+            }
+        }
         }
     </div>
     <div class="modal-footer">
