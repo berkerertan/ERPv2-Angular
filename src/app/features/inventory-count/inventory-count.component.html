@@ -121,7 +121,7 @@
       <span class="ic-chip" [class.ic-chip--danger]="!isOnline()" [class.ic-chip--warn]="isOnline() && queueCount() > 0" [class.ic-chip--ok]="isOnline() && queueCount() === 0">
         <span class="material-icons-outlined">{{ !isOnline() ? 'cloud_off' : queueCount() > 0 ? 'sync_problem' : 'cloud_done' }}</span>
         @if (!isOnline()) {
-          Offline Mod
+          Çevrimdışı
         } @else if (queueCount() > 0) {
           {{ queueCount() }} Kuyrukta
         } @else {
@@ -1028,11 +1028,14 @@
        SEKME 3: OTURUMLAR, GEÇMİŞ & OFFLINE KUYRUK
   ════════════════════════════════════════════════════════════════════════════ -->
   @if (activeTab() === 'sessions') {
+    @if (hasLegacyQueue) {
+      <p role="alert">Eski çevrimdışı kayıtların firma ve kullanıcı bilgisi eksik. Bu kayıtlar otomatik gönderilmeyecek. Sayımları yeniden kontrol edip girin.</p>
+    }
     @if (queueCount() > 0) {
       <div class="queue-panel">
         <div class="queue-panel__head">
           <div>
-            <strong>Offline Kuyruk Detayı ({{ queueCount() }})</strong>
+            <strong>Bekleyen sayımlar ({{ queueCount() }})</strong>
             <p>Bekleyen kayıtları, hata nedenlerini ve son deneme durumunu buradan takip edin.</p>
           </div>
           <div class="queue-panel__actions">
@@ -1043,7 +1046,7 @@
               <span class="material-icons-outlined">sync</span>
               Şimdi Senkronla
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="clearQueuedCounts()">Kuyruğu Temizle</button>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="isSyncingQueue()" (click)="clearQueuedCounts()">Kuyruğu Temizle</button>
           </div>
         </div>
         <div class="queue-list">
@@ -1053,13 +1056,21 @@
                 <strong>{{ item.referenceNo || 'Referanssız sayım' }}</strong>
                 <span>{{ item.warehouseName || selectedWarehouseName() }} @if (item.locationCode) { · {{ item.locationCode }} }</span>
                 <small>{{ item.queuedAtUtc | date:'dd.MM.yyyy HH:mm' }} · {{ getQueuedItemCount(item) }} kalem</small>
+                @if (item.lastSyncError) {
+                  <details>
+                    <summary>Sayım miktarlarını incele</summary>
+                    @for (line of item.items; track line.productId) {
+                      <div>{{ line.productId }} · Sistem {{ line.expectedQuantity }} · Sayılan {{ line.countedQuantity }}</div>
+                    }
+                  </details>
+                }
               </div>
               <div class="queue-item__meta">
                 <span class="queue-chip">{{ item.syncAttempts || 0 }} deneme</span>
                 @if (item.lastSyncError) {
                   <span class="queue-chip queue-chip--error">{{ item.lastSyncError }}</span>
                 }
-                <button type="button" class="btn btn-ghost btn-sm" (click)="removeQueuedCount(item.queueId)">Sil</button>
+                <button type="button" class="btn btn-ghost btn-sm" [disabled]="isSyncingQueue()" (click)="removeQueuedCount(item.queueId)">Sil</button>
               </div>
             </div>
           }

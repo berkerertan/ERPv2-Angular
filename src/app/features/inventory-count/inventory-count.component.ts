@@ -69,6 +69,7 @@ interface StoredDraftPayload {
     scopeMode: CountScopeMode;
     rows: Array<{
         productId: string;
+        systemQty: number;
         countedQty: number | null;
         recountQty: number | null;
         recountRequested: boolean;
@@ -80,7 +81,7 @@ interface StoredDraftPayload {
     unmatchedScans: UnmatchedBarcodeScan[];
 }
 
-const DRAFT_STORAGE_PREFIX = 'multifo.inventoryCountDraft.v2.';
+const DRAFT_STORAGE_PREFIX = 'multifo.inventoryCountDraft.v3.';
 const POLICY_STORAGE_KEY = 'multifo.inventoryCountPolicy.v1';
 
 @Component({
@@ -101,6 +102,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     private toastService = inject(ToastService);
     private confirmService = inject(ConfirmService);
     private offlineQueueService = inject(InventoryCountOfflineQueueService);
+    private readonly draftScope = this.offlineQueueService.storageScope();
 
     readonly reasonOptions = VARIANCE_REASON_OPTIONS;
     readonly quickQtyChoices = [1, 2, 5, 10, 12, 24];
@@ -200,6 +202,20 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             this.mql.addEventListener('change', this.onMediaChange);
         }
 
+        let previousSync = this.offlineQueueService.syncedCount();
+        effect(() => {
+            const synced = this.offlineQueueService.syncedCount();
+            if (synced === previousSync) return;
+            previousSync = synced;
+            untracked(() => {
+                if (!this.selectedWarehouseId()) return;
+                if (this.fullSummary().countedRows === 0) this.loadBalances(false);
+                else this.refreshCutOffCheck();
+                this.loadSessions();
+                this.loadSessionHistory();
+            });
+        });
+
         // Debounced auto-save draft (400ms) — zero main-thread JSON.stringify jank during fast input/scans
         effect(() => {
             const whId = this.selectedWarehouseId();
@@ -234,6 +250,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
                 scopeMode: scope,
                 rows: dirtyRows.map(r => ({
                     productId: r.productId,
+                    systemQty: r.systemQty,
                     countedQty: r.countedQty,
                     recountQty: r.recountQty,
                     recountRequested: r.recountRequested,
@@ -400,6 +417,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     });
 
     readonly queueCount = computed(() => this.offlineQueueService.queuedItems().length);
+    readonly hasLegacyQueue = this.offlineQueueService.hasLegacyQueue;
     readonly queueItems = computed(() => this.offlineQueueService.queuedItems());
     readonly isOnline = computed(() => this.offlineQueueService.isOnline());
     readonly isSyncingQueue = computed(() => this.offlineQueueService.isSyncing());
@@ -1042,6 +1060,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             return {
                 productId: r.productId,
                 countedQuantity: effective,
+                expectedQuantity: r.systemQty,
                 reasonCode: hasDiff && r.reasonCode !== 'none' ? r.reasonCode : undefined,
                 recountQuantity: r.recountCompleted && r.recountQty !== null ? r.recountQty : undefined,
                 note: r.rowNote.trim() || undefined
@@ -1098,18 +1117,15 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
             }
         } catch (err: any) {
             this.isSaving.set(false);
-            this.toastService.error('Hata', err?.error?.detail || 'Sayım kaydedilemedi.');
+            this.toastService.error('Hata', err?.error?.detail || err?.message || 'Sayım kaydedilemedi.');
         }
     }
 
     async syncOfflineQueue(showToast = true): Promise<void> {
         const result = await this.offlineQueueService.syncPending();
         if (result.synced > 0) {
-            this.loadBalances(false);
-            this.loadSessions();
-            this.loadSessionHistory();
             if (showToast) {
-                this.toastService.success('Senkron Tamamlandı', `${result.synced} offline sayım gönderildi.`);
+                this.toastService.success('Sayım gönderildi', `${result.synced} sayım gönderildi, ${result.failed} sayım bekliyor.`);
             }
             return;
         }
@@ -1868,6 +1884,7 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
         for (const r of rows) {
             const saved = map.get(r.productId);
             if (!saved) continue;
+            r.systemQty = saved.systemQty;
             r.countedQty = saved.countedQty;
             r.recountQty = saved.recountQty;
             r.recountRequested = saved.recountRequested;
@@ -1918,9 +1935,9 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     }
 
     private readDraft(whId: string): StoredDraftPayload | null {
-        if (typeof localStorage === 'undefined' || !whId) return null;
+        if (typeof localStorage === 'undefined' || !whId || !this.draftScope) return null;
         try {
-            const raw = localStorage.getItem(`${DRAFT_STORAGE_PREFIX}${whId}`);
+            const raw = localStorage.getItem(`${DRAFT_STORAGE_PREFIX}${this.draftScope}${whId}`);
             return raw ? JSON.parse(raw) as StoredDraftPayload : null;
         } catch {
             return null;
@@ -1928,9 +1945,9 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     }
 
     private writeDraft(whId: string, payload: StoredDraftPayload): void {
-        if (typeof localStorage === 'undefined' || !whId) return;
+        if (typeof localStorage === 'undefined' || !whId || !this.draftScope) return;
         try {
-            localStorage.setItem(`${DRAFT_STORAGE_PREFIX}${whId}`, JSON.stringify(payload));
+            localStorage.setItem(`${DRAFT_STORAGE_PREFIX}${this.draftScope}${whId}`, JSON.stringify(payload));
             this.lastDraftSavedAtUtc.set(payload.savedAtUtc);
         } catch {
             // storage quota exceeded
@@ -1938,9 +1955,9 @@ export class InventoryCountComponent implements OnInit, OnDestroy {
     }
 
     private removeDraft(whId: string): void {
-        if (typeof localStorage === 'undefined' || !whId) return;
+        if (typeof localStorage === 'undefined' || !whId || !this.draftScope) return;
         try {
-            localStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${whId}`);
+            localStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${this.draftScope}${whId}`);
             this.lastDraftSavedAtUtc.set(null);
         } catch {
             // ignore

@@ -114,6 +114,7 @@ export interface TransferStockResult {
 export interface ApplyInventoryCountItemRequest {
     productId: string;
     countedQuantity: number;
+    expectedQuantity?: number;
     reasonCode?: string;
     recountQuantity?: number;
     note?: string;
