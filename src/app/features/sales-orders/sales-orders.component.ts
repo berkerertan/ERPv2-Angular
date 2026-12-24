@@ -180,6 +180,10 @@ export class SalesOrdersComponent implements OnInit {
             next: rows => {
                 this.pickingBusy.set(false);
                 if (this.selectedOrderDetail() !== order) return;
+                if (order.stockReserved && rows.some(row => row.reserved)) {
+                    this.pickSources.set(rows.filter(row => row.reserved).map(row => ({ ...row, picked: row.reserved! })));
+                    return;
+                }
                 const remaining = new Map<string, number>();
                 for (const item of order.items ?? []) {
                     remaining.set(item.productId, (remaining.get(item.productId) ?? 0) + Math.round(item.quantity * 1000));
@@ -198,7 +202,7 @@ export class SalesOrdersComponent implements OnInit {
         });
     }
 
-    approvePicks(): void {
+    approvePicks(reserve = false): void {
         const order = this.selectedOrderDetail();
         const rows = this.pickSources();
         if (!order || !rows || this.pickingBusy()) return;
@@ -208,16 +212,18 @@ export class SalesOrdersComponent implements OnInit {
             return;
         }
         this.pickingBusy.set(true);
-        this.salesOrderService.approveWithPicks(order.id, picks).subscribe({
+        const operation = reserve ? this.salesOrderService.reserveLots(order.id, picks)
+            : this.salesOrderService.approveWithPicks(order.id, picks);
+        operation.subscribe({
             next: () => {
                 this.pickingBusy.set(false);
                 this.loadOrders();
                 if (this.selectedOrderDetail() === order) this.openOrderDetail(order.id);
-                this.toastService.success('Toplama', 'Sipariş onaylandı ve stok çıkışı kaydedildi.');
+                this.toastService.success('Toplama', reserve ? 'Lotlar sipariş için ayrıldı.' : 'Sipariş onaylandı ve stok çıkışı kaydedildi.');
             },
             error: err => {
                 this.pickingBusy.set(false);
-                this.toastService.error('Toplama', err.error?.detail || (typeof err.error === 'string' ? err.error : 'Sipariş onaylanamadı.'));
+                this.toastService.error('Toplama', err.error?.detail || (typeof err.error === 'string' ? err.error : 'İşlem tamamlanamadı.'));
             }
         });
     }

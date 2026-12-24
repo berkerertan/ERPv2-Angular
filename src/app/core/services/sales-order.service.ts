@@ -16,6 +16,7 @@ export interface PickSource {
     lotNo: string;
     expiryDate?: string;
     quantity: number;
+    reserved?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -51,6 +52,10 @@ export class SalesOrderService {
 
     getPicking(id: string): Observable<PickSource[]> {
         return this.http.get<PickSource[]>(this.apiUrl + '/' + id + '/picking');
+    }
+
+    reserveLots(id: string, picks: { balanceId: string; quantity: number }[]): Observable<void> {
+        return this.http.put<void>(this.apiUrl + '/' + id + '/lot-reservation', picks);
     }
 
     approveWithPicks(id: string, picks: { balanceId: string; quantity: number }[]): Observable<void> {

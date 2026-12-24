@@ -141,17 +141,24 @@
         @if (selectedOrderDetail()!.status === 1) {
             <button class="btn btn-secondary" [disabled]="pickingBusy()" (click)="loadPicks(selectedOrderDetail()!)">Raflardan ürün topla</button>
             @if (pickSources(); as sources) {
-                <p>Son kullanma tarihi en yakın lotlar önce önerilir. Kalan miktar rafsız stoktan düşülür.</p>
+                @if (sources[0]?.reserved) {
+                    <p>Bu sipariş için ayrılan lotlar. Değiştirmek için önce rezervasyonu kaldırın.</p>
+                } @else {
+                    <p>Son kullanma tarihi en yakın lotlar önce önerilir. Kalan miktar rafsız stoktan düşülür.</p>
+                }
                 @for (row of sources; track row.balanceId) {
                     <label class="form-group">
                         {{ row.productName }} · {{ row.locationCode }} · {{ row.lotNo }}
                         @if (row.expiryDate) { · {{ row.expiryDate | date:'dd.MM.yyyy' }} }
-                        · Rafta {{ row.quantity | number:'1.0-3' }}
+                        · Kullanılabilir {{ row.quantity | number:'1.0-3' }}
                         <input class="form-input" type="number" min="0" [max]="row.quantity" step="0.001"
-                            [(ngModel)]="row.picked" [disabled]="pickingBusy()">
+                            [(ngModel)]="row.picked" [disabled]="pickingBusy() || !!row.reserved">
                     </label>
                 } @empty { <p>Bu sipariş için uygun raf stoğu yok.</p> }
                 @if (sources.length) {
+                    @if (!selectedOrderDetail()!.stockReserved) {
+                        <button class="btn btn-secondary" [disabled]="pickingBusy()" (click)="approvePicks(true)">Lotları ayır</button>
+                    }
                     <button class="btn btn-primary" [disabled]="pickingBusy()" (click)="approvePicks()">Toplamayı kaydet ve siparişi onayla</button>
                 }
             }
