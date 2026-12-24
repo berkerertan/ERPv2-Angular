@@ -87,6 +87,11 @@ export class PurchaseOrderService {
         return this.http.get<PurchaseReceiptProgress>(`${this.apiUrl}/${id}/receipts`);
     }
 
+    createReceiptLot(warehouseId: string, productId: string, lotNo: string, expiryDate: string | null) {
+        return this.http.post<string>(`${environment.apiUrl}/api/warehouses/${warehouseId}/locations/lots`,
+            { productId, lotNo, expiryDate });
+    }
+
     receive(id: string, request: PurchaseReceiptRequest): Observable<string> {
         return this.http.post<string>(`${this.apiUrl}/${id}/receipts`, request);
     }

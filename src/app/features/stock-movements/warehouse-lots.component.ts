@@ -12,6 +12,15 @@ interface Location { id: string; code: string; name: string; isActive: boolean; 
 interface Lot { id: string; productId: string; lotNo: string; expiryDate?: string; }
 interface Balance { id: string; locationId: string; locationCode: string; lotId: string; lotNo: string; productName: string; expiryDate?: string; quantity: number; }
 interface Issue { id: string; locationCode: string; lotNo: string; movementDateUtc: string; referenceNo?: string; quantity: number; }
+interface LotTrace {
+    lotNo: string;
+    page: number;
+    hasMore: boolean;
+    stock: { warehouseName: string; locationCode: string; quantity: number; reserved: number }[];
+    receipts: { orderNo: string; supplierName: string; warehouseName: string; movementDateUtc: string; quantity: number; reversed: boolean }[];
+    shipments: { orderNo: string; waybillNo: string; customerName: string; warehouseName: string; shipDateUtc: string;
+        quantity: number; delivered: boolean; returned: number }[];
+}
 
 @Component({
     selector: 'app-warehouse-lots',
@@ -31,6 +40,8 @@ export class WarehouseLotsComponent {
     readonly lots = signal<Lot[]>([]);
     readonly balances = signal<Balance[]>([]);
     readonly issues = signal<Issue[]>([]);
+    readonly trace = signal<LotTrace | null>(null);
+    traceLotId = '';
     readonly suggestions = signal<ProductSuggestionDto[]>([]);
     warehouseId = '';
     query = '';
@@ -61,6 +72,7 @@ export class WarehouseLotsComponent {
     }
 
     refresh(): void {
+        this.trace.set(null);
         this.run(forkJoin({
             locations: this.http.get<Location[]>(this.url),
             balances: this.http.get<Balance[]>(this.url + '/balances'),
@@ -87,6 +99,13 @@ export class WarehouseLotsComponent {
         this.productId = id;
         this.lotId = '';
         this.refresh();
+    }
+
+    loadTrace(lotId: string, page = 1): void {
+        this.run(this.http.get<LotTrace>(this.url + '/lots/' + lotId + '/trace', { params: { page } }), trace => {
+            this.traceLotId = lotId;
+            this.trace.set(trace);
+        });
     }
 
     createLocation(): void {

@@ -45,6 +45,7 @@
                         <option value="">Lot seçin</option>
                         @for (lot of lots(); track lot.id) { <option [value]="lot.id">{{ lot.lotNo }} {{ lot.expiryDate | date:'dd.MM.yyyy' }}</option> }
                     </select></label>
+                    <button class="btn btn-secondary" (click)="loadTrace(lotId)" [disabled]="!lotId">Lot geçmişi</button>
                     <label>Kaynak <select class="form-input" [(ngModel)]="source">
                         <option value="">Rafsız stok</option>
                         @for (row of locations(); track row.id) { <option [value]="row.id">{{ row.code }} · {{ row.name }}</option> }
@@ -67,12 +68,47 @@
                 <thead><tr><th>Raf</th><th>Ürün</th><th>Lot</th><th>Son kullanma</th><th>Miktar</th></tr></thead>
                 <tbody>
                     @for (row of balances(); track row.id) {
-                        <tr><td>{{ row.locationCode }}</td><td>{{ row.productName }}</td><td>{{ row.lotNo }}</td>
+                        <tr><td>{{ row.locationCode }}</td><td>{{ row.productName }}</td><td>
+                            <button class="btn btn-secondary btn-sm" (click)="loadTrace(row.lotId)" [disabled]="busy()">{{ row.lotNo }} · Geçmiş</button></td>
                             <td>{{ row.expiryDate | date:'dd.MM.yyyy' }}</td><td>{{ row.quantity | number:'1.0-3' }}</td></tr>
                     } @empty { <tr><td colspan="5">Rafta stok yok.</td></tr> }
                 </tbody>
             </table>
         </div>
+        @if (trace(); as history) {
+            <section class="card" aria-label="Lot geçmişi">
+                <div class="filter-bar">
+                    <strong>{{ history.lotNo }} · Tüm depolar</strong>
+                    <button class="btn btn-secondary btn-sm" (click)="trace.set(null)">Kapat</button>
+                </div>
+                <h4>Raf bakiyeleri</h4>
+                @for (row of history.stock; track $index) {
+                    <p>{{ row.warehouseName }} · Raf {{ row.locationCode }} · Stok {{ row.quantity | number:'1.0-3' }}
+                        · Ayrılan {{ row.reserved | number:'1.0-3' }}</p>
+                } @empty { <p>Rafta stok kalmadı.</p> }
+                <h4>Mal kabulleri</h4>
+                @for (row of history.receipts; track $index) {
+                    <p>{{ row.movementDateUtc | date:'dd.MM.yyyy' }} · {{ row.orderNo }} · {{ row.supplierName }}
+                        · {{ row.warehouseName }} · {{ row.quantity | number:'1.0-3' }}
+                        @if (row.reversed) { · Geri alındı }</p>
+                } @empty { <p>Bu sayfada mal kabulü yok.</p> }
+                <h4>Sevkiyatlar</h4>
+                @for (row of history.shipments; track $index) {
+                    <p>{{ row.shipDateUtc | date:'dd.MM.yyyy' }} · {{ row.orderNo }} · {{ row.waybillNo }}
+                        · {{ row.customerName }} · {{ row.warehouseName }} · {{ row.quantity | number:'1.0-4' }}
+                        · {{ row.delivered ? 'Teslim edildi' : 'Sevk edildi' }} · İade {{ row.returned | number:'1.0-3' }}</p>
+                } @empty { <p>Bu sayfada sevkiyat yok.</p> }
+                @if (history.hasMore || history.page > 1) {
+                    <div class="filter-bar">
+                        <button class="btn btn-secondary" [disabled]="busy() || history.page === 1"
+                            (click)="loadTrace(traceLotId, history.page - 1)">Önceki</button>
+                        <span>Sayfa {{ history.page }}</span>
+                        <button class="btn btn-secondary" [disabled]="busy() || !history.hasMore"
+                            (click)="loadTrace(traceLotId, history.page + 1)">Sonraki</button>
+                    </div>
+                }
+            </section>
+        }
         <details>
             <summary>Son 100 raf çıkışı</summary>
             <table class="data-table">

@@ -494,6 +494,24 @@
     border: 1px solid var(--border-color);
 }
 
+.receipt-routing {
+    display: flex;
+    align-items: start;
+    flex-wrap: wrap;
+    gap: .75rem;
+    border: 0;
+    padding: .5rem 0 1rem;
+}
+
+.receipt-routing > label {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+.receipt-routing details {
+    padding-top: .5rem;
+}
+
 .receipt-invoice-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
 }

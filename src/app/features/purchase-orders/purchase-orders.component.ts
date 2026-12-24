@@ -123,6 +123,10 @@ export class PurchaseOrdersComponent implements OnInit {
     readonly invoiceTypes = InvoiceType;
     pendingReceipts = new Map<string, PurchaseReceiptRequest>();
     receiptQuantities: Record<string, number | null> = {};
+    receiptLots: Record<string, string> = {};
+    receiptShelves: Record<string, string> = {};
+    newLotNumbers: Record<string, string> = {};
+    newLotExpiry: Record<string, string> = {};
     private cariMap = new Map<string, string>();
 
     recommendationHistorySearch = '';
@@ -397,6 +401,10 @@ export class PurchaseOrdersComponent implements OnInit {
         this.receiptProgress.set(null);
         this.receiptError.set('');
         this.receiptQuantities = {};
+        this.receiptLots = {};
+        this.receiptShelves = {};
+        this.newLotNumbers = {};
+        this.newLotExpiry = {};
         this.isLoadingDetail.set(true);
         this.showDetailModal.set(true);
         this.purchaseOrderService.getById(id).subscribe({
@@ -513,6 +521,28 @@ export class PurchaseOrdersComponent implements OnInit {
         });
     }
 
+    createLot(orderLineId: string, productId: string): void {
+        const order = this.selectedOrderDetail();
+        const lotNo = this.newLotNumbers[orderLineId]?.trim();
+        if (!order || !lotNo || this.isReceiving()) return;
+        this.isReceiving.set(true);
+        this.receiptError.set('');
+        this.purchaseOrderService.createReceiptLot(order.warehouseId, productId, lotNo, this.newLotExpiry[orderLineId] || null)
+            .subscribe({
+                next: id => {
+                    this.isReceiving.set(false);
+                    if (this.selectedOrderDetail()?.id !== order.id) return;
+                    this.receiptLots[orderLineId] = id;
+                    this.newLotNumbers[orderLineId] = this.newLotExpiry[orderLineId] = '';
+                    this.loadReceiptProgress(order.id);
+                },
+                error: err => {
+                    this.isReceiving.set(false);
+                    this.receiptError.set(typeof err.error === 'string' ? err.error : err.error?.detail || 'Lot oluşturulamadı.');
+                }
+            });
+    }
+
     receiveOrder(id: string): void {
         if (this.isReceiving()) return;
         let request = this.pendingReceipts.get(id);
@@ -527,9 +557,17 @@ export class PurchaseOrdersComponent implements OnInit {
                 this.receiptError.set('Kalan miktarı aşmayan, en fazla üç ondalıklı bir teslim miktarı girin.');
                 return;
             }
+            if (lines.some(line => !!this.receiptLots[line.orderLineId] !== !!this.receiptShelves[line.orderLineId])) {
+                this.receiptError.set('Lot ve rafı birlikte seçin veya ikisini de boş bırakın.');
+                return;
+            }
             request = {
                 requestId: crypto.randomUUID(),
-                lines: lines.map(({ orderLineId, quantity }) => ({ orderLineId, quantity }))
+                lines: lines.map(({ orderLineId, quantity }) => ({
+                    orderLineId, quantity,
+                    lotId: this.receiptLots[orderLineId] || undefined,
+                    locationId: this.receiptShelves[orderLineId] || undefined
+                }))
             };
             this.pendingReceipts.set(id, request);
         }
@@ -541,6 +579,8 @@ export class PurchaseOrdersComponent implements OnInit {
                 this.pendingReceipts.delete(id);
                 this.isReceiving.set(false);
                 this.receiptQuantities = {};
+                this.receiptLots = {};
+                this.receiptShelves = {};
                 this.receiptProgress.set(null);
                 this.loadReceiptProgress(id);
                 this.toastService.success('Başarılı', 'Mal kabulü kaydedildi.');

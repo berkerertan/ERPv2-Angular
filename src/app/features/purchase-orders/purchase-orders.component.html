@@ -235,6 +235,35 @@
                     [disabled]="isReceiving() || pendingReceipts.has(selectedOrderDetail()!.id)" />
                 }
             </div>
+            @if (line.received < line.ordered && progress.locations?.length) {
+                <fieldset class="receipt-routing" [disabled]="isReceiving() || pendingReceipts.has(selectedOrderDetail()!.id)">
+                    <label>Lot
+                        <select class="form-input" [(ngModel)]="receiptLots[line.orderLineId]">
+                            <option value="">Lotsuz kabul</option>
+                            @for (lot of progress.lots; track lot.id) {
+                                @if (lot.productId === line.productId) {
+                                    <option [value]="lot.id">{{ lot.lotNo }} {{ lot.expiryDate | date:'dd.MM.yyyy' }}</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label>Raf
+                        <select class="form-input" [(ngModel)]="receiptShelves[line.orderLineId]">
+                            <option value="">Rafsız stok</option>
+                            @for (shelf of progress.locations; track shelf.id) {
+                                <option [value]="shelf.id">{{ shelf.code }} · {{ shelf.name }}</option>
+                            }
+                        </select>
+                    </label>
+                    <details>
+                        <summary>Yeni lot</summary>
+                        <label>Lot numarası <input class="form-input" maxlength="100" [(ngModel)]="newLotNumbers[line.orderLineId]"></label>
+                        <label>Son kullanma tarihi <input class="form-input" type="date" [(ngModel)]="newLotExpiry[line.orderLineId]"></label>
+                        <button class="btn btn-secondary btn-sm" [disabled]="!newLotNumbers[line.orderLineId]?.trim()"
+                            (click)="createLot(line.orderLineId, line.productId)">Lot ekle</button>
+                    </details>
+                </fieldset>
+            }
             }
         </div>
         @if (progress.history?.length) {
@@ -251,7 +280,9 @@
                 }
                 @for (line of receipt.lines; track line.orderLineId) {
                 <div class="detail-item-row">
-                    <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}</span>
+                    <span>{{ products().find(p => p.id === line.productId)?.name || line.productId }}
+                        @if (line.lotNo) { <small>· {{ line.lotNo }} · Raf {{ line.locationCode }}</small> }
+                    </span>
                     <span>{{ line.quantity | number:'1.0-3' }}</span>
                     <span>{{ line.unitPrice | currency:'TRY':'symbol':'1.2-2' }}</span>
                 </div>

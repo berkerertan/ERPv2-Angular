@@ -30,6 +30,8 @@ export interface PurchaseOrderItemDto {
 
 export interface PurchaseReceiptProgress {
     receiveSeparately: boolean;
+    lots?: { id: string; productId: string; lotNo: string; expiryDate?: string }[];
+    locations?: { id: string; code: string; name: string }[];
     orderInvoiceNumber?: string | null;
     orderInvoice?: PurchaseReceiptInvoice | null;
     lines: { orderLineId: string; productId: string; ordered: number; received: number }[];
@@ -41,7 +43,7 @@ export interface PurchaseReceiptProgress {
         reversedByUserName?: string | null;
         invoiceNumber?: string | null;
         invoice?: PurchaseReceiptInvoice | null;
-        lines: { orderLineId: string; productId: string; quantity: number; unitPrice: number }[];
+        lines: { orderLineId: string; productId: string; quantity: number; unitPrice: number; lotNo?: string; locationCode?: string }[];
     }[];
 }
 
@@ -60,7 +62,7 @@ export interface UninvoicedReceiptOrder {
 
 export interface PurchaseReceiptRequest {
     requestId: string;
-    lines: { orderLineId: string; quantity: number }[];
+    lines: { orderLineId: string; quantity: number; lotId?: string; locationId?: string }[];
 }
 
 export interface CreatePurchaseOrderRequest {
