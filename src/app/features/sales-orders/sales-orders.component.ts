@@ -10,6 +10,7 @@ import { ProductService } from '../../core/services/product.service';
 import { WarehouseService } from '../../core/services/warehouse.service';
 import { ConfirmService } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../core/services/toast.service';
+import { SalesShipmentsComponent } from './sales-shipments.component';
 
 type OrderRow = {
     id: string;
@@ -33,7 +34,7 @@ type OrderTimelineItem = {
 @Component({
     selector: 'app-sales-orders',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, SalesShipmentsComponent],
     templateUrl: './sales-orders.component.html',
     styleUrls: ['./sales-orders.component.css', '../../shared/styles/crud-page.css']
 })

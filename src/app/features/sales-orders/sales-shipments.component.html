@@ -1,0 +1,54 @@
+<div class="row">
+    <h3>Sevkiyat ve iadeler</h3>
+    <button class="btn btn-secondary btn-sm" (click)="load()" [disabled]="busy()">Yenile</button>
+</div>
+@if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+}
+@if (busy()) {
+    <p role="status">İşlem sürüyor…</p>
+}
+@if (rows().length) {
+    <section>
+        <strong>Yeni sevkiyat</strong>
+        @for (row of rows(); track row) {
+            <label class="row">
+                <span>{{ row.label }}<small>Sevk edilecek miktar · Kalan {{ row.available | number:'1.0-4' }}</small></span>
+                <input class="form-input amount" type="number" min="0" step="0.0001" [max]="row.available"
+                    [(ngModel)]="row.quantity" [disabled]="busy()">
+            </label>
+        }
+        <button class="btn btn-primary" [disabled]="busy()" (click)="ship()">İrsaliye oluştur ve sevk et</button>
+    </section>
+}
+@for (document of documents(); track document.id) {
+    <section>
+        <div class="row">
+            <div>
+                <strong>{{ document.waybillNo }}</strong>
+                <small>{{ document.shipDateUtc | date:'dd.MM.yyyy HH:mm' }} · {{ document.delivered ? 'Teslim edildi' : 'Sevk edildi' }}
+                    @if (document.invoiceId) { · Fatura oluşturuldu }
+                </small>
+            </div>
+            @if (!document.delivered) {
+                <button class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="deliver(document)">Teslimatı onayla</button>
+            }
+        </div>
+        @for (line of document.lines; track line.id) {
+            <div class="row">
+                <div>
+                    {{ productName(line.productId) }} · {{ sourceLabel(line.sourceMovementId) }}
+                    <small>Sevk {{ line.quantity | number:'1.0-4' }} · İade {{ line.returned | number:'1.0-4' }}</small>
+                </div>
+                @if (document.delivered && line.returned < line.quantity) {
+                    <label>
+                        İade miktarı
+                        <input class="form-input amount" type="number" min="0.001" step="0.001" [max]="line.quantity - line.returned"
+                            [(ngModel)]="returns[line.id]" [disabled]="busy()">
+                    </label>
+                    <button class="btn btn-secondary btn-sm" [disabled]="busy() || !returns[line.id]" (click)="receive(line)">İade al</button>
+                }
+            </div>
+        }
+    </section>
+}

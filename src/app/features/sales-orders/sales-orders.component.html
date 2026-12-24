@@ -138,6 +138,9 @@
             </div>
             }
         </div>
+        @if (selectedOrderDetail()!.status === 2) {
+            <app-sales-shipments [orderId]="selectedOrderDetail()!.id" [products]="products()" />
+        }
         @if (selectedOrderDetail()!.status === 1) {
             <button class="btn btn-secondary" [disabled]="pickingBusy()" (click)="loadPicks(selectedOrderDetail()!)">Raflardan ürün topla</button>
             @if (pickSources(); as sources) {
